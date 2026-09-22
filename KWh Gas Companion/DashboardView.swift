@@ -458,7 +458,7 @@ struct DashboardView: View {
     private var teslaControlBar: some View {
         HStack(alignment: .top, spacing: 4) {
             controlButton("Charge",   "bolt.fill")                 { ChargingSchedulePlannerView() }
-            controlButton("Forecast", "chart.line.uptrend.xyaxis") { WeeklyChargingForecastView() }
+            controlButton("Live",     "antenna.radiowaves.left.and.right") { DirectConnectionClientView() }
             controlButton("Locate",   "location.fill")             { NearMeView() }
             controlButton("Garage",   "car.2.fill")                { VehicleProfileListView() }
             controlButton("Import",   "square.and.arrow.down")     { ChargingImportHubView() }

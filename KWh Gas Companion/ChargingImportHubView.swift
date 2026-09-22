@@ -47,11 +47,12 @@ struct ChargingImportHubView: View {
                         ImportTile(
                             icon: "server.rack",
                             title: "TeslaMate",
-                            subtitle: "Connect your self-hosted TeslaMate API or compatible proxy, review live data, and import fetched charging sessions.",
+                            subtitle: "Connect TeslaMateApi or MyTeslaMate for live status, drive routes, charge curves, battery health, and vampire drain, then import charging sessions.",
                             bulletPoints: [
-                                "Supports cars, status, drives, charges, geofences, costs, and charging widgets",
-                                "Imports TeslaMate charges into existing analytics with duplicate skipping",
-                                "Works with read-only API tokens over HTTPS, LAN, or VPN"
+                                "Drive maps and charts, charge curves, period summaries, and gas savings",
+                                "Battery health, timeline with vampire drain, and software update history",
+                                "API token, username & password (MyTeslaMate), or local no-auth, plus a demo mode",
+                                "Imports TeslaMate charges into existing analytics with duplicate skipping"
                             ],
                             accent: appearance.accentColor,
                             badge: "Self-hosted",
