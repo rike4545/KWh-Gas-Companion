@@ -17,14 +17,24 @@ final class EntriesStore: ObservableObject {
     /// Canonical source of truth for all expense/charging entries.
     @Published var entries: [ExpenseEntry] = [] {
         didSet {
-            guard !isHydrating else { return }
+            guard !isApplyingLoad else { return }
+            if isHydrating {
+                let remaining = Set(entries.map(\.id))
+                removedDuringLoad.formUnion(oldValue.map(\.id).filter { !remaining.contains($0) })
+                return
+            }
             persistAsync()
         }
     }
 
     // MARK: - Persistence
 
-    private let saveURL: URL = EntriesStore.makeSaveURL()
+    private let saveURL: URL
+    @Published private(set) var persistenceError: String?
+    private var isApplyingLoad = false
+    private var removedDuringLoad: Set<UUID> = []
+    private var replacesLoadedEntries = false
+    private var loadTask: Task<Void, Never>?
     private var isHydrating = true
 
     /// Serial queue that owns both encoding and writing, off the main thread.
@@ -33,12 +43,6 @@ final class EntriesStore: ObservableObject {
     /// Set when a mutation needs to reach disk; cleared once the save is
     /// scheduled. See `persistAsync()` for why this exists.
     private var hasPendingSave = false
-
-    private let decoder: JSONDecoder = {
-        let dec = JSONDecoder()
-        dec.dateDecodingStrategy = .iso8601
-        return dec
-    }()
 
     private nonisolated static func makeSaveURL(fileManager: FileManager = .default) -> URL {
         let baseDir =
@@ -55,8 +59,34 @@ final class EntriesStore: ObservableObject {
 
     // MARK: - Init
 
-    init() {
+    init(saveURL: URL? = nil) {
+        self.saveURL = saveURL ?? Self.makeSaveURL()
         loadAsync()
+    }
+
+    func waitUntilLoaded() async {
+        await loadTask?.value
+    }
+
+    /// Waits for the current snapshot to reach disk; callers can report write failures.
+    func saveNow() async throws {
+        await waitUntilLoaded()
+        guard !isHydrating else { throw CocoaError(.fileReadCorruptFile) }
+        let snapshot = entries
+        let url = saveURL
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            writeQueue.async {
+                do {
+                    let encoder = JSONEncoder()
+                    encoder.dateEncodingStrategy = .iso8601
+                    let data = try encoder.encode(snapshot)
+                    try data.write(to: url, options: [.atomic, .completeFileProtection])
+                    continuation.resume()
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
     }
 
     // MARK: - CRUD
@@ -102,13 +132,14 @@ final class EntriesStore: ObservableObject {
         entries = working
     }
 
-    /// Append without checking for an existing entry.
+    /// Add an entry without introducing duplicate identities.
     func add(_ entry: ExpenseEntry) {
-        entries.append(entry)
+        upsert(entry)
     }
 
     /// Update an existing entry *by ID*; no-op if the ID isn’t found.
     func update(_ entry: ExpenseEntry) {
+        if isHydrating { upsert(entry); return }
         if let idx = entries.firstIndex(where: { $0.id == entry.id }) {
             entries[idx] = entry
         }
@@ -116,22 +147,24 @@ final class EntriesStore: ObservableObject {
 
     /// Remove this exact entry (by ID).
     func remove(_ entry: ExpenseEntry) {
-        entries.removeAll { $0.id == entry.id }
+        remove(id: entry.id)
     }
 
     /// Remove by ID.
     func remove(id: UUID) {
+        if isHydrating { removedDuringLoad.insert(id) }
         entries.removeAll { $0.id == id }
     }
 
     /// Replace the entire collection at once.
     func replaceAll(_ newEntries: [ExpenseEntry]) {
+        if isHydrating { replacesLoadedEntries = true }
         entries = newEntries
     }
 
     /// Clear all entries.
     func clearAll() {
-        entries.removeAll()
+        replaceAll([])
     }
 
     // MARK: - Queries / convenience
@@ -180,7 +213,7 @@ final class EntriesStore: ObservableObject {
     /// Encodes and writes `snapshot` on the serial write queue.
     private func flushToDisk(_ snapshot: [ExpenseEntry]) {
         let url = saveURL
-        writeQueue.async {
+        writeQueue.async { [weak self] in
             let encoder = JSONEncoder()
             encoder.outputFormatting = []                 // compact
             encoder.dateEncodingStrategy = .iso8601
@@ -193,9 +226,9 @@ final class EntriesStore: ObservableObject {
                 #endif
                 try data.write(to: url, options: options)
             } catch {
-                #if DEBUG
-                print("EntriesStore save error:", error)
-                #endif
+                Task { @MainActor [weak self] in
+                    self?.persistenceError = "Entries could not be saved: \(error.localizedDescription)"
+                }
             }
         }
     }
@@ -203,7 +236,7 @@ final class EntriesStore: ObservableObject {
     /// Async load at initialization (off-main file I/O + decode).
     private func loadAsync() {
         let url = saveURL
-        Task.detached(priority: .utility) { [url] in
+        loadTask = Task.detached(priority: .utility) { [url] in
             let decoded: [ExpenseEntry]
             do {
                 let data = try Data(contentsOf: url)
@@ -212,6 +245,17 @@ final class EntriesStore: ObservableObject {
                 decoded = try dec.decode([ExpenseEntry].self, from: data)
             } catch {
                 decoded = []
+                let ns = error as NSError
+                if !(ns.domain == NSCocoaErrorDomain && ns.code == NSFileReadNoSuchFileError) {
+                    do {
+                        let backup = url.appendingPathExtension("unreadable-" + UUID().uuidString)
+                        try FileManager.default.copyItem(at: url, to: backup)
+                    } catch {
+                        await MainActor.run { self.persistenceError = "Unable to preserve unreadable entries: \(error.localizedDescription)" }
+                        return
+                    }
+                    await MainActor.run { self.persistenceError = "Saved entries could not be loaded. The original file was preserved beside the store." }
+                }
                 await MainActor.run {
                     #if DEBUG
                     let ns = error as NSError
@@ -223,16 +267,18 @@ final class EntriesStore: ObservableObject {
             }
 
             await MainActor.run { [decoded] in
-                // Capture any entries that were written before hydration completed
-                // (e.g., from another store's init calling upsert during this window).
                 let pending = self.entries
-                self.isHydrating = true
-                self.entries = decoded
-                // Merge pending entries that aren't already in the loaded data.
-                for e in pending where !decoded.contains(where: { $0.id == e.id }) {
-                    self.entries.append(e)
+                let needsSave = !pending.isEmpty || !self.removedDuringLoad.isEmpty || self.replacesLoadedEntries
+                self.isApplyingLoad = true
+                self.entries = []
+                if !self.replacesLoadedEntries {
+                    self.upsertMany(decoded.filter { !self.removedDuringLoad.contains($0.id) })
                 }
+                self.upsertMany(pending)
+                self.isApplyingLoad = false
                 self.isHydrating = false
+                self.removedDuringLoad.removeAll()
+                if needsSave { self.persistAsync() }
             }
         }
     }

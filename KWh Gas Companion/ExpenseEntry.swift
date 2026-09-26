@@ -11,7 +11,7 @@ import Foundation
 
 // MARK: - ChargingDetails
 
-struct ChargingDetails: Codable, Hashable {
+struct ChargingDetails: Codable, Hashable, Sendable {
     // Timing / energy
     var startDate: Date?
     var endDate: Date?
@@ -52,7 +52,7 @@ struct ChargingDetails: Codable, Hashable {
 
 // MARK: - ExpenseEntry
 
-struct ExpenseEntry: Identifiable, Codable, Hashable {
+struct ExpenseEntry: Identifiable, Codable, Hashable, Sendable {
     // Identity & core
     var id: UUID = UUID()
     var date: Date
@@ -114,8 +114,8 @@ struct ExpenseEntry: Identifiable, Codable, Hashable {
 
     /// Prefer explicit pricePerKWh; else infer from amount/kWh (gross).
     var costPerKWh: Double? {
-        if let explicit = charging?.pricePerKWh { return explicit }
-        guard let kWh = energyAddedKWh, kWh > 0 else { return nil }
+        if let explicit = charging?.pricePerKWh, explicit.isFinite, explicit >= 0 { return explicit }
+        guard let kWh = energyAddedKWh, kWh.isFinite, kWh > 0, amount.isFinite else { return nil }
         return amount / kWh
     }
 
@@ -127,7 +127,7 @@ struct ExpenseEntry: Identifiable, Codable, Hashable {
 
     /// Net cost per kWh (excluding VAT) when kWh is known.
     var costPerKWhNet: Double? {
-        guard let kWh = energyAddedKWh, kWh > 0 else { return nil }
+        guard let kWh = energyAddedKWh, kWh.isFinite, kWh > 0, amount.isFinite else { return nil }
         return amountExVAT / kWh
     }
 
@@ -139,7 +139,7 @@ struct ExpenseEntry: Identifiable, Codable, Hashable {
     /// Heuristic based on category text for older/foreign data.
     var isEnergyByCategory: Bool {
         let lc = category.lowercased()
-        return lc.contains("charge") || lc.contains("energy") || lc.contains("supercharger") || lc.contains("dcfc")
+        return lc.contains("charg") || lc.contains("energy") || lc.contains("supercharger") || lc.contains("dcfc")
     }
 
     /// Effective energy flag that considers stored flag, payload presence, and category heuristics.
@@ -150,7 +150,8 @@ struct ExpenseEntry: Identifiable, Codable, Hashable {
         if let m = charging?.durationMinutes { return m }
         guard let s = charging?.startDate, let e = charging?.endDate else { return nil }
         let dt = e.timeIntervalSince(s)
-        return dt > 0 ? Int(dt / 60.0) : nil
+        guard dt.isFinite, dt > 0, dt / 60 < Double(Int.max) else { return nil }
+        return Int(dt / 60)
     }
 
     var socDelta: Double? {
@@ -166,10 +167,13 @@ struct ExpenseEntry: Identifiable, Codable, Hashable {
     /// Stable dedupe key used by importers.
     func dedupeKey() -> String {
         let ts = (charging?.startDate ?? date).timeIntervalSinceReferenceDate
-        let startMinute = Int(ts / 60.0) // minute granularity
+        let startMinute = ts.isFinite ? String((ts / 60).rounded(.down)) : "invalid"
         let kwh = energyAddedKWh ?? -1
-        let site = charging?.siteName ?? location ?? "?"
-        return "\(startMinute)|kWh=\(String(format: "%.3f", kwh))|site=\(site)"
+        let site = (charging?.siteName ?? location ?? "?").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        // Keep different vehicles and currencies distinct when sessions overlap.
+        let vehicle = (vin ?? charging?.vin ?? vehicleID?.uuidString ?? vehicleName ?? charging?.vehicleName ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let currency = (currencyCode ?? "").uppercased()
+        return "\(startMinute)|kWh=\(String(format: "%.3f", kwh))|site=\(site)|vehicle=\(vehicle)|currency=\(currency)"
     }
 
     /// Merge incoming charging details, filling only missing fields; keeps mirrors in sync.
@@ -366,7 +370,7 @@ struct ExpenseEntry: Identifiable, Codable, Hashable {
         if let explicit = try? c.decode(Bool.self, forKey: .isEnergy) {
             self.isEnergy = explicit
         } else {
-            self.isEnergy = (charging != nil) || (energyKWh != nil) || category.lowercased().contains("charge")
+            self.isEnergy = (charging != nil) || (energyKWh != nil) || category.lowercased().contains("charg")
         }
     }
 
@@ -402,7 +406,7 @@ struct ExpenseEntry: Identifiable, Codable, Hashable {
         if let secs = try? c.decode(Double.self, forKey: key) { return Date(timeIntervalSince1970: secs) }
         // 3) String (epoch seconds or ISO8601)
         if let s = try? c.decode(String.self, forKey: key) {
-            if let secs = Double(s) { return Date(timeIntervalSince1970: secs) }
+            if let secs = Double(s), secs.isFinite { return Date(timeIntervalSince1970: secs) }
             let isoFS = ISO8601DateFormatter()
             isoFS.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
             if let d = isoFS.date(from: s) { return d }
@@ -410,7 +414,6 @@ struct ExpenseEntry: Identifiable, Codable, Hashable {
             iso.formatOptions = [.withInternetDateTime]
             if let d = iso.date(from: s) { return d }
         }
-        // Fallback
-        return Date()
+        throw DecodingError.dataCorruptedError(forKey: key, in: c, debugDescription: "Missing or invalid expense date")
     }
 }

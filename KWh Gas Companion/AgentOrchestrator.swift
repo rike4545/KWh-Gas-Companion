@@ -127,7 +127,7 @@ struct AgentOrchestrator {
         }
     }
 
-    static func parseIntent(_ query: String) -> AgentIntent {
+    nonisolated static func parseIntent(_ query: String) -> AgentIntent {
         let q = query.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         if q.isEmpty { return .unknown }
 

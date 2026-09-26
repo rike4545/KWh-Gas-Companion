@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import KWh_Gas_Companion
 
+@MainActor
 struct AgentToolsTests {
 
     @Test func computesCostWindows() {
