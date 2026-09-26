@@ -225,6 +225,7 @@ public struct CalculatorsDashboardView: View {
     }
 
     @State private var query: String = ""
+    @AppStorage("tools.recentSearches.v1") private var recentSearchesData: Data = Data()
     @State private var selection: CalculatorKind? = nil
     @State private var showAgentPanel: Bool = false
 
@@ -238,6 +239,19 @@ public struct CalculatorsDashboardView: View {
     private var theme: any AppThemeSpec { themeBox.base }
     private var accent: Color { appearance.accentColor }
     private var isSearching: Bool { !tokens.isEmpty }
+
+    private var recentSearches: [String] {
+        (try? JSONDecoder().decode([String].self, from: recentSearchesData)) ?? []
+    }
+
+    private func rememberSearch() {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return }
+        let recent = [term] + recentSearches.filter {
+            $0.compare(term, options: [.caseInsensitive, .diacriticInsensitive]) != .orderedSame
+        }
+        recentSearchesData = (try? JSONEncoder().encode(Array(recent.prefix(5)))) ?? Data()
+    }
 
     private var columns: [GridItem] {
         Array(
@@ -462,6 +476,20 @@ public struct CalculatorsDashboardView: View {
         .onDisappear { searchTask?.cancel(); searchTask = nil }
         .task { await adsStore.load() }
         .searchSuggestions {
+            if query.isEmpty, !recentSearches.isEmpty {
+                Section("Recent searches") {
+                    ForEach(recentSearches, id: \.self) { term in
+                        Button {
+                            query = term
+                        } label: {
+                            Label(term, systemImage: "clock.arrow.circlepath")
+                        }
+                    }
+                    Button("Clear recent searches", systemImage: "trash") {
+                        recentSearchesData = Data()
+                    }
+                }
+            }
             Section("Quick launch") {
                 ForEach(calcDashEverydayKinds.prefix(8), id: \.self) { kind in
                     Button { open(kind) } label: {
@@ -490,6 +518,7 @@ public struct CalculatorsDashboardView: View {
             }
         }
         .onSubmit(of: .search) {
+            rememberSearch()
             if isSearching, matchesRanked.count == 1, let only = matchesRanked.first?.kind {
                 open(only)
             }
@@ -518,11 +547,15 @@ public struct CalculatorsDashboardView: View {
     private struct CalcDashNavigationBarBehavior: ViewModifier {
         @ViewBuilder
         func body(content: Content) -> some View {
+            #if compiler(>=6.4)
             if #available(iOS 27.0, *) {
                 content.toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar)
             } else {
                 content
             }
+            #else
+            content
+            #endif
         }
     }
 
