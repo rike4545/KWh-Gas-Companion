@@ -18,6 +18,10 @@ struct AgentTools {
         return (entrySpend, teslaFiSpend, entrySpend + teslaFiSpend, monthEntries.count, monthSessions.count)
     }
 
+    func chargingForecast(referenceDate: Date = Date()) -> ChargingMonthForecast {
+        ChargingMonthForecast.make(entries: entriesStore.entries, sessions: teslaFiStore.sessions, now: referenceDate)
+    }
+
     func detectCostSpike(referenceDate: Date = Date()) -> (spike: Bool, currentAvgDaily: Double, previousAvgDaily: Double, deltaPct: Double) {
         let windows = Self.costWindows(entries: entriesStore.entries, teslaFi: teslaFiStore.sessions, now: referenceDate)
         let prior = max(windows.previousAvgDaily, 0.0001)
