@@ -35,7 +35,7 @@ struct ChargingMonthForecastTests {
         #expect(result?.estimatedMiles == 100)
         #expect(result?.gasolineGallons == 4)
         #expect(result?.gasolineCost == 16)
-        #expect(result?.savings == 6.20)
+        #expect(abs((result?.savings ?? 0) - 6.20) < 0.0001)
     }
 
     @Test func rejectsInvalidFuelAssumptions() {
