@@ -21,10 +21,27 @@ struct ChargingMonthForecastTests {
         #expect(result.home == 12)
         #expect(result.dcFast == 8)
         #expect(result.spent == 20)
+        #expect(result.energyKWh == 50)
         #expect(result.importedCount == 1)
         #expect(result.entryCount == 1)
         #expect(result.daysElapsed == 10)
         #expect(result.daysInMonth == 30)
         #expect(result.projected == 60)
+    }
+
+    @Test func comparesFuelOverSameEstimatedDistance() {
+        let result = MonthlyFuelComparison.make(kWh: 28, evCost: 9.80,
+            gasPrice: 4, mpg: 25, kWhPer100Miles: 28)
+        #expect(result?.estimatedMiles == 100)
+        #expect(result?.gasolineGallons == 4)
+        #expect(result?.gasolineCost == 16)
+        #expect(result?.savings == 6.20)
+    }
+
+    @Test func rejectsInvalidFuelAssumptions() {
+        #expect(MonthlyFuelComparison.make(kWh: 28, evCost: 10,
+            gasPrice: 4, mpg: 0, kWhPer100Miles: 28) == nil)
+        #expect(MonthlyFuelComparison.make(kWh: 28, evCost: .nan,
+            gasPrice: 4, mpg: 25, kWhPer100Miles: 28) == nil)
     }
 }
