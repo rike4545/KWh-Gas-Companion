@@ -48,6 +48,20 @@ struct AgentOrchestrator {
                 proposedAction: nil
             )
 
+        case .chargingForecast:
+            let forecast = tools.chargingForecast()
+            guard forecast.entryCount + forecast.importedCount > 0 else {
+                return AgentResponse(text: "Log or import a charge to estimate this month's charging cost.",
+                                     dataUsed: ["Current calendar month; no priced charging sessions"], proposedAction: nil)
+            }
+            return AgentResponse(
+                text: "Charging so far: \(formatCurrency(forecast.spent, currency: context.currencyCode)). At this pace, month-end charging is about \(formatCurrency(forecast.projected, currency: context.currencyCode)). Home: \(formatCurrency(forecast.home, currency: context.currencyCode)); public: \(formatCurrency(forecast.publicCharging, currency: context.currencyCode)); DC fast: \(formatCurrency(forecast.dcFast, currency: context.currencyCode)).",
+                dataUsed: ["Days elapsed: \(forecast.daysElapsed) of \(forecast.daysInMonth)",
+                           "Priced entries: \(forecast.entryCount); unmatched imports: \(forecast.importedCount)",
+                           "Imported sessions matching a logged entry are excluded. Projection assumes the current daily pace continues."],
+                proposedAction: nil
+            )
+
         case .costSpike:
             let spike = tools.detectCostSpike()
             let text: String
@@ -120,7 +134,7 @@ struct AgentOrchestrator {
 
         case .unknown:
             return AgentResponse(
-                text: "Try: summarize last 7 days, monthly breakdown, detect cost spike, suggest cheaper window, missing costs, or draft expense.",
+                text: "Try: charging cost forecast, summarize last 7 days, monthly breakdown, detect cost spike, suggest cheaper window, missing costs, or draft expense.",
                 dataUsed: ["Intent parser"],
                 proposedAction: nil
             )
@@ -143,6 +157,7 @@ struct AgentOrchestrator {
         if q.contains("suggestion") || q.contains("what should i do") || q.contains("recommend") || q.contains("battery tips") || (q.contains("concrete") && q.contains("suggest")) {
             return .batterySuggestions
         }
+        if (q.contains("forecast") || q.contains("project") || q.contains("end of month")) && (q.contains("charg") || q.contains("cost") || q.contains("spend")) { return .chargingForecast }
         if q.contains("spike") || q.contains("higher") || q.contains("increase") { return .costSpike }
         if q.contains("month") && (q.contains("breakdown") || q.contains("so far")) { return .monthlyBreakdown }
         if q.contains("31") || q.contains("30") || q.contains("month summary") { return .summarize31 }

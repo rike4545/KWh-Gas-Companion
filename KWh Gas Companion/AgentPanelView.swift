@@ -152,6 +152,7 @@ struct AgentPanelView: View {
         [
             "Summarize my last 7 days",
             "Monthly breakdown so far",
+            "Forecast my charging cost this month",
             "Detect cost spike",
             "Where does this owner charge most often?",
             "What is affecting long-term battery health?",
