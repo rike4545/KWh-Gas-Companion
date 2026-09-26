@@ -431,6 +431,26 @@ public struct CalculatorsDashboardView: View {
         .scrollIndicators(.hidden)
         .navigationTitle("Tools")
         .navigationBarTitleDisplayMode(.inline)
+        .modifier(CalcDashNavigationBarBehavior())
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showAgentPanel = true
+                } label: {
+                    Label("Ask Sparky", systemImage: "sparkles")
+                }
+                .accessibilityHint("Ask about your charging and EV costs")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                if !query.isEmpty {
+                    Button {
+                        query = ""
+                    } label: {
+                        Label("Clear search", systemImage: "xmark.circle")
+                    }
+                }
+            }
+        }
         .tint(accent)
         .searchable(
             text: $query,
@@ -490,6 +510,19 @@ public struct CalculatorsDashboardView: View {
         }
         .sheet(isPresented: $showAgentPanel) {
             AgentPanelView()
+        }
+    }
+
+    // Collapse the navigation bar as the long tool catalog scrolls on iOS 27.
+    // Older releases retain their existing navigation behavior.
+    private struct CalcDashNavigationBarBehavior: ViewModifier {
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if #available(iOS 27.0, *) {
+                content.toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar)
+            } else {
+                content
+            }
         }
     }
 
