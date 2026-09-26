@@ -31,13 +31,13 @@ final class KWh_Gas_CompanionUITests: XCTestCase {
         let charging = app.tabBars.buttons["Charging"]
         XCTAssertTrue(charging.waitForExistence(timeout: 15))
         charging.tap()
-        XCTAssertTrue(charging.isSelected)
+        XCTAssertTrue(app.navigationBars["Charging"].waitForExistence(timeout: 15))
         let tools = app.tabBars.buttons["Tools"]
         tools.tap()
-        XCTAssertTrue(tools.isSelected)
+        XCTAssertTrue(app.navigationBars["Tools"].waitForExistence(timeout: 15))
         let home = app.tabBars.buttons["Home"]
         home.tap()
-        XCTAssertTrue(home.isSelected)
+        XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 15))
     }
 
     @MainActor
