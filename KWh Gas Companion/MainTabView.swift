@@ -459,7 +459,10 @@ struct MainTabView: View {
             get: { tabValue },
             set: { newValue in
                 var tx = Transaction(); tx.animation = nil
-                withTransaction(tx) { tabRaw = newValue.rawString }
+                withTransaction(tx) {
+                    tabValue = newValue
+                    tabRaw = newValue.rawString
+                }
             }
         )
     }
@@ -470,7 +473,10 @@ struct MainTabView: View {
             set: { newValue in
                 guard let next = newValue else { return }
                 var tx = Transaction(); tx.animation = nil
-                withTransaction(tx) { tabRaw = next.rawString }
+                withTransaction(tx) {
+                    tabValue = next
+                    tabRaw = next.rawString
+                }
             }
         )
     }
