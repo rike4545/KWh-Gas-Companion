@@ -435,6 +435,7 @@ struct CSVChargingWizardView: View {
         backfillUndo.removeAll()
         backfillMessage = nil
 
+        await entriesStore.waitUntilLoaded()
         let existingKeys = Set(entriesStore.entries.map { $0.dedupeKey() })
         var seen = existingKeys
 
@@ -491,11 +492,16 @@ struct CSVChargingWizardView: View {
 
         // Single store mutation: one change notification, one save.
         entriesStore.upsertMany(built)
+        do {
+            try await entriesStore.saveNow()
+        } catch {
+            errors.append("Imported entries could not be saved: \(error.localizedDescription)")
+        }
 
         progress = 1
         missingKWhCount = computeMissingKWhCount()
         isImporting = false
-        if imported > 0 { presentSuccessToast() }
+        if imported > 0 && errors.isEmpty { presentSuccessToast() }
     }
 
     private func computeMissingKWhCount() -> Int {
@@ -613,7 +619,7 @@ struct CSVChargingWizardView: View {
         let gross: Double? = incMapped
             ?? ((excMapped != nil && vatAmount != nil) ? (excMapped! + vatAmount!) : nil)
             ?? ((kWh != nil && pricePerKWh != nil) ? (kWh! * pricePerKWh!) : nil)
-        guard let amount = gross else { return nil }
+        guard let amount = gross, amount.isFinite, startDate != nil else { return nil }
 
         let details = ChargingDetails(
             startDate: startDate,
@@ -841,7 +847,7 @@ private enum DateParser {
 
     static func parse(_ s: String) -> Date? {
         let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let secs = Double(t) {
+        if let secs = Double(t), secs.isFinite {
             return Date(timeIntervalSince1970: secs)
         }
 
@@ -865,7 +871,7 @@ private enum CSVWizardDisplayFormatter {
     }()
 }
 
-private enum NumberParser {
+enum NumberParser {
     static func parseDouble(_ s: String) -> Double? {
         if s.isEmpty { return nil }
         var t = s.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -893,8 +899,10 @@ private enum NumberParser {
         }
 
         let allowed = CharacterSet(charactersIn: "+-0123456789.eE")
+        guard t.unicodeScalars.allSatisfy({ allowed.contains($0) || CharacterSet.whitespacesAndNewlines.contains($0) }) else { return nil }
         t = String(t.unicodeScalars.filter { allowed.contains($0) })
-        return Double(t)
+        guard let value = Double(t), value.isFinite else { return nil }
+        return value
     }
 }
 

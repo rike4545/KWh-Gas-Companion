@@ -45,9 +45,11 @@ Resolved through Swift Package Manager, pinned in
 `KWh Gas Companion.xcworkspace/xcshareddata/swiftpm/Package.resolved`:
 
 - **GoogleMobileAds** + **GoogleUserMessagingPlatform** — banner ads and consent
-- **FirebaseAnalytics** — pulled in by the ads SDK; no Firestore or Auth
-- **SwiftCSV** — charging and trip CSV import
 - **SwiftSoup** — HTML scraping for pricing and news sources
+
+CSV import uses the app's own parsers. Unused Firebase products (including
+FirebaseAI and Analytics) and SwiftCSV were removed after auditing source imports,
+initialization, and API calls. Ads and consent remain enabled through their own SDKs.
 
 ---
 
@@ -227,7 +229,14 @@ xcodebuild test -project "KWh Gas Companion.xcodeproj" -scheme "KWh Gas Companio
 
 Coverage is focused on logic rather than views: CSV parsing, the CaughtaKWH
 anomaly engine, dashboard snapshot math, and the Sparky agent's context builder,
-orchestrator, and tools.
+orchestrator, and tools. Regression tests also cover startup persistence races,
+corrupt-file preservation, duplicate identities, invalid CSV values, and repeating
+expense edge cases. A UI smoke test navigates Home, Charging, and Tools.
+
+The shared scheme includes both test targets. `.github/workflows/ios.yml` builds
+and tests on an available iPhone simulator and uploads the result bundle and log.
+Choose a simulator installed on your Mac with `xcrun simctl list devices available`.
+The deployment target remains iOS 18.0.
 
 ---
 

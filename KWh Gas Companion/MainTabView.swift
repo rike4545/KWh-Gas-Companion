@@ -127,9 +127,11 @@ struct MainTabView: View {
     @EnvironmentObject private var uiSettings:   AppUISettings
     @EnvironmentObject private var brandManager: BrandThemeManager
     @EnvironmentObject private var coordinator:  StoreCoordinator
+    @EnvironmentObject private var entriesStore: EntriesStore
 
     @Environment(\.appThemeBox)           private var themeBox
     @Environment(\.colorScheme)           private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass)   private var horizontalSizeClass
 
     @AppStorage("uiStyle")       private var uiStyleRaw:     String = "classic"
@@ -151,7 +153,7 @@ struct MainTabView: View {
     @State private var avatarPickerErrorMessage: String = ""
     @State private var mainTabObserver:          NSObjectProtocol?
     @State private var avatarFeedbackTick:       Int = 0
-    @State private var hasInitializedLaunchTab: Bool = false
+    @State private var shortcutNavigation = ShortcutNavigation.shared
 
     /// Cached decoded avatar image — UIImage(data:) only runs when avatarJPEG changes,
     /// not on every render. This was the most expensive per-render operation in the file.
@@ -230,15 +232,23 @@ struct MainTabView: View {
 
     @ViewBuilder
     private var baseView: some View {
-        if uiSettings.haptics != .off {
-            baseViewCore.sensoryFeedback(.success, trigger: avatarFeedbackTick)
-        } else {
-            baseViewCore
+        baseViewCore.sensoryFeedback(.success, trigger: avatarFeedbackTick) { _, _ in
+            uiSettings.haptics != .off
         }
     }
 
     private var baseViewCore: some View {
         contentView
+            .safeAreaInset(edge: .top) {
+                if let message = entriesStore.persistenceError {
+                    Label(message, systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                        .padding()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.bar)
+                        .accessibilityAddTraits(.isStaticText)
+                }
+            }
             .tint(accent)
             .environment(\.adsInlineEnabled, false)
             .preferredColorScheme(appearance.preferredColorScheme)
@@ -258,16 +268,11 @@ struct MainTabView: View {
             }
             .onOpenURL(perform: handleDeepLink(_:))
             .transaction { tx in
-                if uiSettings.motion != .full { tx.animation = nil }
+                if reduceMotion || uiSettings.motion != .full { tx.animation = nil }
             }
             .onAppear {
-                if !hasInitializedLaunchTab {
-                    tabRaw = MainTab.home.rawString
-                    tabValue = .home
-                    hasInitializedLaunchTab = true
-                } else {
-                    tabValue = MainTab.from(raw: tabRaw) ?? .home
-                }
+                tabValue = MainTab.from(raw: tabRaw) ?? .home
+                consumeShortcutDestination()
                 rebuildBarConfig()
                 rebuildAvatarImage()
                 updateTabBarAppearance()
@@ -288,6 +293,7 @@ struct MainTabView: View {
                     mainTabObserver = nil
                 }
             }
+            .onChange(of: shortcutNavigation.requestedTab) { _, _ in consumeShortcutDestination() }
             // tabRaw changes (deep link, notification) → sync cached tabValue
             .onChange(of: tabRaw)  { _, raw in tabValue = MainTab.from(raw: raw) ?? .home }
             // avatarJPEG changes → decode once here, not in body
@@ -339,29 +345,19 @@ struct MainTabView: View {
                 .toolbarBackground(.visible, for: .tabBar)
                 .transaction { tx in
                     tx.animation = nil
-                    if uiSettings.motion != .full { tx.disablesAnimations = true }
+                    if reduceMotion || uiSettings.motion != .full { tx.disablesAnimations = true }
                 }
-                .if(uiSettings.haptics != .off) { $0.sensoryFeedback(.selection, trigger: tabValue) }
+                .sensoryFeedback(.selection, trigger: tabValue) { _, _ in uiSettings.haptics != .off }
         }
     }
 
     private var tabViewBody: some View {
         TabView(selection: tabBinding) {
-            homeRoot
-                .tabItem { Label("Home",     systemImage: "car") }
-                .tag(MainTab.home)
-            chargingRoot
-                .tabItem { Label("Charging", systemImage: "bolt.car") }
-                .tag(MainTab.charging)
-            expensesRoot
-                .tabItem { Label("Expenses", systemImage: "creditcard") }
-                .tag(MainTab.expenses)
-            vehiclesRoot
-                .tabItem { Label("Vehicles", systemImage: "car.2.fill") }
-                .tag(MainTab.vehicles)
-            toolsRoot
-                .tabItem { Label("Tools",    systemImage: "square.grid.2x2") }
-                .tag(MainTab.tools)
+            Tab("Home", systemImage: "car", value: MainTab.home) { homeRoot }
+            Tab("Charging", systemImage: "bolt.car", value: MainTab.charging) { chargingRoot }
+            Tab("Expenses", systemImage: "creditcard", value: MainTab.expenses) { expensesRoot }
+            Tab("Vehicles", systemImage: "car.2.fill", value: MainTab.vehicles) { vehiclesRoot }
+            Tab("Tools", systemImage: "square.grid.2x2", value: MainTab.tools) { toolsRoot }
         }
     }
 
@@ -394,7 +390,7 @@ struct MainTabView: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .transaction { tx in
             tx.animation = nil
-            if uiSettings.motion != .full { tx.disablesAnimations = true }
+            if reduceMotion || uiSettings.motion != .full { tx.disablesAnimations = true }
         }
     }
 
@@ -653,6 +649,13 @@ struct MainTabView: View {
         }
     }
 
+    private func consumeShortcutDestination() {
+        guard let raw = shortcutNavigation.requestedTab, let tab = MainTab.from(raw: raw) else { return }
+        tabRaw = tab.rawString
+        tabValue = tab
+        shortcutNavigation.requestedTab = nil
+    }
+
     // MARK: Deep links
 
     private func handleDeepLink(_ url: URL) {
@@ -720,6 +723,7 @@ fileprivate struct MainTabThemedRoot<Content: View>: View {
     let addTabBarInset: Bool
     @Environment(\.colorScheme)         private var scheme
     @EnvironmentObject private var uiSettings: AppUISettings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private let content: Content
 
@@ -835,6 +839,7 @@ fileprivate struct MainTabChargingCenterScreen: View {
     @EnvironmentObject private var teslaFiStore: TeslaFiSessionStore
     @StateObject private var teslaFiUnlock = TeslaFiEntitlementStore.shared
     @Environment(\.appThemeBox) private var themeBox
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -1071,6 +1076,7 @@ fileprivate struct ChargeStatsOverviewScreen: View {
     @EnvironmentObject private var teslaFiStore: TeslaFiSessionStore
     @StateObject private var teslaFiUnlock = TeslaFiEntitlementStore.shared
     @Environment(\.appThemeBox) private var themeBox
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -1206,6 +1212,7 @@ fileprivate struct MainTabVehicleCenterScreen: View {
     @EnvironmentObject private var teslaFiStore: TeslaFiSessionStore
     @EnvironmentObject private var appearance: AppAppearance
     @Environment(\.appThemeBox) private var themeBox
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
