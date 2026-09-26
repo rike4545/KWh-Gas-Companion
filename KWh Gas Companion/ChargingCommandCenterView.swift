@@ -6,6 +6,7 @@ struct ChargingMonthForecast {
     let publicCharging: Double
     let dcFast: Double
     let entryCount: Int
+    let energyKWh: Double
     let importedCount: Int
     let daysElapsed: Int
     let daysInMonth: Int
@@ -22,7 +23,9 @@ struct ChargingMonthForecast {
             $0.amount.isFinite && $0.amount >= 0
         }
         var home = 0.0, publicCharging = 0.0, dcFast = 0.0
+        var energyKWh = 0.0
         for entry in logged {
+            if let kWh = entry.energyAddedKWh, kWh.isFinite, kWh > 0 { energyKWh += kWh }
             let label = (entry.category + " " + (entry.chargeType ?? "") + " " + (entry.location ?? "")).lowercased()
             if entry.charging?.isSupercharger == true || label.contains("supercharg") || label.contains("dcfc") || label.contains("fast") {
                 dcFast += entry.amount
@@ -48,6 +51,7 @@ struct ChargingMonthForecast {
             }
         }
         for session in uniqueImported {
+            if session.energyAddedKWh.isFinite && session.energyAddedKWh > 0 { energyKWh += session.energyAddedKWh }
             let label = (session.location ?? "").lowercased()
             if label.contains("supercharg") || label.contains("dcfc") || label.contains("electrify") || label.contains("evgo") {
                 dcFast += session.cost ?? 0
@@ -60,8 +64,29 @@ struct ChargingMonthForecast {
         let elapsed = max(1, calendar.dateComponents([.day], from: start, to: now).day.map { $0 + 1 } ?? 1)
         let days = calendar.range(of: .day, in: .month, for: now)?.count ?? 30
         return .init(home: home, publicCharging: publicCharging, dcFast: dcFast,
-                     entryCount: logged.count, importedCount: uniqueImported.count,
+                     entryCount: logged.count, energyKWh: energyKWh, importedCount: uniqueImported.count,
                      daysElapsed: elapsed, daysInMonth: days)
+    }
+}
+
+/// Fuel-only comparison over the same estimated distance. Payment and insurance are excluded.
+struct MonthlyFuelComparison {
+    let estimatedMiles: Double
+    let gasolineCost: Double
+    let evChargingCost: Double
+    let gasolineGallons: Double
+
+    var savings: Double { gasolineCost - evChargingCost }
+    var breakEvenRatePerKWh: Double { gasolineCost / (estimatedMiles > 0 ? estimatedMiles : 1) }
+
+    static func make(kWh: Double, evCost: Double, gasPrice: Double, mpg: Double, kWhPer100Miles: Double) -> Self? {
+        guard kWh.isFinite, kWh > 0, evCost.isFinite, evCost >= 0,
+              gasPrice.isFinite, gasPrice >= 0, mpg.isFinite, mpg > 0,
+              kWhPer100Miles.isFinite, kWhPer100Miles > 0 else { return nil }
+        let miles = kWh * 100 / kWhPer100Miles
+        let gallons = miles / mpg
+        return Self(estimatedMiles: miles, gasolineCost: gallons * gasPrice,
+                    evChargingCost: evCost, gasolineGallons: gallons)
     }
 }
 
@@ -72,6 +97,10 @@ struct ChargingCommandCenterView: View {
     @EnvironmentObject private var profileStore: ProfileStore
     @AppStorage("defaultCurrencyCode") private var currency = Locale.current.currency?.identifier ?? "USD"
     @AppStorage("budget_supercharging") private var dcBudget = 0.0
+    @AppStorage("evgas.monthlyChargingBudget") private var monthlyChargingBudget = 0.0
+    @AppStorage("evgas.gasPricePerGallon") private var gasPricePerGallon = 3.80
+    @AppStorage("evgas.iceMPG") private var iceMPG = 28.0
+    @AppStorage("evgas.kwhPer100Miles") private var kWhPer100Miles = 28.0
     @AppStorage("charging.quickPreset.location") private var savedLocation = ""
     @AppStorage("charging.quickPreset.rate") private var savedRate = 0.0
     @AppStorage("charging.quickPreset.kind") private var savedKind = "Public"
@@ -114,6 +143,10 @@ struct ChargingCommandCenterView: View {
                     Text(forecast.dcFast > dcBudget ? "DC spend is over budget." : "DC budget remaining: \(money(max(0, dcBudget - forecast.dcFast)))")
                         .font(.footnote)
                 }
+            }
+
+            Section("Charging budget vs gasoline") {
+                monthlyComparison
             }
 
             Section("Quick charging entry") {
@@ -185,6 +218,59 @@ struct ChargingCommandCenterView: View {
                 entriesStore.upsert($0)
                 editing = nil
             }, onCancel: { editing = nil })
+        }
+    }
+
+    @ViewBuilder
+    private var monthlyComparison: some View {
+        LabeledContent("Monthly charging budget") {
+            TextField("Set budget", value: $monthlyChargingBudget,
+                      format: .number.precision(.fractionLength(0...2)))
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 110)
+        }
+        LabeledContent("Gas price per gallon") {
+            TextField("Gas price", value: $gasPricePerGallon,
+                      format: .number.precision(.fractionLength(0...3)))
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 110)
+        }
+        LabeledContent("Gas vehicle MPG") {
+            TextField("MPG", value: $iceMPG, format: .number.precision(.fractionLength(0...1)))
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 110)
+        }
+        LabeledContent("EV kWh per 100 miles") {
+            TextField("Efficiency", value: $kWhPer100Miles,
+                      format: .number.precision(.fractionLength(0...1)))
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 110)
+        }
+
+        if let result = MonthlyFuelComparison.make(
+            kWh: forecast.energyKWh, evCost: forecast.spent,
+            gasPrice: gasPricePerGallon, mpg: iceMPG, kWhPer100Miles: kWhPer100Miles
+        ) {
+            LabeledContent("Logged charging", value: money(result.evChargingCost))
+            LabeledContent("Gas for same distance", value: money(result.gasolineCost))
+            LabeledContent("Estimated distance", value: result.estimatedMiles.formatted(.number.precision(.fractionLength(0))) + " mi")
+            LabeledContent(result.savings >= 0 ? "EV fuel savings" : "Gas fuel savings",
+                           value: money(abs(result.savings)))
+            if monthlyChargingBudget.isFinite && monthlyChargingBudget > 0 {
+                LabeledContent("Charging budget remaining",
+                               value: money(monthlyChargingBudget - result.evChargingCost))
+                LabeledContent("Gas vs charging budget",
+                               value: money(result.gasolineCost - monthlyChargingBudget))
+            }
+            Text("Distance is estimated from logged kWh at your EV efficiency setting. Gas cost uses the same distance, gas price and MPG above. These figures compare fuel only; missing charging costs, charging losses, payment, insurance and maintenance can change the result.")
+                .font(.footnote).foregroundStyle(.secondary)
+        } else {
+            Text("Log a charge with kWh and cost, then enter a positive MPG and EV efficiency to compare this month with gasoline.")
+                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 
