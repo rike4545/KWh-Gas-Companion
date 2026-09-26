@@ -77,7 +77,6 @@ struct MonthlyFuelComparison {
     let gasolineGallons: Double
 
     var savings: Double { gasolineCost - evChargingCost }
-    var breakEvenRatePerKWh: Double { gasolineCost / (estimatedMiles > 0 ? estimatedMiles : 1) }
 
     static func make(kWh: Double, evCost: Double, gasPrice: Double, mpg: Double, kWhPer100Miles: Double) -> Self? {
         guard kWh.isFinite, kWh > 0, evCost.isFinite, evCost >= 0,
