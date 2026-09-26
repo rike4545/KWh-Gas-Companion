@@ -149,6 +149,13 @@ struct EVGasComparisonHubView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: theme.spacing) {
                 headerCard
+                NavigationLink {
+                    ChargingCommandCenterView()
+                } label: {
+                    Label("Compare this month's charging budget with gas", systemImage: "fuelpump.fill")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .themedCard()
                 inputsCard(model)
                 dataSnapshotCard(model)
                 scenarioTableCard(model)
