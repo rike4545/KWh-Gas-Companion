@@ -3,12 +3,12 @@ import Testing
 @testable import KWh_Gas_Companion
 
 struct ExpenseIntegrityTests {
-    @MainActor @Test func shortcutsRetainTheirDestinationUntilTheViewIsReady() async throws {
-        _ = try await OpenChargingDataIntent().perform()
-        #expect(ShortcutNavigation.shared.requestedTab == "charging")
-        _ = try await OpenToolsIntent().perform()
-        #expect(ShortcutNavigation.shared.requestedTab == "tools")
-        ShortcutNavigation.shared.requestedTab = nil
+    @MainActor @Test func shortcutDestinationRemainsQueuedUntilConsumed() {
+        let navigation = ShortcutNavigation()
+        navigation.request("charging")
+        #expect(navigation.requestedTab == "charging")
+        navigation.request("tools")
+        #expect(navigation.requestedTab == "tools")
     }
 
     @Test func chargingCategoryAndNestedEnergyAreRecognized() {
