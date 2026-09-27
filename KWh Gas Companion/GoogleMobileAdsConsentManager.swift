@@ -1,20 +1,27 @@
 import Foundation
+import Combine
 
 #if canImport(UserMessagingPlatform)
 import UserMessagingPlatform
 #endif
 
 @MainActor
-final class GoogleMobileAdsConsentManager {
+final class GoogleMobileAdsConsentManager: ObservableObject {
     static let shared = GoogleMobileAdsConsentManager()
 
-    private init() {}
+    @Published private(set) var canRequestAds: Bool
 
-    var canRequestAds: Bool {
+    private init() {
         #if canImport(UserMessagingPlatform)
-        ConsentInformation.shared.canRequestAds
+        canRequestAds = ConsentInformation.shared.canRequestAds
         #else
-        true
+        canRequestAds = true
+        #endif
+    }
+
+    private func refreshAdRequestEligibility() {
+        #if canImport(UserMessagingPlatform)
+        canRequestAds = ConsentInformation.shared.canRequestAds
         #endif
     }
 
@@ -32,10 +39,12 @@ final class GoogleMobileAdsConsentManager {
 
         do {
             try await requestConsentInfoUpdate(with: parameters)
+            refreshAdRequestEligibility()
             try await ConsentForm.loadAndPresentIfRequired(from: nil)
         } catch {
             print("Consent gathering failed: \(error.localizedDescription)")
         }
+        refreshAdRequestEligibility()
         #endif
     }
 
@@ -46,6 +55,7 @@ final class GoogleMobileAdsConsentManager {
         } catch {
             print("Privacy options form failed to present: \(error.localizedDescription)")
         }
+        refreshAdRequestEligibility()
         #endif
     }
 

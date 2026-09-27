@@ -18,6 +18,7 @@ struct AdMobBannerView: View {
     let adUnitID: String
     let adSize: AdBannerSize
     @State private var loadState: BannerLoadState = .loading
+    @ObservedObject private var consent = GoogleMobileAdsConsentManager.shared
 
     var body: some View {
         if isConfigured {
@@ -51,7 +52,7 @@ struct AdMobBannerView: View {
     private var isConfigured: Bool {
         guard adUnitID.contains("ca-app-pub-") else { return false }
         let appId = Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String
-        return (appId?.isEmpty == false) && GoogleMobileAdsConsentManager.shared.canRequestAds
+        return (appId?.isEmpty == false) && consent.canRequestAds
     }
 }
 
