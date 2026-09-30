@@ -71,6 +71,7 @@ struct DirectConnectionSetupWizardView: View {
     }
 }
 
+@MainActor
 private enum DirectConnectionWizardStep {
     case welcome
     case choosePath
