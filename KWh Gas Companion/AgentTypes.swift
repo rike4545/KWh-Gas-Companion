@@ -17,6 +17,7 @@ enum AgentIntent: String {
     case summarize7
     case summarize31
     case monthlyBreakdown
+    case chargingForecast
     case costSpike
     case cheaperWindows
     case missingCosts

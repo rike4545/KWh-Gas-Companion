@@ -20,18 +20,19 @@ struct ExpenseRowView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(entry.amount, format: .currency(code: Locale.current.currency?.identifier ?? "USD"))
-                if entry.isEnergy, let kWh = entry.energyKWh {
+                Text(entry.amount, format: .currency(code: entry.currencyCode ?? Locale.current.currency?.identifier ?? "USD"))
+                if entry.isEnergyEffective, let kWh = entry.energyAddedKWh, kWh.isFinite {
                     Text("\(kWh, specifier: "%.2f") kWh")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                } else if let odo = entry.odometer {
-                    Text("\(Int(odo)) mi")
+                } else if let odo = entry.odometer, odo.isFinite {
+                    Text("\(odo.formatted(.number.precision(.fractionLength(0)))) mi")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
         }
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }

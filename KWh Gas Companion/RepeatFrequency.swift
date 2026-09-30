@@ -10,7 +10,7 @@
 
 import Foundation
 
-public enum RepeatFrequency: String, Codable, CaseIterable, Identifiable, Hashable {
+public enum RepeatFrequency: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
     case daily, weekly, monthly, yearly
     public var id: String { rawValue }
     public var label: String {
@@ -23,7 +23,7 @@ public enum RepeatFrequency: String, Codable, CaseIterable, Identifiable, Hashab
     }
 }
 
-public struct ExpenseRepeatRule: Codable, Equatable, Identifiable, Hashable {
+public struct ExpenseRepeatRule: Codable, Equatable, Identifiable, Hashable, Sendable {
     public var id: UUID = UUID()
 
     public var startDate: Date
@@ -58,13 +58,18 @@ public enum RepeatEngine {
                                       rule: ExpenseRepeatRule,
                                       allowSame: Bool = false,
                                       calendar: Calendar = .current) -> Date? {
+        // Decoding bypasses the initializer's interval clamp. Reject corrupt rules
+        // before division or loops that could otherwise fail to advance.
+        guard rule.interval > 0, rule.interval <= 10_000,
+              date.timeIntervalSinceReferenceDate.isFinite,
+              rule.startDate.timeIntervalSinceReferenceDate.isFinite else { return nil }
         let start = rule.startDate
         if let end = rule.endsOn, date > end { return nil }
 
         if allowSame {
-            if date <= start { return start }
+            if date <= start { return capToEnd(start, end: rule.endsOn) }
         } else if date < start {
-            return start
+            return capToEnd(start, end: rule.endsOn)
         }
 
         switch rule.frequency {
@@ -112,15 +117,16 @@ public enum RepeatEngine {
         let start = rule.startDate
         // Default weekday0 from Calendar’s 1...7
         let defaultWD0 = (calendar.component(.weekday, from: start) + 6) % 7
-        let days = (rule.weekdays?.sorted()) ?? [defaultWD0]
+        let selectedDays = rule.weekdays?.filter { (0...6).contains($0) } ?? []
+        let days = selectedDays.isEmpty ? [defaultWD0] : selectedDays.sorted()
 
         var anchor = start
         while true {
-            for wd0 in days {
-                if let d = nextWeekday0(wd0, inSameWeekAs: anchor, after: date, calendar: calendar) {
-                    if let end = rule.endsOn, d > end { return nil }
-                    if d > date { return d }
-                }
+            let candidates = days.compactMap {
+                nextWeekday0($0, inSameWeekAs: anchor, after: date, calendar: calendar)
+            }
+            if let candidate = candidates.min() {
+                return capToEnd(candidate, end: rule.endsOn)
             }
             guard let nextAnchor = calendar.date(byAdding: .weekOfYear, value: rule.interval, to: anchor) else { return nil }
             anchor = nextAnchor

@@ -866,6 +866,7 @@ struct DashboardView: View {
             quickActionTile("Planner",  "clock.badge.checkmark",     tint: .teal)                  { ChargingSchedulePlannerView() }
             quickActionTile("Import",   "square.and.arrow.down",     tint: .purple)                { ChargingImportHubView() }
             quickActionTile("Forecast", "chart.line.uptrend.xyaxis", tint: .orange)                { WeeklyChargingForecastView() }
+            quickActionTile("Charging Hub", "bolt.fill", tint: .red) { ChargingCommandCenterView() }
         }
     }
 

@@ -8,12 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		93B468252F37A25100FE3B6A /* SwiftSoup in Frameworks */ = {isa = PBXBuildFile; productRef = 93BBDA522E11725E0095B5A4 /* SwiftSoup */; };
-		93B468262F37A25100FE3B6A /* FirebaseAI in Frameworks */ = {isa = PBXBuildFile; productRef = 93687B602E255E4600690065 /* FirebaseAI */; };
-		93B468272F37A25100FE3B6A /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 93687B622E255E4600690065 /* FirebaseAnalytics */; };
-		93B468282F37A25100FE3B6A /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = 93687B642E255E4600690065 /* FirebaseAnalyticsCore */; };
-		93B468292F37A25100FE3B6A /* FirebaseAnalyticsIdentitySupport in Frameworks */ = {isa = PBXBuildFile; productRef = 93687B662E255E4600690065 /* FirebaseAnalyticsIdentitySupport */; };
-		93B4682A2F37A25100FE3B6A /* FirebaseAnalyticsOnDeviceConversion in Frameworks */ = {isa = PBXBuildFile; productRef = 93687B682E255E4600690065 /* FirebaseAnalyticsOnDeviceConversion */; };
-		93B4682B2F37A25100FE3B6A /* SwiftCSV in Frameworks */ = {isa = PBXBuildFile; productRef = 93FB5E042E33B0FC00FAF25B /* SwiftCSV */; };
 		93B4682C2F37A25100FE3B6A /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 934A1F842F339FD700571D94 /* GoogleMobileAds */; };
 		93B4682D2F37A25100FE3B6A /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 934A1F862F339FD700571D94 /* GoogleUserMessagingPlatform */; };
 /* End PBXBuildFile section */
@@ -34,6 +28,12 @@
 			remoteInfo = "KWh Gas Companion";
 		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000001 /* KWh Gas Companion.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "KWh Gas Companion.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000002 /* KWh Gas CompanionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "KWh Gas CompanionTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000003 /* KWh Gas CompanionUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "KWh Gas CompanionUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		93787B232E6898AF00214734 /* Exceptions for "KWh Gas Companion" folder in "KWh Gas CompanionUITests" target */ = {
@@ -73,12 +73,6 @@
 			files = (
 				93B4682C2F37A25100FE3B6A /* GoogleMobileAds in Frameworks */,
 				93B4682D2F37A25100FE3B6A /* GoogleUserMessagingPlatform in Frameworks */,
-				93B4682B2F37A25100FE3B6A /* SwiftCSV in Frameworks */,
-				93B4682A2F37A25100FE3B6A /* FirebaseAnalyticsOnDeviceConversion in Frameworks */,
-				93B468292F37A25100FE3B6A /* FirebaseAnalyticsIdentitySupport in Frameworks */,
-				93B468282F37A25100FE3B6A /* FirebaseAnalyticsCore in Frameworks */,
-				93B468272F37A25100FE3B6A /* FirebaseAnalytics in Frameworks */,
-				93B468262F37A25100FE3B6A /* FirebaseAI in Frameworks */,
 				93B468252F37A25100FE3B6A /* SwiftSoup in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -113,6 +107,9 @@
 		93AB53C02E11704000686913 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				A10000000000000000000001 /* KWh Gas Companion.app */,
+				A10000000000000000000002 /* KWh Gas CompanionTests.xctest */,
+				A10000000000000000000003 /* KWh Gas CompanionUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -138,16 +135,11 @@
 			name = "KWh Gas Companion";
 			packageProductDependencies = (
 				93BBDA522E11725E0095B5A4 /* SwiftSoup */,
-				93687B602E255E4600690065 /* FirebaseAI */,
-				93687B622E255E4600690065 /* FirebaseAnalytics */,
-				93687B642E255E4600690065 /* FirebaseAnalyticsCore */,
-				93687B662E255E4600690065 /* FirebaseAnalyticsIdentitySupport */,
-				93687B682E255E4600690065 /* FirebaseAnalyticsOnDeviceConversion */,
-				93FB5E042E33B0FC00FAF25B /* SwiftCSV */,
 				934A1F842F339FD700571D94 /* GoogleMobileAds */,
 				934A1F862F339FD700571D94 /* GoogleUserMessagingPlatform */,
 			);
 			productName = "KWh Gas Companion";
+			productReference = A10000000000000000000001 /* KWh Gas Companion.app */;
 			productType = "com.apple.product-type.application";
 		};
 		93AB53CC2E11704100686913 /* KWh Gas CompanionTests */ = {
@@ -170,6 +162,7 @@
 			packageProductDependencies = (
 			);
 			productName = "KWh Gas CompanionTests";
+			productReference = A10000000000000000000002 /* KWh Gas CompanionTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		93AB53D62E11704100686913 /* KWh Gas CompanionUITests */ = {
@@ -192,6 +185,7 @@
 			packageProductDependencies = (
 			);
 			productName = "KWh Gas CompanionUITests";
+			productReference = A10000000000000000000003 /* KWh Gas CompanionUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -243,8 +237,6 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				93BBDA512E11725E0095B5A4 /* XCRemoteSwiftPackageReference "SwiftSoup" */,
-				93687B5F2E255E4600690065 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
-				93FB5E032E33B0FC00FAF25B /* XCRemoteSwiftPackageReference "SwiftCSV" */,
 				934A1F832F339FD700571D94 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 				934A1F852F339FD700571D94 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
 			);
@@ -460,7 +452,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = "KWh Gas Companion/KWh_Gas_Companion.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 68;
+				CURRENT_PROJECT_VERSION = 70;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = RT25WXR9M5;
 				ENABLE_APP_SANDBOX = YES;
@@ -473,10 +465,10 @@
 				INFOPLIST_KEY_GADApplicationIdentifier = "ca-app-pub-9917450718827221~5801754188";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "This allows you to add Service Reminders for your Vehicle";
-				INFOPLIST_KEY_NSCameraUsageDescription = "We use the camera to scan your vehicle product plate.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Needed to calculate your charging station proximity and range estimates; nearby stations";
+				INFOPLIST_KEY_NSCameraUsageDescription = "We use the camera to scan your vehicle product plate and to photograph issues you find during a delivery inspection.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Needed to calculate your charging station proximity and range estimates; nearby stations.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "We use your photo library so you can import vehicle and charging-related photos.";
-				INFOPLIST_KEY_NSUserTrackingUsageDescription = "This identifier helps us show more relevant ads and support free features.";
+				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Allow tracking to show more relevant ads and support this app.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -490,7 +482,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 15.5;
-				MARKETING_VERSION = 2026.8.30;
+				MARKETING_VERSION = 2026.09.25;
 				PRODUCT_BUNDLE_IDENTIFIER = "Me.KWh-Gas-Companion";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -514,7 +506,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = "KWh Gas Companion/KWh_Gas_Companion.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 68;
+				CURRENT_PROJECT_VERSION = 70;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = RT25WXR9M5;
 				ENABLE_APP_SANDBOX = YES;
@@ -527,10 +519,10 @@
 				INFOPLIST_KEY_GADApplicationIdentifier = "ca-app-pub-9917450718827221~5801754188";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "This allows you to add Service Reminders for your Vehicle";
-				INFOPLIST_KEY_NSCameraUsageDescription = "We use the camera to scan your vehicle product plate.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Needed to calculate your charging station proximity and range estimates; nearby stations";
+				INFOPLIST_KEY_NSCameraUsageDescription = "We use the camera to scan your vehicle product plate and to photograph issues you find during a delivery inspection.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Needed to calculate your charging station proximity and range estimates; nearby stations.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "We use your photo library so you can import vehicle and charging-related photos.";
-				INFOPLIST_KEY_NSUserTrackingUsageDescription = "This identifier helps us show more relevant ads and support free features.";
+				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Allow tracking to show more relevant ads and support this app.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -544,7 +536,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 15.5;
-				MARKETING_VERSION = 2026.8.30;
+				MARKETING_VERSION = 2026.09.25;
 				PRODUCT_BUNDLE_IDENTIFIER = "Me.KWh-Gas-Companion";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -715,28 +707,12 @@
 				minimumVersion = 3.1.0;
 			};
 		};
-		93687B5F2E255E4600690065 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 11.15.0;
-			};
-		};
 		93BBDA512E11725E0095B5A4 /* XCRemoteSwiftPackageReference "SwiftSoup" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/scinfu/SwiftSoup.git";
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 2.8.8;
-			};
-		};
-		93FB5E032E33B0FC00FAF25B /* XCRemoteSwiftPackageReference "SwiftCSV" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/swiftcsv/SwiftCSV";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.10.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -752,40 +728,10 @@
 			package = 934A1F852F339FD700571D94 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */;
 			productName = GoogleUserMessagingPlatform;
 		};
-		93687B602E255E4600690065 /* FirebaseAI */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 93687B5F2E255E4600690065 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAI;
-		};
-		93687B622E255E4600690065 /* FirebaseAnalytics */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 93687B5F2E255E4600690065 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalytics;
-		};
-		93687B642E255E4600690065 /* FirebaseAnalyticsCore */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 93687B5F2E255E4600690065 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalyticsCore;
-		};
-		93687B662E255E4600690065 /* FirebaseAnalyticsIdentitySupport */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 93687B5F2E255E4600690065 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalyticsIdentitySupport;
-		};
-		93687B682E255E4600690065 /* FirebaseAnalyticsOnDeviceConversion */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 93687B5F2E255E4600690065 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalyticsOnDeviceConversion;
-		};
 		93BBDA522E11725E0095B5A4 /* SwiftSoup */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 93BBDA512E11725E0095B5A4 /* XCRemoteSwiftPackageReference "SwiftSoup" */;
 			productName = SwiftSoup;
-		};
-		93FB5E042E33B0FC00FAF25B /* SwiftCSV */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 93FB5E032E33B0FC00FAF25B /* XCRemoteSwiftPackageReference "SwiftCSV" */;
-			productName = SwiftCSV;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -18,6 +18,7 @@ struct AdMobBannerView: View {
     let adUnitID: String
     let adSize: AdBannerSize
     @State private var loadState: BannerLoadState = .loading
+    @ObservedObject private var consent = GoogleMobileAdsConsentManager.shared
 
     var body: some View {
         if isConfigured {
@@ -51,7 +52,7 @@ struct AdMobBannerView: View {
     private var isConfigured: Bool {
         guard adUnitID.contains("ca-app-pub-") else { return false }
         let appId = Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String
-        return (appId?.isEmpty == false) && GoogleMobileAdsConsentManager.shared.canRequestAds
+        return (appId?.isEmpty == false) && consent.canRequestAds
     }
 }
 
@@ -122,25 +123,33 @@ private struct BannerRepresentable: UIViewRepresentable {
 
             guard shouldLoad else { return }
 
-            loadState = .loading
+            publish(.loading)
             lastLoadedAdUnitID = adUnitID
             lastLoadedSize = adSize
             banner.load(Request())
         }
 
+        // GoogleMobileAds may invoke callbacks while SwiftUI updates this representable.
+        // Deliver binding writes on the next main actor turn.
+        private func publish(_ state: BannerLoadState) {
+            Task { @MainActor [weak self] in
+                self?.loadState = state
+            }
+        }
+
         func bannerViewDidReceiveAd(_ bannerView: BannerView) {
-            loadState = .loaded
+            publish(.loaded)
         }
 
         func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
-            loadState = .failed
+            publish(.failed)
             lastLoadedAdUnitID = nil
             lastLoadedSize = nil
         }
     }
 }
 
-private enum BannerLoadState: Equatable {
+private enum BannerLoadState: Equatable, Sendable {
     case loading
     case loaded
     case failed

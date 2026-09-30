@@ -65,7 +65,8 @@ struct OpenDashboardIntent: AppIntent {
     static var openAppWhenRun: Bool { true }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: "Opening your dashboard.")
+        await ShortcutNavigation.shared.request("home")
+        return .result(dialog: "Opening your dashboard.")
     }
 }
 
@@ -76,7 +77,8 @@ struct OpenChargingDataIntent: AppIntent {
     static var openAppWhenRun: Bool { true }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: "Opening charging data.")
+        await ShortcutNavigation.shared.request("charging")
+        return .result(dialog: "Opening charging data.")
     }
 }
 
@@ -87,6 +89,7 @@ struct OpenToolsIntent: AppIntent {
     static var openAppWhenRun: Bool { true }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: "Opening tools.")
+        await ShortcutNavigation.shared.request("tools")
+        return .result(dialog: "Opening tools.")
     }
 }

@@ -23,12 +23,21 @@ final class KWh_Gas_CompanionUITests: XCTestCase {
     }
 
     @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    func testMainTabsNavigate() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-onboarding.v2.completed", "YES"]
         app.launch()
 
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+        let charging = app.tabBars.buttons["Charging"]
+        XCTAssertTrue(charging.waitForExistence(timeout: 15))
+        charging.tap()
+        XCTAssertTrue(app.navigationBars["Charging"].waitForExistence(timeout: 15))
+        let tools = app.tabBars.buttons["Tools"]
+        tools.tap()
+        XCTAssertTrue(app.navigationBars["Tools"].waitForExistence(timeout: 15))
+        let home = app.tabBars.buttons["Home"]
+        home.tap()
+        XCTAssertTrue(app.navigationBars["Dashboard"].waitForExistence(timeout: 15))
     }
 
     @MainActor
