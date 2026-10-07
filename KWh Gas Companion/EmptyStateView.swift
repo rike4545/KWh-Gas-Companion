@@ -7,9 +7,7 @@ import SwiftUI
 struct EmptyStateView: View {
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "tray")
-                .font(.largeTitle)
-                .foregroundColor(.secondary)
+            SparkyMascot(mood: .sleepy, size: 72)
             Text("No entries match your filters.")
                 .font(.headline)
             Text("Adjust filters or search to view expenses.")

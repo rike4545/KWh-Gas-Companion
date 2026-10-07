@@ -894,3 +894,98 @@ enum TMFormat {
 
     static func duration(_ interval: TimeInterval) -> String { duration(minutes: interval / 60) }
 }
+
+// MARK: - Tonight check
+
+/// One item on the "Tonight" checklist, derived from live status.
+struct TMTonightCheck: Identifiable, Hashable {
+    enum Kind: String { case plug, limit, locked, openings, tires, software }
+
+    let kind: Kind
+    let title: String
+    let detail: String
+    let done: Bool
+
+    var id: String { kind.rawValue }
+
+    var systemImage: String {
+        switch kind {
+        case .plug:     return "powerplug"
+        case .limit:    return "slider.horizontal.3"
+        case .locked:   return "lock"
+        case .openings: return "door.left.hand.closed"
+        case .tires:    return "circle.circle"
+        case .software: return "arrow.down.circle"
+        }
+    }
+
+    /// Builds the checklist. Items whose data TeslaMateApi didn't report are left out.
+    static func make(_ s: TMStatus) -> [TMTonightCheck] {
+        var checks: [TMTonightCheck] = []
+        let level = s.batteryLevel
+        let limit = s.chargeLimitSoc
+
+        if s.pluggedIn != nil || s.isCharging || level != nil {
+            let charged = level.map { $0 >= (limit ?? 80) - 1 } ?? false
+            let done = s.isCharging || s.pluggedIn == true || charged
+            let detail: String
+            if s.isCharging {
+                detail = "Charging" + (s.chargerPowerKW.map { String(format: " at %.0f kW", $0) } ?? "")
+            } else if s.pluggedIn == true {
+                detail = "Plugged in and ready"
+            } else if charged {
+                detail = "Charged enough at \(TMFormat.percent(level))"
+            } else {
+                detail = "Battery \(TMFormat.percent(level))" + (limit.map { " · limit \(Int($0))%" } ?? "")
+            }
+            checks.append(TMTonightCheck(kind: .plug, title: "Plugged in", detail: detail, done: done))
+        }
+
+        if let limit {
+            let done = limit <= 90
+            checks.append(TMTonightCheck(
+                kind: .limit,
+                title: "Daily charge limit",
+                detail: done ? "Set to \(Int(limit))%" : "Set to \(Int(limit))%. 90% or lower is easier on the battery day to day",
+                done: done
+            ))
+        }
+
+        if let locked = s.locked {
+            let detail = locked ? (s.sentryMode == true ? "Locked · Sentry Mode on" : "Locked") : "Unlocked"
+            checks.append(TMTonightCheck(kind: .locked, title: "Locked", detail: detail, done: locked))
+        }
+
+        let openingFlags: [(String, Bool?)] = [("Doors", s.doorsOpen), ("Windows", s.windowsOpen), ("Trunk", s.trunkOpen), ("Frunk", s.frunkOpen)]
+        if openingFlags.contains(where: { $0.1 != nil }) {
+            let open = openingFlags.filter { $0.1 == true }.map { $0.0 }
+            checks.append(TMTonightCheck(
+                kind: .openings,
+                title: "All closed",
+                detail: open.isEmpty ? "Doors, windows and trunks" : "Open: " + open.joined(separator: ", "),
+                done: open.isEmpty
+            ))
+        }
+
+        if s.tpms.contains(where: { $0 != nil }) {
+            let names = ["front left", "front right", "rear left", "rear right"]
+            let flagged = zip(names, s.tpmsWarnings).filter { $0.1 }.map { $0.0 }
+            checks.append(TMTonightCheck(
+                kind: .tires,
+                title: "Tire pressure",
+                detail: flagged.isEmpty ? "All four look fine" : "Check " + flagged.joined(separator: ", "),
+                done: flagged.isEmpty
+            ))
+        }
+
+        if let update = s.updateAvailable {
+            checks.append(TMTonightCheck(
+                kind: .software,
+                title: "Software",
+                detail: update ? "Update \(s.updateVersion ?? "") is ready to install" : "Up to date",
+                done: !update
+            ))
+        }
+        return checks
+    }
+}

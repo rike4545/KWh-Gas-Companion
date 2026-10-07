@@ -37,10 +37,7 @@ private struct TeslaMateOnboardingView: View {
     var body: some View {
         TMScreen {
             VStack(spacing: 12) {
-                Image(systemName: "car.side.and.exclamationmark")
-                    .symbolRenderingMode(.hierarchical)
-                    .font(.system(size: 56))
-                    .foregroundStyle(theme.tokens.accent)
+                SparkyMascot(mood: .happy, size: 96)
                     .padding(.top, 12)
                 Text("Connect your TeslaMate")
                     .font(.title2.weight(.bold))
@@ -125,6 +122,7 @@ struct TeslaMateHomeView: View {
     @State private var toast: String?
     @State private var showDiagnostics = false
     @State private var confirmWake = false
+    @State private var showTonight = false
 
     private var miles: Bool { store.prefersMiles }
     private var fahrenheit: Bool { store.prefersFahrenheit }
@@ -134,6 +132,7 @@ struct TeslaMateHomeView: View {
             banners
             if let status = store.status {
                 heroCard(status)
+                SparkyStatusCard(status: status) { showTonight = true }
                 controlRow
                 locationCard(status)
                 vehicleTiles(status)
@@ -186,6 +185,9 @@ struct TeslaMateHomeView: View {
         }
         .sheet(isPresented: $showDiagnostics) {
             NavigationStack { TeslaMateDiagnosticsView() }
+        }
+        .fullScreenCover(isPresented: $showTonight) {
+            TeslaMateTonightView()
         }
         .confirmationDialog("Wake the car?", isPresented: $confirmWake, titleVisibility: .visible) {
             Button("Wake up") { run(.wakeUp) }
@@ -439,19 +441,19 @@ struct TeslaMateHomeView: View {
                 TMMetricTile(title: "Security", value: s.locked.map { $0 ? "Locked" : "Unlocked" } ?? "—",
                              systemImage: s.locked == false ? "lock.open.fill" : "lock.fill",
                              caption: s.sentryMode == true ? "Sentry Mode on" : "Sentry Mode off",
-                             tint: s.locked == false ? t.warning : nil)
+                             tint: s.locked == false ? t.warning : nil, swatch: .clay)
                 TMMetricTile(title: "Openings", value: openings.isEmpty ? "All closed" : openings.joined(separator: ", "),
                              systemImage: "door.left.hand.open",
-                             tint: openings.isEmpty ? nil : t.warning)
+                             tint: openings.isEmpty ? nil : t.warning, swatch: .slate)
                 TMMetricTile(title: "Climate", value: s.climateOn == true ? "On" : "Off",
                              systemImage: "fan",
-                             caption: "Inside \(TMFormat.temperature(s.insideTempC, fahrenheit: fahrenheit)) · Outside \(TMFormat.temperature(s.outsideTempC, fahrenheit: fahrenheit))")
-                TMMetricTile(title: "Odometer", value: TMFormat.distance(s.odometerKm, miles: miles, digits: 0), systemImage: "speedometer")
+                             caption: "Inside \(TMFormat.temperature(s.insideTempC, fahrenheit: fahrenheit)) · Outside \(TMFormat.temperature(s.outsideTempC, fahrenheit: fahrenheit))", swatch: .moss)
+                TMMetricTile(title: "Odometer", value: TMFormat.distance(s.odometerKm, miles: miles, digits: 0), systemImage: "speedometer", swatch: .ochre)
                 TMMetricTile(title: "Software", value: s.version ?? "—", systemImage: "arrow.down.circle",
                              caption: s.updateAvailable == true ? "Update \(s.updateVersion ?? "") available" : "Up to date",
-                             tint: s.updateAvailable == true ? t.success : nil)
+                             tint: s.updateAvailable == true ? t.success : nil, swatch: .lavender)
                 TMMetricTile(title: "Range (est.)", value: TMFormat.distance(s.estRangeKm, miles: miles, digits: 0), systemImage: "gauge.with.dots.needle.33percent",
-                             caption: s.idealRangeKm.map { "Ideal \(TMFormat.distance($0, miles: miles, digits: 0))" })
+                             caption: s.idealRangeKm.map { "Ideal \(TMFormat.distance($0, miles: miles, digits: 0))" }, swatch: .clay)
             }
         }
     }
@@ -510,10 +512,10 @@ struct TeslaMateHomeView: View {
                     TeslaMatePeriodSummaryView()
                 } label: {
                     TMTileGrid(columns: 2) {
-                        TMMetricTile(title: "Driven", value: TMFormat.distance(summary.distanceKm, miles: miles, digits: 0), systemImage: "road.lanes", caption: "\(summary.driveCount) drives")
-                        TMMetricTile(title: "Efficiency", value: TMFormat.consumption(summary.averageWhPerKm, miles: miles), systemImage: "leaf")
-                        TMMetricTile(title: "Charged", value: TMFormat.energy(summary.energyAddedKWh, digits: 0), systemImage: "bolt.fill", caption: "\(summary.chargeCount) sessions · \(TMFormat.currency(summary.chargingCost))")
-                        TMMetricTile(title: "Saved vs gas", value: TMFormat.currency(summary.gasSavings), systemImage: "fuelpump.slash", tint: theme.tokens.success)
+                        TMMetricTile(title: "Driven", value: TMFormat.distance(summary.distanceKm, miles: miles, digits: 0), systemImage: "road.lanes", caption: "\(summary.driveCount) drives", swatch: .slate)
+                        TMMetricTile(title: "Efficiency", value: TMFormat.consumption(summary.averageWhPerKm, miles: miles), systemImage: "leaf", swatch: .moss)
+                        TMMetricTile(title: "Charged", value: TMFormat.energy(summary.energyAddedKWh, digits: 0), systemImage: "bolt.fill", caption: "\(summary.chargeCount) sessions · \(TMFormat.currency(summary.chargingCost))", swatch: .ochre)
+                        TMMetricTile(title: "Saved vs gas", value: TMFormat.currency(summary.gasSavings), systemImage: "fuelpump.slash", tint: theme.tokens.success, swatch: .clay)
                     }
                 }
                 .buttonStyle(.plain)

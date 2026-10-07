@@ -113,6 +113,13 @@ Cards use the `.themedCard()` / `.themedCard(prominent:)` modifier rather than
 bespoke backgrounds, which keeps corner radius, elevation, border, and dark-mode
 behavior consistent and responsive to the user's density settings.
 
+The **Sprout** preset (`SproutDesign.swift`) uses warm off-white or charcoal
+surfaces, a terracotta accent and sage for positive states, and turns metric tiles
+into muted coloured cards (`TMMetricTile(swatch:)`). Pixel art is used only as an
+accent: `SparkyMascot` is a 16×16 sprite drawn with `Canvas`, with moods (idle,
+happy, charging, sleepy, low, driving) picked from live TeslaMate status. Sparky,
+the calm sage "Tonight" checklist and the charging calendar appear in every theme.
+
 ### The tool dashboard
 
 The Tools tab is driven by a single registry. `CalculatorKind` is an enum of

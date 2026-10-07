@@ -134,4 +134,37 @@ struct TeslaMateModelsTests {
         let remote = try #require(DirectConnectionAPIClient(baseURL: "tm.example.com", auth: TeslaMateAuth(mode: .none)))
         #expect(remote.baseURL.scheme == "https")
     }
+    @Test func tonightCheckFlagsOpenItemsAndSkipsMissingData() {
+        var s = TMStatus()
+        s.batteryLevel = 40
+        s.chargeLimitSoc = 100
+        s.pluggedIn = false
+        s.locked = false
+        s.trunkOpen = true
+        s.doorsOpen = false
+
+        let checks = TMTonightCheck.make(s)
+        #expect(checks.map(\.kind) == [.plug, .limit, .locked, .openings])
+        #expect(checks.allSatisfy { !$0.done })
+        #expect(checks.first { $0.kind == .openings }?.detail == "Open: Trunk")
+
+        s.pluggedIn = true
+        s.chargeLimitSoc = 80
+        s.locked = true
+        s.trunkOpen = false
+        s.updateAvailable = false
+        let fixed = TMTonightCheck.make(s)
+        #expect(fixed.count == 5)
+        #expect(fixed.allSatisfy(\.done))
+    }
+
+    @Test func tonightCheckTreatsChargedCarAsDoneWithoutPlug() {
+        var s = TMStatus()
+        s.batteryLevel = 80
+        s.chargeLimitSoc = 80
+        s.pluggedIn = false
+        let plug = TMTonightCheck.make(s).first { $0.kind == .plug }
+        #expect(plug?.done == true)
+        #expect(plug?.detail == "Charged enough at 80%")
+    }
 }

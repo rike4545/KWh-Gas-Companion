@@ -25,43 +25,58 @@ struct TMPrefs: DynamicProperty {
 
 struct TMMetricTile: View {
     @Environment(\.brandTheme) private var theme
+    @Environment(\.colorScheme) private var scheme
     let title: String
     let value: String
     var systemImage: String? = nil
     var caption: String? = nil
     var tint: Color? = nil
+    /// Muted card colour used when the Sprout look is active. Ignored by other themes.
+    var swatch: SproutPalette.Swatch? = nil
 
     var body: some View {
         let t = theme.tokens
+        let colored = theme.usesSproutCards ? swatch : nil
+        let primary = colored == nil ? t.textPrimary : SproutPalette.textOnSwatch(scheme)
+        let secondary = colored == nil ? t.textSecondary : SproutPalette.secondaryTextOnSwatch(scheme)
+        let tertiary = colored == nil ? t.textTertiary : SproutPalette.secondaryTextOnSwatch(scheme)
+        let corner: CGFloat = colored == nil ? 14 : 20
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
                 if let systemImage {
                     Image(systemName: systemImage)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(tint ?? t.accent)
+                        .foregroundStyle(colored == nil ? (tint ?? t.accent) : primary)
                 }
                 Text(title)
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(t.textSecondary)
+                    .foregroundStyle(secondary)
                     .lineLimit(1)
+                if colored != nil, let tint {
+                    // Swatch cards keep ink text for contrast; show the status colour as a dot.
+                    Circle()
+                        .fill(tint)
+                        .overlay(Circle().strokeBorder(primary.opacity(0.6), lineWidth: 1))
+                        .frame(width: 8, height: 8)
+                }
             }
             Text(value)
                 .font(.headline.weight(.semibold))
                 .monospacedDigit()
-                .foregroundStyle(t.textPrimary)
+                .foregroundStyle(primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             if let caption {
                 Text(caption)
                     .font(.caption2)
-                    .foregroundStyle(t.textTertiary)
+                    .foregroundStyle(tertiary)
                     .lineLimit(2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(t.cardBGElevated))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(t.border, lineWidth: 1))
+        .padding(colored == nil ? 12 : 14)
+        .background(RoundedRectangle(cornerRadius: corner, style: .continuous).fill(colored?.fill(scheme) ?? t.cardBGElevated))
+        .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(colored == nil ? t.border : .clear, lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 }

@@ -18,6 +18,8 @@ struct TeslaMateChargesView: View {
     private let prefs = TMPrefs()
     @State private var search = ""
     @State private var filter: Filter = .all
+    @State private var selectedDay: Date?
+    @State private var showCalendar = true
 
     enum Filter: String, CaseIterable, Identifiable {
         case all = "All", ac = "AC", dc = "DC"
@@ -32,7 +34,8 @@ struct TeslaMateChargesView: View {
             case .ac: typeOK = !c.likelyDC
             case .dc: typeOK = c.likelyDC
             }
-            return typeOK && (search.isEmpty || (c.address ?? "").localizedCaseInsensitiveContains(search))
+            let dayOK = selectedDay.map { day in c.start.map { Calendar.current.isDate($0, inSameDayAs: day) } ?? false } ?? true
+            return typeOK && dayOK && (search.isEmpty || (c.address ?? "").localizedCaseInsensitiveContains(search))
         }
     }
 
@@ -48,13 +51,33 @@ struct TeslaMateChargesView: View {
 
                 let summary = TMPeriodSummary(drives: [], charges: filtered, parked: [], settings: prefs.costSettings)
                 TMTileGrid(columns: 3) {
-                    TMMetricTile(title: "Added", value: TMFormat.energy(summary.energyAddedKWh, digits: 0), systemImage: "bolt.fill")
+                    TMMetricTile(title: "Added", value: TMFormat.energy(summary.energyAddedKWh, digits: 0), systemImage: "bolt.fill", swatch: .ochre)
                     TMMetricTile(title: "Cost", value: TMFormat.currency(summary.chargingCost), systemImage: "dollarsign.circle",
-                                 caption: summary.hasEstimatedCosts ? "incl. estimates" : nil)
-                    TMMetricTile(title: "Avg / kWh", value: TMFormat.currency(summary.costPerKWh), systemImage: "gauge.with.dots.needle.50percent")
+                                 caption: summary.hasEstimatedCosts ? "incl. estimates" : nil, swatch: .clay)
+                    TMMetricTile(title: "Avg / kWh", value: TMFormat.currency(summary.costPerKWh), systemImage: "gauge.with.dots.needle.50percent", swatch: .slate)
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 4, trailing: 0))
+            }
+
+            if !store.charges.isEmpty {
+                Section {
+                    if showCalendar {
+                        TMChargeCalendar(charges: store.charges, selectedDay: $selectedDay)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
+                    }
+                } header: {
+                    HStack {
+                        Text("Calendar")
+                        Spacer()
+                        Button(showCalendar ? "Hide" : "Show") {
+                            withAnimation(.snappy) { showCalendar.toggle() }
+                        }
+                        .font(.caption.weight(.semibold))
+                        .textCase(nil)
+                    }
+                }
             }
 
             if filtered.isEmpty {
@@ -300,5 +323,144 @@ struct TeslaMateChargeDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding()
         }
+    }
+}
+
+// MARK: - Charging calendar
+
+/// Month calendar with a dot on every day the car charged (terracotta for DC
+/// fast charging, sage for AC). Tapping a day filters the list to that day.
+struct TMChargeCalendar: View {
+    @Environment(\.brandTheme) private var theme
+    let charges: [TMCharge]
+    @Binding var selectedDay: Date?
+    @State private var month: Date = Calendar.current.tmStartOfMonth(for: Date())
+
+    private var calendar: Calendar { .current }
+
+    private var chargesByDay: [Date: [TMCharge]] {
+        Dictionary(grouping: charges.filter { $0.start != nil }) { calendar.startOfDay(for: $0.start!) }
+    }
+
+    /// Leading blanks (nil) followed by each day of the month.
+    private var cells: [Date?] {
+        guard let range = calendar.range(of: .day, in: .month, for: month) else { return [] }
+        let firstWeekday = calendar.component(.weekday, from: month)
+        let leading = (firstWeekday - calendar.firstWeekday + 7) % 7
+        let days: [Date?] = range.compactMap { calendar.date(byAdding: .day, value: $0 - 1, to: month) }
+        return Array(repeating: nil, count: leading) + days
+    }
+
+    private var weekdaySymbols: [String] {
+        let symbols = calendar.veryShortStandaloneWeekdaySymbols
+        let shift = calendar.firstWeekday - 1
+        return Array(symbols[shift...] + symbols[..<shift])
+    }
+
+    var body: some View {
+        let t = theme.tokens
+        let byDay = chargesByDay
+        VStack(spacing: 10) {
+            HStack {
+                Button { shiftMonth(-1) } label: {
+                    Image(systemName: "chevron.left").frame(width: 36, height: 36)
+                }
+                .accessibilityLabel("Previous month")
+                Spacer()
+                Text(month.formatted(.dateTime.month(.wide).year()))
+                    .font(.headline)
+                    .foregroundStyle(t.textPrimary)
+                Spacer()
+                Button { shiftMonth(1) } label: {
+                    Image(systemName: "chevron.right").frame(width: 36, height: 36)
+                }
+                .disabled(month >= calendar.tmStartOfMonth(for: Date()))
+                .accessibilityLabel("Next month")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(t.accent)
+
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+            LazyVGrid(columns: columns, spacing: 6) {
+                ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                    Text(symbol)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(t.textTertiary)
+                        .frame(maxWidth: .infinity)
+                }
+                ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
+                    if let day {
+                        dayCell(day, charges: byDay[day] ?? [])
+                    } else {
+                        Color.clear.frame(height: 40)
+                    }
+                }
+            }
+
+            HStack(spacing: 14) {
+                legend(color: SproutPalette.sage, label: "AC")
+                legend(color: SproutPalette.terracotta, label: "DC fast")
+                Spacer()
+                if selectedDay != nil {
+                    Button("Show all") { selectedDay = nil }
+                        .font(.caption.weight(.semibold))
+                }
+            }
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(t.cardBG))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(t.border, lineWidth: 1))
+    }
+
+    private func dayCell(_ day: Date, charges: [TMCharge]) -> some View {
+        let t = theme.tokens
+        let isSelected = selectedDay.map { calendar.isDate($0, inSameDayAs: day) } ?? false
+        let isToday = calendar.isDateInToday(day)
+        let hasAC = charges.contains { !$0.likelyDC }
+        let hasDC = charges.contains { $0.likelyDC }
+        return Button {
+            guard !charges.isEmpty else { return }
+            selectedDay = isSelected ? nil : day
+        } label: {
+            VStack(spacing: 3) {
+                Text("\(calendar.component(.day, from: day))")
+                    .font(.footnote.weight(isToday ? .bold : .regular))
+                    .monospacedDigit()
+                    .foregroundStyle(isSelected ? Color.white : (charges.isEmpty ? t.textTertiary : t.textPrimary))
+                HStack(spacing: 3) {
+                    if hasAC { Circle().fill(isSelected ? Color.white : SproutPalette.sage).frame(width: 5, height: 5) }
+                    if hasDC { Circle().fill(isSelected ? Color.white : SproutPalette.terracotta).frame(width: 5, height: 5) }
+                }
+                .frame(height: 5)
+            }
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(isSelected ? t.accent : (isToday ? t.accent.opacity(0.1) : Color.clear))
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(charges.isEmpty)
+        .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
+        .accessibilityValue(charges.isEmpty ? "No charging" : "\(charges.count) charging session\(charges.count == 1 ? "" : "s")")
+    }
+
+    private func legend(color: Color, label: String) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(label).font(.caption).foregroundStyle(theme.tokens.textSecondary)
+        }
+    }
+
+    private func shiftMonth(_ delta: Int) {
+        if let next = calendar.date(byAdding: .month, value: delta, to: month) {
+            month = calendar.tmStartOfMonth(for: next)
+        }
+    }
+}
+
+private extension Calendar {
+    func tmStartOfMonth(for date: Date) -> Date {
+        self.date(from: dateComponents([.year, .month], from: date)) ?? startOfDay(for: date)
     }
 }

@@ -177,6 +177,41 @@ public struct OrangeTheme: AppThemeSpec {
     public var screenBackground: AnyShapeStyle { palette.screenStyle(for: scheme) }
 }
 
+/// Sprout: flat warm surfaces (no gradient), terracotta accent, 20 pt corners.
+public struct SproutTheme: AppThemeSpec {
+    public let scheme: ColorScheme
+
+    public init(scheme: ColorScheme = .light) {
+        self.scheme = scheme
+    }
+
+    public var spacing: CGFloat { 16 }
+    public var corner: CGFloat { 20 }
+    public var smallCorner: CGFloat { 12 }
+    public var elevation: CGFloat { 2 }
+
+    public var accent: Color { Color(hex: "#D9774B") }
+    public var onAccent: Color { .white }
+
+    private var palette: ThemeSurfacePalette {
+        ThemeSurfacePalette(
+            darkCard: UIColor(red: 0.157, green: 0.169, blue: 0.161, alpha: 1.0),
+            lightCard: UIColor(red: 1.0, green: 0.988, blue: 0.965, alpha: 1.0),
+            darkSeparator: UIColor(white: 1.0, alpha: 0.08),
+            lightSeparator: UIColor(red: 0.165, green: 0.165, blue: 0.157, alpha: 0.08),
+            darkStops: [Color(hex: "#1F2120"), Color(hex: "#1F2120")],
+            lightStops: [Color(hex: "#F7F3EA"), Color(hex: "#F7F3EA")],
+            pillDarkOpacity: 0.22,
+            pillLightOpacity: 0.14
+        )
+    }
+
+    public var cardBackground: Color { palette.cardColor(for: scheme) }
+    public var separator: Color { palette.separatorColor(for: scheme) }
+    public var pillTint: Color { palette.pillTint(accent: accent, scheme: scheme) }
+    public var screenBackground: AnyShapeStyle { palette.screenStyle(for: scheme) }
+}
+
 public struct SystemTheme: AppThemeSpec {
     public let accentColor: Color
     public let scheme: ColorScheme
