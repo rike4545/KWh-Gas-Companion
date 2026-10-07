@@ -56,7 +56,7 @@ initialization, and API calls. Ads and consent remain enabled through their own 
 ## Layout
 
 ```
-KWh Gas Companion/            The app target — a flat directory of 465 Swift files
+KWh Gas Companion/            The app target — a flat directory of 473 Swift files
 KWh Gas CompanionTests/       Unit tests (parsers, engines, agent tooling)
 KWh Gas CompanionUITests/     Launch and smoke UI tests
 MyEVCompanion-Android/        Kotlin sibling app, built separately with Gradle
@@ -112,6 +112,13 @@ private var theme: any AppThemeSpec { themeBox.base }
 Cards use the `.themedCard()` / `.themedCard(prominent:)` modifier rather than
 bespoke backgrounds, which keeps corner radius, elevation, border, and dark-mode
 behavior consistent and responsive to the user's density settings.
+
+The **Sprout** preset (`SproutDesign.swift`) uses warm off-white or charcoal
+surfaces, a terracotta accent and sage for positive states, and turns metric tiles
+into muted coloured cards (`TMMetricTile(swatch:)`). Pixel art is used only as an
+accent: `SparkyMascot` is a 16×16 sprite drawn with `Canvas`, with moods (idle,
+happy, charging, sleepy, low, driving) picked from live TeslaMate status. Sparky,
+the calm sage "Tonight" checklist and the charging calendar appear in every theme.
 
 ### The tool dashboard
 
@@ -172,6 +179,23 @@ charger search. Note that `TPOpenRouterProvider` is a MapKit implementation; the
 name is a holdover from an earlier routing backend and does not indicate an
 external service.
 
+**TeslaMate.** A full client for a self-hosted TeslaMate via
+[TeslaMateApi](https://github.com/tobiasehlert/teslamateapi), or a MyTeslaMate
+endpoint (`TeslaMate*.swift`, `DirectConnection*.swift`). `TeslaMateStore` owns
+the connection (Bearer token, HTTP Basic for MyTeslaMate and reverse proxies,
+`?token=`, or no auth on a LAN), keeps credentials in the Keychain, pages through
+drives and charges for a configurable history window, and caches the last result
+for offline viewing. `TeslaMateModels` parses the API tolerantly and normalizes
+everything to km / °C using the server's `units` block. Screens: live status
+(battery, range, charging, climate, locks, TPMS, location), drive detail (route
+map, speed, power, and elevation charts, per-drive gas savings), charge detail
+(charge curve, AC/DC, efficiency, cost per kWh), battery health (from the
+`battery-health` endpoint, or estimated from charges), a timeline with vampire
+drain between events, period summaries, costs by location, and software update
+history. It also has Wake and Sleep commands, local alerts (charging, driving,
+low battery, updates), a step-by-step connection diagnostic with a shareable
+report, and a demo mode (`TeslaMateDemoData`) that needs no server.
+
 **Live Activities and widgets.** `ChargeActivityAttributes` and
 `ChargeLiveActivityManager` for in-progress charge sessions. `ChargeWidgets.swift`
 exists in the app target but there is currently **no widget extension target**, so
@@ -197,8 +221,10 @@ buckets, and the first three are all reads of public data:
 - **The ads SDK** — AdMob, gated behind UMP consent and disabled once ads are
   removed.
 - **A self-hosted endpoint you configure yourself** — `DirectConnectionAPIClient`
-  takes a base URL and token that *you* enter (Direct Connection setup). Nothing
-  is contacted unless you set it up, and it goes to your server, not ours.
+  talks to the TeslaMateApi or MyTeslaMate URL and credentials that *you* enter
+  (TeslaMate connection). Nothing is contacted unless you set it up, and it goes
+  to your server, not ours. Credentials live in the iOS Keychain; the
+  diagnostics report never includes them.
 
 `TeslaAuthManager` implements a Tesla **Fleet API** OAuth flow, but ships with a
 placeholder client ID and is not wired into a shipping feature.

@@ -161,8 +161,8 @@ struct ChargingDataHubView: View {
                     DirectConnectionClientView()
                 } label: {
                     actionRow(
-                        title: "Direct Connection",
-                        subtitle: "Connect a compatible dashboard API",
+                        title: "TeslaMate",
+                        subtitle: "Live status, drives, charging & battery health",
                         systemImage: "server.rack",
                         tint: .orange
                     )

@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 @MainActor
 struct DirectConnectionSetupWizardView: View {
@@ -70,12 +71,14 @@ struct DirectConnectionSetupWizardView: View {
     }
 }
 
+@MainActor
 private enum DirectConnectionWizardStep {
     case welcome
     case choosePath
     case selfHosted
     case hostedProxy
-    case ownerAPITokens
+    case remoteAccess
+    case troubleshooting
 
     struct Progress {
         let current: Int
@@ -86,29 +89,37 @@ private enum DirectConnectionWizardStep {
         switch self {
         case .welcome: return nil
         case .choosePath: return .welcome
-        case .selfHosted, .hostedProxy, .ownerAPITokens: return .choosePath
+        case .selfHosted, .hostedProxy: return .choosePath
+        case .remoteAccess: return .selfHosted
+        case .troubleshooting: return .choosePath
         }
     }
 
     var next: DirectConnectionWizardStep? {
         switch self {
         case .welcome: return .choosePath
-        case .choosePath, .selfHosted, .hostedProxy, .ownerAPITokens: return nil
+        case .selfHosted: return .remoteAccess
+        case .remoteAccess, .hostedProxy: return .troubleshooting
+        case .choosePath, .troubleshooting: return nil
         }
     }
 
     var nextTitle: String {
         switch self {
         case .welcome: return "Continue"
+        case .selfHosted: return "Remote access"
+        case .remoteAccess, .hostedProxy: return "Troubleshooting"
         default: return "Next"
         }
     }
 
     var progress: Progress? {
         switch self {
-        case .welcome: return .init(current: 1, total: 2)
-        case .choosePath: return .init(current: 2, total: 2)
-        case .selfHosted, .hostedProxy, .ownerAPITokens: return .init(current: 2, total: 2)
+        case .welcome: return .init(current: 1, total: 4)
+        case .choosePath: return .init(current: 2, total: 4)
+        case .selfHosted, .hostedProxy: return .init(current: 3, total: 4)
+        case .remoteAccess: return .init(current: 3, total: 4)
+        case .troubleshooting: return .init(current: 4, total: 4)
         }
     }
 
@@ -116,45 +127,17 @@ private enum DirectConnectionWizardStep {
     var header: some View {
         switch self {
         case .welcome:
-            VStack(alignment: .leading, spacing: 8) {
-                Text("TeslaMate setup")
-                    .font(.title2.bold())
-                Text("Choose the connection path that matches how you access TeslaMate from this device.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            WizardHeader(title: "TeslaMate setup", subtitle: "The app reads your data through TeslaMateApi, a small companion service that runs next to TeslaMate. Nothing goes through a third-party cloud.")
         case .choosePath:
-            VStack(alignment: .leading, spacing: 8) {
-                Text("How do you connect?")
-                    .font(.title2.bold())
-                Text("You can point the app at TeslaMateApi, a compatible read-only proxy, or a hosted endpoint that gives you a URL and token.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            WizardHeader(title: "How do you run TeslaMate?", subtitle: "Pick the option that matches your setup. You can change it later in Connection settings.")
         case .selfHosted:
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Self-hosted TeslaMate")
-                    .font(.title2.bold())
-                Text("Use this if you manage TeslaMate, TeslaMateApi, Grafana, PostgreSQL, or MQTT yourself.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            WizardHeader(title: "Add TeslaMateApi", subtitle: "Run TeslaMateApi on the same machine or Docker network as TeslaMate. It reads the TeslaMate database and MQTT broker.")
         case .hostedProxy:
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Hosted proxy")
-                    .font(.title2.bold())
-                Text("Use this if a service provides a ready-made TeslaMate-compatible endpoint URL and token for you.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        case .ownerAPITokens:
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Tesla Owner API tokens")
-                    .font(.title2.bold())
-                Text("Use this only if your TeslaMate-compatible backend already handles Tesla OAuth safely.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            WizardHeader(title: "MyTeslaMate", subtitle: "MyTeslaMate hosts TeslaMate for you and includes a TeslaMate API. It always uses username and password (Basic) sign-in.")
+        case .remoteAccess:
+            WizardHeader(title: "Reach it from anywhere", subtitle: "On your home Wi-Fi a local address works. To connect away from home, pick one of these secure options instead of opening a port.")
+        case .troubleshooting:
+            WizardHeader(title: "Test & troubleshoot", subtitle: "Save your connection, then run Diagnostics. It checks each step and tells you exactly what to fix.")
         }
     }
 
@@ -164,80 +147,201 @@ private enum DirectConnectionWizardStep {
         case .welcome:
             VStack(alignment: .leading, spacing: 12) {
                 WizardOptionCard(
-                    title: "Set up TeslaMate",
-                    subtitle: "Review supported TeslaMate connection styles.",
+                    title: "Set up the connection",
+                    subtitle: "About 5 minutes if TeslaMate is already running.",
                     systemImage: "server.rack",
                     primary: true,
                     action: { onJump(.choosePath) }
                 )
-
-                Text("You’ll only need a base URL and an access token once your TeslaMate API endpoint is ready.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                WizardBulletList(items: [
+                    "TeslaMate already running and logging your car (docs.teslamate.org).",
+                    "Access to the machine where TeslaMate runs, to add one Docker container.",
+                    "Or a MyTeslaMate account, which includes everything."
+                ])
+                NavigationLink {
+                    TeslaMateConnectionView()
+                } label: {
+                    Label("Just exploring? Turn on demo mode", systemImage: "play.rectangle")
+                        .font(.footnote.weight(.semibold))
+                }
             }
         case .choosePath:
             VStack(alignment: .leading, spacing: 12) {
                 WizardOptionCard(
-                    title: "Self-hosted TeslaMate",
-                    subtitle: "You run TeslaMate and expose TeslaMateApi or a compatible API.",
+                    title: "I host TeslaMate myself",
+                    subtitle: "Docker on a NAS, Raspberry Pi, Home Assistant, or a server.",
                     systemImage: "server.rack",
                     primary: true,
                     action: { onJump(.selfHosted) }
                 )
-
                 WizardOptionCard(
-                    title: "Hosted proxy",
-                    subtitle: "A provider gives you a TeslaMate-compatible endpoint URL and token.",
+                    title: "I use MyTeslaMate",
+                    subtitle: "Hosted TeslaMate with a built-in API.",
                     systemImage: "cloud.fill",
                     primary: false,
                     action: { onJump(.hostedProxy) }
                 )
-
                 WizardOptionCard(
-                    title: "Owner API token backend",
-                    subtitle: "Advanced setups where your backend handles Tesla OAuth separately.",
-                    systemImage: "key.horizontal",
+                    title: "It's set up but won't connect",
+                    subtitle: "Common errors and how to fix them.",
+                    systemImage: "stethoscope",
                     primary: false,
-                    action: { onJump(.ownerAPITokens) }
+                    action: { onJump(.troubleshooting) }
                 )
             }
         case .selfHosted:
             VStack(alignment: .leading, spacing: 12) {
-                Text("Recommended checklist")
+                Text("1. Add this service to TeslaMate's docker-compose.yml")
+                    .font(.headline)
+                WizardCodeBlock(code: """
+                  teslamateapi:
+                    image: tobiasehlert/teslamateapi:latest
+                    restart: always
+                    depends_on:
+                      - database
+                    environment:
+                      - DATABASE_USER=teslamate
+                      - DATABASE_PASS=<your database password>
+                      - DATABASE_NAME=teslamate
+                      - DATABASE_HOST=database
+                      - MQTT_HOST=mosquitto
+                      - TZ=America/New_York
+                      - API_TOKEN=<32+ random characters>
+                      # Optional, for Wake and Sleep buttons:
+                      # - ENABLE_COMMANDS=true
+                      # - COMMANDS_WAKE=true
+                      # - COMMANDS_LOGGING=true
+                    ports:
+                      - 8080:8080
+                """)
+                Text("2. Start it")
+                    .font(.headline)
+                WizardCodeBlock(code: "docker compose up -d teslamateapi")
+                Text("3. Connect the app")
                     .font(.headline)
                 WizardBulletList(items: [
-                    "Deploy TeslaMate, then enable TeslaMateApi or another read-only API exposing cars, drives, charges, and status endpoints.",
-                    "Keep PostgreSQL and MQTT private unless you are deliberately using your own backend in front of them.",
-                    "Confirm the API is reachable from your device over HTTPS, HTTP on your LAN, or a trusted VPN.",
-                    "Create or copy an API token that the app can use for read access.",
-                    "Paste the base URL and token into TeslaMate Connection in the app.",
-                    "Run Test connection, select the vehicle, then import fetched charges if you want them in app analytics."
+                    "Server URL: http://<server IP>:8080 on your home network.",
+                    "Sign-in: API token. Paste the same API_TOKEN value.",
+                    "Use the database password and MQTT host names from your existing TeslaMate compose file.",
+                    "Tip: generate a token with: openssl rand -hex 24"
                 ])
-                Text("TeslaMate support reads status, drives, charges, geofences, and vehicle-detail fields when the endpoint provides them. If an endpoint omits tire pressure, software version, or battery-health values, those cards stay marked as unknown.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                NavigationLink {
+                    TeslaMateConnectionView()
+                } label: {
+                    Label("Open connection settings", systemImage: "link")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
             }
         case .hostedProxy:
             VStack(alignment: .leading, spacing: 12) {
-                Text("Recommended checklist")
-                    .font(.headline)
                 WizardBulletList(items: [
-                    "Copy the endpoint URL provided by your hosting service.",
-                    "Copy the token exactly as provided, including any query-string token if required.",
-                    "Turn on Pass token in query string if your provider expects that format.",
-                    "Run Test connection, then select the vehicle you want to inspect or import."
+                    "In MyTeslaMate, open the TeslaMate API add-on panel.",
+                    "Copy the API URL (it starts with https://).",
+                    "Copy the username and password or token shown there.",
+                    "In the app, choose Sign-in: Username & password, then paste both.",
+                    "Save & connect. Authentication is always required for MyTeslaMate."
                 ])
+                Text("Never share these credentials. They give full access to your TeslaMate data.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                NavigationLink {
+                    TeslaMateConnectionView()
+                } label: {
+                    Label("Open connection settings", systemImage: "link")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
             }
-        case .ownerAPITokens:
+        case .remoteAccess:
             VStack(alignment: .leading, spacing: 12) {
-                Text("Implementation notes")
-                    .font(.headline)
-                WizardBulletList(items: [
-                    "Tesla Owner API access tokens are OAuth bearer tokens and should be refreshed with the paired refresh token by your backend.",
-                    "Avoid repeated automated login attempts against Tesla SSO; token refresh should be the normal path after setup.",
-                    "This app expects a TeslaMate-compatible read endpoint URL and token, not a Tesla account email or password.",
-                    "Keep TeslaMate, TeslaFi, and Tesla Owner API tokens separate; they are different credentials for different services."
-                ])
+                WizardOptionInfo(title: "Tailscale or WireGuard VPN", detail: "Easiest and most private. Install the VPN on the server and on this device, then use the server's VPN address, e.g. http://100.x.y.z:8080.", systemImage: "network.badge.shield.half.filled")
+                WizardOptionInfo(title: "Cloudflare Tunnel", detail: "Gives you https://teslamate.yourdomain.com without opening ports. Point the tunnel at http://teslamateapi:8080. If you add Cloudflare Access, allow the app with a service token or bypass rule for /api.", systemImage: "cloud")
+                WizardOptionInfo(title: "Reverse proxy", detail: "Traefik, Caddy, or nginx with a Let's Encrypt certificate. If the proxy adds its own login, choose Username & password in the app.", systemImage: "arrow.triangle.branch")
+                Text("Avoid forwarding port 8080 straight to the internet. If you must, always keep API_TOKEN set and use HTTPS.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        case .troubleshooting:
+            VStack(alignment: .leading, spacing: 12) {
+                WizardOptionInfo(title: "401 or 403 Unauthorized", detail: "The token or password doesn't match. TeslaMateApi tokens must be at least 32 characters. MyTeslaMate needs Username & password sign-in.", systemImage: "lock.trianglebadge.exclamationmark")
+                WizardOptionInfo(title: "404 Not Found", detail: "The URL points at the wrong service. Use TeslaMateApi's port (8080), not TeslaMate (4000) or Grafana (3000).", systemImage: "questionmark.folder")
+                WizardOptionInfo(title: "Timed out or can't connect", detail: "You're probably away from home. Connect over your VPN, or set up a Cloudflare Tunnel.", systemImage: "wifi.exclamationmark")
+                WizardOptionInfo(title: "Drives work, but no live status", detail: "TeslaMateApi can't reach MQTT. Set MQTT_HOST (and MQTT_USERNAME / MQTT_PASSWORD, if used) to match TeslaMate's Mosquitto broker.", systemImage: "antenna.radiowaves.left.and.right.slash")
+                WizardOptionInfo(title: "Wake or Sleep buttons fail", detail: "Commands are off by default. Set ENABLE_COMMANDS=true plus COMMANDS_WAKE / COMMANDS_LOGGING on TeslaMateApi.", systemImage: "hand.raised")
+                WizardOptionInfo(title: "No battery health", detail: "Older TeslaMateApi builds lack the battery-health endpoint. Pull the latest image, or the app estimates health from your charges.", systemImage: "battery.25percent")
+                NavigationLink {
+                    TeslaMateDiagnosticsView()
+                } label: {
+                    Label("Run diagnostics now", systemImage: "stethoscope")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+    }
+}
+
+private struct WizardHeader: View {
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.title2.bold())
+            Text(subtitle)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct WizardOptionInfo: View {
+    let title: String
+    let detail: String
+    let systemImage: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.headline)
+                .foregroundStyle(.tint)
+                .frame(width: 28)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(detail).font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.thinMaterial))
+    }
+}
+
+private struct WizardCodeBlock: View {
+    let code: String
+    @State private var copied = false
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 6) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                Text(code)
+                    .font(.system(.caption, design: .monospaced))
+                    .textSelection(.enabled)
+                    .padding(12)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.85)))
+            .foregroundStyle(.white)
+
+            Button {
+                UIPasteboard.general.string = code
+                copied = true
+            } label: {
+                Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    .font(.caption.weight(.semibold))
             }
         }
     }

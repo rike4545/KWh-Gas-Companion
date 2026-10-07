@@ -157,6 +157,35 @@ private extension BrandTokens {
         )
     }
 
+    /// Sprout: warm off-white / charcoal surfaces, terracotta accent, sage for
+    /// positive states. Flat cards with soft 20 pt corners and almost no shadow.
+    static func sprout(scheme: ColorScheme) -> BrandTokens {
+        let dark = scheme == .dark
+        return BrandTokens(
+            accent:           Color(hex: "#D9774B"),
+            accentSecondary:  Color(hex: "#E8956E"),
+            accentGlow:       Color(hex: "#D9774B").opacity(dark ? 0.22 : 0.16),
+            screenBG:         dark ? Color(hex: "#1F2120") : Color(hex: "#F7F3EA"),
+            cardBG:           dark ? Color(hex: "#282B29") : Color(hex: "#FFFCF6"),
+            cardBGElevated:   dark ? Color(hex: "#303431") : Color(hex: "#EFE9DC"),
+            glassOverlay:     dark ? Color.white.opacity(0.04) : Color.white.opacity(0.7),
+            textPrimary:      dark ? Color(hex: "#F3EFE6") : Color(hex: "#2A2A28"),
+            textSecondary:    dark ? Color(hex: "#B5AFA3") : Color(hex: "#6E6A62"),
+            textTertiary:     dark ? Color(hex: "#7D786E") : Color(hex: "#A39E93"),
+            border:           dark ? Color.white.opacity(0.07) : Color(hex: "#2A2A28").opacity(0.07),
+            divider:          dark ? Color.white.opacity(0.06) : Color(hex: "#2A2A28").opacity(0.06),
+            success:          Color(hex: "#7FA283"),
+            warning:          Color(hex: "#D4A548"),
+            danger:           Color(hex: "#C8553D"),
+            cornerCard:       20,
+            cornerPill:       100,
+            spacingUnit:      16,
+            shadowColor:      Color.black.opacity(dark ? 0.25 : 0.03),
+            shadowRadius:     dark ? 6 : 2,
+            shadowY:          dark ? 2 : 1
+        )
+    }
+
     static func tessie(scheme: ColorScheme) -> BrandTokens {
         let dark = scheme == .dark
         return BrandTokens(
@@ -334,6 +363,9 @@ public struct BrandTheme: Equatable, Sendable {
         case .orange:
             brand = .other
             tokens = .orange(scheme: scheme)
+        case .sprout:
+            brand = .other
+            tokens = .sprout(scheme: scheme)
         case .classic:
             brand = .other
             tokens = .classic(scheme: scheme)

@@ -701,6 +701,7 @@ public struct SettingsView: View {
         case .tessie:  return "chart.line.uptrend.xyaxis"
         case .modern:  return "square.grid.2x2.fill"
         case .orange:  return "sun.max.fill"
+        case .sprout:  return "camera.macro"
         }
     }
 
@@ -756,6 +757,7 @@ public struct SettingsView: View {
         case .rivian:  appearance.accentChoice = .yellow
         case .modern:  appearance.accentChoice = .yellow
         case .orange:  appearance.accentChoice = .orange
+        case .sprout:  appearance.accentChoice = .orange
         }
     }
 
