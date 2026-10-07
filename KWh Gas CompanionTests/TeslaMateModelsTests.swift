@@ -155,7 +155,7 @@ struct TeslaMateModelsTests {
         s.updateAvailable = false
         let fixed = TMTonightCheck.make(s)
         #expect(fixed.count == 5)
-        #expect(fixed.allSatisfy(\.done))
+        #expect(fixed.allSatisfy { $0.done })
     }
 
     @Test func tonightCheckTreatsChargedCarAsDoneWithoutPlug() {
