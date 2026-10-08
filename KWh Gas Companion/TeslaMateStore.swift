@@ -270,7 +270,15 @@ final class TeslaMateStore: ObservableObject {
             }
 
             let previous = status
-            let newStatus = try? await TMStatus.parse(client.getJSON(path: "/api/v1/cars/\(carID)/status"))
+            let newStatus: TMStatus?
+            if liveOnly {
+                // Status is the only request on a live poll, so its failure must
+                // surface instead of looking like a fresh, successful update.
+                newStatus = try await TMStatus.parse(client.getJSON(path: "/api/v1/cars/\(carID)/status"))
+            } else {
+                // Full refresh: status needs MQTT and is optional; history still loads without it.
+                newStatus = try? await TMStatus.parse(client.getJSON(path: "/api/v1/cars/\(carID)/status"))
+            }
             if let newStatus { status = newStatus }
 
             if !liveOnly {
@@ -640,7 +648,7 @@ final class TeslaMateStore: ObservableObject {
               let cache = try? JSONDecoder().decode(Cache.self, from: data) else { return }
         cars = cache.cars
         status = cache.status
-        charges = cache.charges
+        charges = cache.charges.map { $0.normalizingCost() }
         drives = cache.drives
         batteryHealth = cache.health
         updates = cache.updates

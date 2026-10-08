@@ -369,6 +369,34 @@ struct TMCharge: Identifiable, Hashable, Codable {
         return (averagePowerKW ?? 0) > 22
     }
 
+    /// TeslaMateApi's charges query returns `COALESCE(cost, 0)`, so a charge with no
+    /// configured cost arrives as 0. Treat that (and any non-positive value) as
+    /// "no recorded cost" so summaries fall back to the home-rate estimate.
+    /// A genuinely free session can't be told apart and is estimated too.
+    static func normalizedCost(_ cost: Double?) -> Double? {
+        guard let cost, cost > 0 else { return nil }
+        return cost
+    }
+
+    /// Same normalization for charges saved before it existed (offline cache).
+    func normalizingCost() -> TMCharge {
+        var copy = self
+        copy.cost = Self.normalizedCost(cost)
+        return copy
+    }
+
+    /// Range added, in the API's distance unit. TeslaMateApi reports
+    /// `range_rated` / `range_ideal` as `{start_range, end_range}`; older or other
+    /// backends may send `range_added` directly.
+    static func rangeAdded(_ item: JSONValue) -> Double? {
+        for key in ["range_rated", "range_ideal"] {
+            if let start = item.number("\(key).start_range"), let end = item.number("\(key).end_range") {
+                return max(end - start, 0)
+            }
+        }
+        return item.number("range_rated.range_added", "range_ideal.range_added", "range_added")
+    }
+
     static func parse(_ item: JSONValue, units: TMUnits) -> TMCharge? {
         guard let id = item.number("charge_id", "id", "charging_process_id").map(Int.init), id >= 0 else { return nil }
         return TMCharge(
@@ -378,11 +406,11 @@ struct TMCharge: Identifiable, Hashable, Codable {
             address: item.text("address", "geofence", "location"),
             energyAdded: item.number("charge_energy_added", "energy_added"),
             energyUsed: item.number("charge_energy_used", "energy_used"),
-            cost: item.number("cost"),
+            cost: normalizedCost(item.number("cost")),
             durationMin: item.number("duration_min"),
             startSoc: item.number("battery_details.start_battery_level", "start_battery_level"),
             endSoc: item.number("battery_details.end_battery_level", "end_battery_level"),
-            rangeAddedKm: units.km(item.number("range_rated.range_added", "range_ideal.range_added")),
+            rangeAddedKm: units.km(rangeAdded(item)),
             outsideTempC: units.celsius(item.number("outside_temp_avg")),
             odometerKm: units.km(item.number("odometer")),
             latitude: item.number("latitude", "position.latitude"),

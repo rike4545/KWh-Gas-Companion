@@ -167,4 +167,30 @@ struct TeslaMateModelsTests {
         #expect(plug?.done == true)
         #expect(plug?.detail == "Charged enough at 80%")
     }
+    @Test func zeroCostSentinelFallsBackToHomeRate() throws {
+        let payload = try json("""
+        {"data":{"charges":[{"charge_id":7,"cost":0,"charge_energy_added":30,"charge_energy_used":33}],
+        "units":{"unit_of_length":"km"}}}
+        """)
+        let units = TMUnits(json: payload)
+        let charge = try #require(payload.list("charges").compactMap { TMCharge.parse($0, units: units) }.first)
+        #expect(charge.cost == nil)
+        #expect(TMCharge(id: 1, cost: 0).normalizingCost().cost == nil)
+        #expect(TMCharge(id: 2, cost: 4.2).normalizingCost().cost == 4.2)
+
+        let settings = TMCostSettings(homeRatePerKWh: 0.10, gasPricePerGallon: 4.0, iceMPG: 25, fallbackWhPerKm: 150)
+        let s = TMPeriodSummary(drives: [], charges: [charge], parked: [], settings: settings)
+        #expect(abs(s.chargingCost - 3.3) < 0.001)   // 33 kWh × $0.10
+        #expect(s.hasEstimatedCosts)
+    }
+
+    @Test func rangeAddedComesFromStartAndEndRange() throws {
+        let payload = try json("""
+        {"data":{"charges":[{"charge_id":8,"range_rated":{"start_range":100,"end_range":160},
+        "range_ideal":{"start_range":110,"end_range":175}}],"units":{"unit_of_length":"mi"}}}
+        """)
+        let units = TMUnits(json: payload)
+        let charge = try #require(payload.list("charges").compactMap { TMCharge.parse($0, units: units) }.first)
+        #expect(abs((charge.rangeAddedKm ?? 0) - 60 * 1.609344) < 0.001)
+    }
 }
