@@ -276,7 +276,7 @@ struct TeslaMateDiagnosticsView: View {
                         icon(step.outcome)
                             .font(.title3)
                             .frame(width: 26)
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 4) {
                             HStack {
                                 Text(step.title).font(.subheadline.weight(.semibold))
                                 Spacer()
@@ -294,7 +294,7 @@ struct TeslaMateDiagnosticsView: View {
                     .padding(.vertical, 2)
                 }
                 if store.isDiagnosing {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         ProgressView()
                         Text("Checking…").foregroundStyle(.secondary)
                     }

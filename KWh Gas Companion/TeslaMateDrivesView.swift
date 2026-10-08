@@ -93,7 +93,7 @@ struct TeslaMateDrivesView: View {
                 Text(TMFormat.duration(minutes: d.durationMin)).font(.caption2).foregroundStyle(t.textSecondary)
             }
             .frame(width: 58, alignment: .leading)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(d.startAddress ?? "Unknown").font(.subheadline.weight(.medium)).lineLimit(1)
                 Text("→ " + (d.endAddress ?? "Unknown")).font(.subheadline).foregroundStyle(t.textSecondary).lineLimit(1)
                 HStack(spacing: 8) {
@@ -103,7 +103,7 @@ struct TeslaMateDrivesView: View {
                     Text(TMFormat.consumption(d.consumptionWhKm, miles: miles))
                 }
                 .font(.caption2)
-                .foregroundStyle(t.textTertiary)
+                .foregroundStyle(t.textSecondary)
             }
             Spacer(minLength: 0)
             Text(TMFormat.distance(d.distanceKm, miles: miles))
@@ -181,7 +181,7 @@ struct TeslaMateDriveDetailView: View {
                 }
                 .mapStyle(.standard(pointsOfInterest: .excludingAll))
             } else {
-                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(theme.tokens.cardBG)
+                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(theme.tokens.cardBG)
                 if loading {
                     ProgressView()
                 } else {
@@ -195,8 +195,8 @@ struct TeslaMateDriveDetailView: View {
             }
         }
         .frame(height: 240)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(theme.tokens.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(theme.tokens.border, lineWidth: 1))
     }
 
     private var header: some View {
@@ -250,9 +250,9 @@ struct TeslaMateDriveDetailView: View {
         let settings = prefs.costSettings
         let electric = settings.electricityCost(kWh: energy)
         let gas = settings.gasCost(km: drive.distanceKm ?? 0)
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 12) {
             TMSectionHeader(title: "Cost vs gas", systemImage: "fuelpump")
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 TMMetricTile(title: "Electricity", value: TMFormat.currency(electric), systemImage: "bolt.fill",
                              caption: String(format: "%.1f kWh × %@", energy, TMFormat.currency(settings.homeRatePerKWh)))
                 TMMetricTile(title: "Same trip in gas", value: TMFormat.currency(gas), systemImage: "fuelpump.fill",
@@ -268,7 +268,7 @@ struct TeslaMateDriveDetailView: View {
             .padding(.leading, 4)
             Text("Rates are set in Connection settings.")
                 .font(.caption2)
-                .foregroundStyle(t.textTertiary)
+                .foregroundStyle(t.textSecondary)
                 .padding(.leading, 4)
         }
     }
@@ -279,7 +279,7 @@ struct TeslaMateDriveDetailView: View {
     private var chartCard: some View {
         if points.count >= 2 {
             let t = theme.tokens
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 Picker("Chart", selection: $chart) {
                     ForEach(ChartKind.allCases) { Text($0.rawValue).tag($0) }
                 }
@@ -306,7 +306,7 @@ struct TeslaMateDriveDetailView: View {
                 }
                 .frame(height: 200)
             }
-            .padding(14)
+            .padding(16)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(t.cardBG))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(t.border, lineWidth: 1))
         }

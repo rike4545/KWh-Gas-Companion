@@ -60,6 +60,12 @@ enum SproutPalette {
     static func focus(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? sageDeep : sage
     }
+
+    /// Text on `focus`. Off-white on light sage is only 2.6:1, so light mode uses
+    /// ink (5.1:1); dark mode keeps off-white on deep sage (5.1:1).
+    static func onFocus(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? offWhite : ink
+    }
 }
 
 extension BrandTheme {

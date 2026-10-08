@@ -19,7 +19,7 @@ struct SparkyStatusCard: View {
         let mood = SparkyMood.from(status)
         let checks = TMTonightCheck.make(status)
         let done = checks.filter(\.done).count
-        let ink = SproutPalette.offWhite
+        let ink = SproutPalette.onFocus(scheme)
         Button(action: onOpen) {
             HStack(spacing: 12) {
                 SparkyMascot(mood: mood, size: 54)
@@ -40,7 +40,7 @@ struct SparkyStatusCard: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(ink.opacity(0.8))
             }
-            .padding(14)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(SproutPalette.focus(scheme)))
         }
@@ -61,13 +61,13 @@ struct TeslaMateTonightView: View {
         let done = checks.filter(\.done).count
         let allDone = !checks.isEmpty && done == checks.count
         let mood: SparkyMood = allDone ? (status.isCharging ? .charging : .happy) : SparkyMood.from(store.status)
-        let ink = SproutPalette.offWhite
+        let ink = SproutPalette.onFocus(scheme)
 
         ZStack(alignment: .top) {
             SproutPalette.focus(scheme).ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 16) {
                     HStack {
                         Spacer()
                         Text("TONIGHT · " + Date().formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)).uppercased())
@@ -122,7 +122,7 @@ struct TeslaMateTonightView: View {
                     if let last = store.lastRefresh {
                         Text("Updated \(last.formatted(.relative(presentation: .named)))")
                             .font(.caption)
-                            .foregroundStyle(ink.opacity(0.7))
+                            .foregroundStyle(ink.opacity(0.85))
                     }
                 }
                 .padding(.horizontal, 16)
@@ -160,8 +160,8 @@ struct TeslaMateTonightView: View {
             Spacer(minLength: 8)
             ZStack {
                 Circle()
-                    .strokeBorder(check.done ? SproutPalette.sage : SproutPalette.ink.opacity(0.25), lineWidth: 2)
-                    .background(Circle().fill(check.done ? SproutPalette.sage : .clear))
+                    .strokeBorder(check.done ? SproutPalette.sageDeep : SproutPalette.ink.opacity(0.35), lineWidth: 2)
+                    .background(Circle().fill(check.done ? SproutPalette.sageDeep : .clear))
                 if check.done {
                     Image(systemName: "checkmark")
                         .font(.caption.weight(.bold))
