@@ -62,7 +62,9 @@ enum SproutPalette {
     }
 
     /// Text on `focus`. Off-white on light sage is only 2.6:1, so light mode uses
-    /// ink (5.1:1); dark mode keeps off-white on deep sage (5.1:1).
+    /// ink (5.1:1); dark mode keeps off-white on deep sage (5.1:1). Use it opaque:
+    /// even 0.85 opacity drops it to about 4.0:1 / 4.2:1, below AA for small text,
+    /// so show hierarchy with size and weight instead.
     static func onFocus(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? offWhite : ink
     }

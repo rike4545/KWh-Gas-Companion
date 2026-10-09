@@ -29,7 +29,7 @@ struct SparkyStatusCard: View {
                         .foregroundStyle(ink)
                     Text(checks.isEmpty ? mood.caption : (done == checks.count ? "All set. \(mood.caption)" : "\(done) of \(checks.count) done"))
                         .font(.footnote)
-                        .foregroundStyle(ink.opacity(0.85))
+                        .foregroundStyle(ink)
                         .lineLimit(2)
                     if !checks.isEmpty {
                         SproutPips(done: done, total: checks.count, size: 13, emptyColor: ink.opacity(0.35))
@@ -38,7 +38,7 @@ struct SparkyStatusCard: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(ink.opacity(0.8))
+                    .foregroundStyle(ink)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -73,7 +73,7 @@ struct TeslaMateTonightView: View {
                         Text("TONIGHT · " + Date().formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)).uppercased())
                             .font(.caption.weight(.semibold))
                             .tracking(1.6)
-                            .foregroundStyle(ink.opacity(0.85))
+                            .foregroundStyle(ink)
                         Spacer()
                     }
                     .overlay(alignment: .trailing) {
@@ -100,7 +100,7 @@ struct TeslaMateTonightView: View {
                             SproutPips(done: done, total: checks.count, size: 20, emptyColor: ink.opacity(0.3))
                             Text("\(done) of \(checks.count) done")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(ink.opacity(0.9))
+                                .foregroundStyle(ink)
                         }
 
                         VStack(spacing: 0) {
@@ -115,14 +115,14 @@ struct TeslaMateTonightView: View {
                     } else {
                         Text("Live status isn't available yet, so there's nothing to check. Pull to refresh on the previous screen.")
                             .font(.footnote)
-                            .foregroundStyle(ink.opacity(0.85))
+                            .foregroundStyle(ink)
                             .multilineTextAlignment(.center)
                     }
 
                     if let last = store.lastRefresh {
                         Text("Updated \(last.formatted(.relative(presentation: .named)))")
                             .font(.caption)
-                            .foregroundStyle(ink.opacity(0.85))
+                            .foregroundStyle(ink)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -160,7 +160,7 @@ struct TeslaMateTonightView: View {
             Spacer(minLength: 8)
             ZStack {
                 Circle()
-                    .strokeBorder(check.done ? SproutPalette.sageDeep : SproutPalette.ink.opacity(0.35), lineWidth: 2)
+                    .strokeBorder(check.done ? SproutPalette.sageDeep : SproutPalette.ink.opacity(0.6), lineWidth: 2)
                     .background(Circle().fill(check.done ? SproutPalette.sageDeep : .clear))
                 if check.done {
                     Image(systemName: "checkmark")
