@@ -71,8 +71,8 @@ struct TeslaMateBatteryView: View {
     private var healthCard: some View {
         let t = theme.tokens
         if let h = store.batteryHealth, let pct = h.healthPercent {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 18) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 16) {
                     ZStack {
                         Circle().stroke(t.textTertiary.opacity(0.25), lineWidth: 12)
                         Circle()
@@ -145,7 +145,7 @@ struct TeslaMateBatteryView: View {
                     }
                 }
                 .frame(height: 180)
-                .padding(14)
+                .padding(16)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(t.cardBG))
             }
         }
@@ -175,11 +175,11 @@ struct TeslaMateBatteryView: View {
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
                 .frame(height: 180)
-                .padding(14)
+                .padding(16)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(t.cardBG))
                 Text("Each dot is energy added ÷ battery % gained, for charges of 20% or more. The dashed line is the trend.")
                     .font(.caption2)
-                    .foregroundStyle(t.textTertiary)
+                    .foregroundStyle(t.textSecondary)
                     .padding(.horizontal, 4)
             }
         }
@@ -377,6 +377,7 @@ struct TeslaMateTimelineView: View {
 @MainActor
 struct TeslaMatePeriodSummaryView: View {
     @Environment(\.brandTheme) private var theme
+    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 40
     @ObservedObject private var store = TeslaMateStore.shared
     private let prefs = TMPrefs()
     @State private var period: TMPeriod = .month
@@ -425,7 +426,9 @@ struct TeslaMatePeriodSummaryView: View {
                 Text(period.title).font(.caption.weight(.semibold)).foregroundStyle(t.textSecondary).textCase(.uppercase)
                 HStack(alignment: .firstTextBaseline) {
                     Text(TMFormat.currency(s.gasSavings))
-                        .font(.system(size: 40, weight: .bold, design: .rounded))
+                        .font(.system(size: heroSize, weight: .bold, design: .rounded))
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
                         .foregroundStyle(s.gasSavings >= 0 ? t.success : t.danger)
                     Text(s.gasSavings >= 0 ? "saved vs gas" : "more than gas").font(.subheadline).foregroundStyle(t.textSecondary)
                 }
@@ -480,7 +483,7 @@ struct TeslaMatePeriodSummaryView: View {
         let buckets = s.dailyBuckets()
         if buckets.count >= 2 && period != .day {
             let t = theme.tokens
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 Picker("Chart", selection: $chart) {
                     ForEach(ChartKind.allCases) { Text($0.rawValue).tag($0) }
                 }
@@ -500,7 +503,7 @@ struct TeslaMatePeriodSummaryView: View {
                 .chartForegroundStyleScale(["Charged": t.success, "Used": t.accent])
                 .frame(height: 200)
             }
-            .padding(14)
+            .padding(16)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(t.cardBG))
         }
     }
@@ -543,7 +546,7 @@ struct TeslaMateGeofenceCostView: View {
                 }
                 .chartLegend(position: .bottom, spacing: 12)
                 .frame(height: 240)
-                .padding(14)
+                .padding(16)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(t.cardBG))
 
                 ForEach(list) { p in
@@ -563,10 +566,10 @@ struct TeslaMateGeofenceCostView: View {
                         if p.summary.hasEstimatedCosts {
                             Text("Some sessions have no cost in TeslaMate. They're estimated at your home rate. Set a cost for this geofence in TeslaMate for exact numbers.")
                                 .font(.caption2)
-                                .foregroundStyle(t.textTertiary)
+                                .foregroundStyle(t.textSecondary)
                         }
                     }
-                    .padding(14)
+                    .padding(16)
                     .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(t.cardBG))
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(t.border, lineWidth: 1))
                 }
@@ -600,7 +603,7 @@ struct TeslaMateUpdatesView: View {
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(t.cardBG))
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(t.cardBG))
             }
 
             if updates.isEmpty {
@@ -613,23 +616,23 @@ struct TeslaMateUpdatesView: View {
                         Image(systemName: index == 0 ? "checkmark.seal.fill" : "arrow.down.circle")
                             .foregroundStyle(index == 0 ? t.success : t.textSecondary)
                             .font(.title3)
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(u.version).font(.subheadline.weight(.semibold)).monospacedDigit()
                             Text(u.start?.formatted(date: .abbreviated, time: .shortened) ?? "—")
                                 .font(.caption).foregroundStyle(t.textSecondary)
                         }
                         Spacer()
-                        VStack(alignment: .trailing, spacing: 3) {
+                        VStack(alignment: .trailing, spacing: 4) {
                             if let m = u.installMinutes {
                                 Text("\(Int(m.rounded())) min install").font(.caption)
                             }
                             if let s = u.start, let n = nextStart {
-                                Text("\(max(0, Int(n.timeIntervalSince(s) / 86_400))) days on version").font(.caption2).foregroundStyle(t.textTertiary)
+                                Text("\(max(0, Int(n.timeIntervalSince(s) / 86_400))) days on version").font(.caption2).foregroundStyle(t.textSecondary)
                             }
                         }
                     }
                     .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(t.cardBG))
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(t.cardBG))
                 }
             }
         }

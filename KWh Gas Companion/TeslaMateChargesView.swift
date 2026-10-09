@@ -122,7 +122,7 @@ struct TeslaMateChargesView: View {
                 .font(.title3)
                 .foregroundStyle(c.likelyDC ? t.accent : t.success)
                 .frame(width: 30)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(c.address ?? "Unknown location").font(.subheadline.weight(.medium)).lineLimit(1)
                 HStack(spacing: 6) {
                     Text(c.start?.tmTime ?? "—")
@@ -137,11 +137,11 @@ struct TeslaMateChargesView: View {
                 .foregroundStyle(t.textSecondary)
             }
             Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: 3) {
+            VStack(alignment: .trailing, spacing: 4) {
                 Text(TMFormat.energy(c.energyAdded)).font(.subheadline.weight(.semibold)).monospacedDigit()
                 Text(c.cost.map { TMFormat.currency($0) } ?? "no cost")
                     .font(.caption)
-                    .foregroundStyle(c.cost == nil ? t.textTertiary : t.textSecondary)
+                    .foregroundStyle(t.textSecondary)
             }
         }
         .padding(.vertical, 2)
@@ -227,7 +227,7 @@ struct TeslaMateChargeDetailView: View {
     private var statsGrid: some View {
         let peak = points.compactMap(\.powerKW).max() ?? c.maxPowerKW
         let costPerKWh = c.costPerKWh
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 12) {
             if let s = c.startSoc, let e = c.endSoc {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -239,7 +239,7 @@ struct TeslaMateChargeDetailView: View {
                     }
                     TMBatteryBar(level: e, charging: true, height: 10)
                 }
-                .padding(14)
+                .padding(16)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(theme.tokens.cardBG))
             }
             TMTileGrid(columns: 3) {
@@ -266,7 +266,7 @@ struct TeslaMateChargeDetailView: View {
         let samples = points.filter { $0.powerKW != nil }
         if samples.count >= 2 {
             let t = theme.tokens
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 Picker("Chart", selection: $chart) {
                     ForEach(ChartKind.allCases) { Text($0.rawValue).tag($0) }
                 }
@@ -315,7 +315,7 @@ struct TeslaMateChargeDetailView: View {
                     .frame(height: 220)
                 }
             }
-            .padding(14)
+            .padding(16)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(t.cardBG))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(t.border, lineWidth: 1))
         } else if loading {
@@ -360,7 +360,7 @@ struct TMChargeCalendar: View {
     var body: some View {
         let t = theme.tokens
         let byDay = chargesByDay
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             HStack {
                 Button { shiftMonth(-1) } label: {
                     Image(systemName: "chevron.left").frame(width: 36, height: 36)
@@ -385,7 +385,7 @@ struct TMChargeCalendar: View {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(t.textTertiary)
+                        .foregroundStyle(t.textSecondary)
                         .frame(maxWidth: .infinity)
                 }
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
@@ -397,7 +397,7 @@ struct TMChargeCalendar: View {
                 }
             }
 
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 legend(color: SproutPalette.sage, label: "AC")
                 legend(color: SproutPalette.terracotta, label: "DC fast")
                 Spacer()
@@ -407,7 +407,7 @@ struct TMChargeCalendar: View {
                 }
             }
         }
-        .padding(14)
+        .padding(16)
         .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(t.cardBG))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(t.border, lineWidth: 1))
     }
@@ -422,12 +422,12 @@ struct TMChargeCalendar: View {
             guard !charges.isEmpty else { return }
             selectedDay = isSelected ? nil : day
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 Text("\(calendar.component(.day, from: day))")
                     .font(.footnote.weight(isToday ? .bold : .regular))
                     .monospacedDigit()
                     .foregroundStyle(isSelected ? Color.white : (charges.isEmpty ? t.textTertiary : t.textPrimary))
-                HStack(spacing: 3) {
+                HStack(spacing: 4) {
                     if hasAC { Circle().fill(isSelected ? Color.white : SproutPalette.sage).frame(width: 5, height: 5) }
                     if hasDC { Circle().fill(isSelected ? Color.white : SproutPalette.terracotta).frame(width: 5, height: 5) }
                 }
@@ -435,7 +435,7 @@ struct TMChargeCalendar: View {
             }
             .frame(maxWidth: .infinity, minHeight: 40)
             .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(isSelected ? t.accent : (isToday ? t.accent.opacity(0.1) : Color.clear))
             )
         }
@@ -446,7 +446,7 @@ struct TMChargeCalendar: View {
     }
 
     private func legend(color: Color, label: String) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             Circle().fill(color).frame(width: 7, height: 7)
             Text(label).font(.caption).foregroundStyle(theme.tokens.textSecondary)
         }

@@ -39,10 +39,9 @@ struct TMMetricTile: View {
         let colored = theme.usesSproutCards ? swatch : nil
         let primary = colored == nil ? t.textPrimary : SproutPalette.textOnSwatch(scheme)
         let secondary = colored == nil ? t.textSecondary : SproutPalette.secondaryTextOnSwatch(scheme)
-        let tertiary = colored == nil ? t.textTertiary : SproutPalette.secondaryTextOnSwatch(scheme)
         let corner: CGFloat = colored == nil ? 14 : 20
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 if let systemImage {
                     Image(systemName: systemImage)
                         .font(.caption.weight(.semibold))
@@ -69,12 +68,12 @@ struct TMMetricTile: View {
             if let caption {
                 Text(caption)
                     .font(.caption2)
-                    .foregroundStyle(tertiary)
+                    .foregroundStyle(secondary)
                     .lineLimit(2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(colored == nil ? 12 : 14)
+        .padding(colored == nil ? 12 : 16)
         .background(RoundedRectangle(cornerRadius: corner, style: .continuous).fill(colored?.fill(scheme) ?? t.cardBGElevated))
         .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(colored == nil ? t.border : .clear, lineWidth: 1))
         .accessibilityElement(children: .combine)
@@ -86,7 +85,7 @@ struct TMTileGrid<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: columns), spacing: 12) {
             content
         }
     }
@@ -146,10 +145,10 @@ struct TMSectionHeader: View {
                     .foregroundStyle(theme.tokens.accent)
             }
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(theme.tokens.textSecondary)
                 .textCase(.uppercase)
-                .tracking(0.5)
+                .tracking(0.6)
             Spacer()
         }
         .padding(.horizontal, 4)
@@ -181,7 +180,7 @@ struct TMNavCard: View {
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(t.textTertiary)
+                .foregroundStyle(t.textSecondary)
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(t.cardBG))
@@ -212,7 +211,7 @@ struct TMMessageCard: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(14)
+        .padding(16)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill((tint ?? t.accent).opacity(0.08)))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder((tint ?? t.accent).opacity(0.25), lineWidth: 1))
     }
@@ -251,7 +250,7 @@ struct TMScreen<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 content
             }
             .padding(.horizontal, 16)

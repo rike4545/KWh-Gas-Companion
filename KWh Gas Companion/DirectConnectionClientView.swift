@@ -77,7 +77,7 @@ private struct TeslaMateOnboardingView: View {
             .buttonStyle(.plain)
 
             TMSectionHeader(title: "What you get", systemImage: "sparkles")
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 featureRow("bolt.car", "Live status", "Battery, range, charging power, climate, locks, tire pressure, and location.")
                 featureRow("map", "Drive details", "Route map, speed, power, and elevation charts, plus a gas-savings estimate for each drive.")
                 featureRow("chart.xyaxis.line", "Charging details", "Charge curve, AC or DC, efficiency, and cost per kWh.")
@@ -87,7 +87,7 @@ private struct TeslaMateOnboardingView: View {
                 featureRow("bell.badge", "Alerts & Live Activities", "Get notified when charging starts or finishes, a drive begins, or the battery runs low.")
                 featureRow("lock.shield", "Private", "Credentials stay in the iOS Keychain and only go to your server. No third-party cloud.")
             }
-            .padding(14)
+            .padding(16)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(theme.tokens.cardBG))
         }
     }
@@ -111,6 +111,8 @@ private struct TeslaMateOnboardingView: View {
 @MainActor
 struct TeslaMateHomeView: View {
     @Environment(\.brandTheme) private var theme
+    @ScaledMetric(relativeTo: .largeTitle) private var batteryFontSize: CGFloat = 52
+    @ScaledMetric(relativeTo: .largeTitle) private var carIconSize: CGFloat = 58
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var importedSessionStore: TeslaFiSessionStore
     @ObservedObject private var store = TeslaMateStore.shared
@@ -213,7 +215,7 @@ struct TeslaMateHomeView: View {
                 }
                 .font(.footnote.weight(.semibold))
             }
-            .padding(10)
+            .padding(12)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.tokens.accent.opacity(0.1)))
         }
         if let error = store.lastError {
@@ -231,7 +233,7 @@ struct TeslaMateHomeView: View {
 
     private func heroCard(_ s: TMStatus) -> some View {
         let t = theme.tokens
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.selectedCar?.name ?? s.displayName ?? "Tesla")
@@ -247,8 +249,10 @@ struct TeslaMateHomeView: View {
 
             HStack(alignment: .lastTextBaseline, spacing: 8) {
                 Text(TMFormat.percent(s.batteryLevel))
-                    .font(.system(size: 52, weight: .bold, design: .rounded))
+                    .font(.system(size: batteryFontSize, weight: .bold, design: .rounded))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .foregroundStyle(t.textPrimary)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(TMFormat.distance(s.ratedRangeKm ?? s.estRangeKm, miles: miles, digits: 0))
@@ -280,20 +284,20 @@ struct TeslaMateHomeView: View {
             if let limit = s.chargeLimitSoc {
                 Text("Charge limit \(Int(limit))%")
                     .font(.caption)
-                    .foregroundStyle(t.textTertiary)
+                    .foregroundStyle(t.textSecondary)
             }
         }
-        .padding(18)
+        .padding(20)
         .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .fill(LinearGradient(colors: [t.cardBGElevated, t.cardBG], startPoint: .top, endPoint: .bottom))
         )
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(t.border, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(t.border, lineWidth: 1))
     }
 
     private func chargingStrip(_ s: TMStatus) -> some View {
         let t = theme.tokens
-        return HStack(spacing: 14) {
+        return HStack(spacing: 12) {
             Image(systemName: "bolt.fill")
                 .foregroundStyle(t.success)
                 .symbolEffect(.pulse, options: .repeating)
@@ -318,7 +322,7 @@ struct TeslaMateHomeView: View {
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(t.success.opacity(0.12)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.success.opacity(0.12)))
     }
 
     private func stateBadge(_ s: TMStatus) -> some View {
@@ -336,12 +340,12 @@ struct TeslaMateHomeView: View {
             default: style = .muted; label = state.capitalized
             }
         }
-        return VStack(alignment: .trailing, spacing: 3) {
+        return VStack(alignment: .trailing, spacing: 4) {
             BrandBadge(label, style: style)
             if let since = s.stateSince {
                 Text("since \(since.formatted(.relative(presentation: .named)))")
                     .font(.caption2)
-                    .foregroundStyle(theme.tokens.textTertiary)
+                    .foregroundStyle(theme.tokens.textSecondary)
             }
         }
     }
@@ -419,9 +423,9 @@ struct TeslaMateHomeView: View {
                 }
                 .padding(12)
             }
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(theme.tokens.cardBG))
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(theme.tokens.border, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(theme.tokens.cardBG))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(theme.tokens.border, lineWidth: 1))
         }
     }
 
@@ -465,16 +469,16 @@ struct TeslaMateHomeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 TMSectionHeader(title: "Tire pressure", systemImage: "circle.circle")
                 HStack(spacing: 0) {
-                    VStack(spacing: 34) {
+                    VStack(spacing: 32) {
                         tire(s.tpms[0], warning: s.tpmsWarnings[0], unit: s.tpmsUnit)
                         tire(s.tpms[2], warning: s.tpmsWarnings[2], unit: s.tpmsUnit)
                     }
                     Spacer()
                     Image(systemName: "car.top.radiowaves.rear.left.and.rear.right")
-                        .font(.system(size: 58, weight: .thin))
+                        .font(.system(size: carIconSize, weight: .thin))
                         .foregroundStyle(t.textTertiary)
                     Spacer()
-                    VStack(spacing: 34) {
+                    VStack(spacing: 32) {
                         tire(s.tpms[1], warning: s.tpmsWarnings[1], unit: s.tpmsUnit)
                         tire(s.tpms[3], warning: s.tpmsWarnings[3], unit: s.tpmsUnit)
                     }
@@ -599,7 +603,7 @@ struct TeslaMateHomeView: View {
             }
         }
         .font(.caption2)
-        .foregroundStyle(theme.tokens.textTertiary)
+        .foregroundStyle(theme.tokens.textSecondary)
         .frame(maxWidth: .infinity)
         .padding(.top, 4)
     }

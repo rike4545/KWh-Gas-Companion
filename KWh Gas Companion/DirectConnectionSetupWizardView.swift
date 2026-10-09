@@ -289,7 +289,7 @@ private struct WizardHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.title2.bold())
+                .font(.title2.weight(.bold))
             Text(subtitle)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -315,7 +315,7 @@ private struct WizardOptionInfo: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(16)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.thinMaterial))
     }
 }
@@ -391,7 +391,7 @@ private struct WizardOptionCard: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(primary ? Color.white.opacity(0.82) : .secondary)
             }
-            .padding(14)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(background)
         }
@@ -408,9 +408,9 @@ private struct WizardBulletList: View {
     let items: [String]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             ForEach(items, id: \.self) { item in
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(.tint)
                     Text(item)
@@ -420,7 +420,7 @@ private struct WizardBulletList: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(16)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(.thinMaterial)
