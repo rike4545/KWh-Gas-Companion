@@ -549,6 +549,9 @@ struct TeslaMateHomeView: View {
             NavigationLink { TeslaMatePeriodSummaryView() } label: {
                 TMNavCard(title: "Period summary", subtitle: "Distance, energy, cost, and savings for any time range", systemImage: "chart.bar.xaxis", tint: .blue)
             }
+            NavigationLink { TeslaMateEfficiencyView() } label: {
+                TMNavCard(title: "Efficiency vs temperature", subtitle: "See how cold and heat change your Wh per \(miles ? "mile" : "km")", systemImage: "thermometer.snowflake", tint: .cyan)
+            }
             NavigationLink { TeslaMateGeofenceCostView() } label: {
                 TMNavCard(title: "Costs by location", subtitle: "Charging spend and cost per kWh for home, work, and Superchargers", systemImage: "mappin.and.ellipse", tint: .orange)
             }

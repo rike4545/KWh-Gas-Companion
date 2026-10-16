@@ -191,8 +191,9 @@ everything to km / °C using the server's `units` block. Screens: live status
 map, speed, power, and elevation charts, per-drive gas savings), charge detail
 (charge curve, AC/DC, efficiency, cost per kWh), battery health (from the
 `battery-health` endpoint, or estimated from charges), a timeline with vampire
-drain between events, period summaries, costs by location, and software update
-history. It also has Wake and Sleep commands, local alerts (charging, driving,
+drain between events, period summaries, costs by location, software update
+history, Work / Personal drive labels with a mileage summary (kept on the device), and
+an efficiency-versus-temperature chart. It also has Wake and Sleep commands, local alerts (charging, driving,
 low battery, updates), a step-by-step connection diagnostic with a shareable
 report, and a demo mode (`TeslaMateDemoData`) that needs no server.
 

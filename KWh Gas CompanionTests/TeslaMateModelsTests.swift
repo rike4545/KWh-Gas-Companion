@@ -193,4 +193,42 @@ struct TeslaMateModelsTests {
         let charge = try #require(payload.list("charges").compactMap { TMCharge.parse($0, units: units) }.first)
         #expect(abs((charge.rangeAddedKm ?? 0) - 60 * 1.609344) < 0.001)
     }
+
+    // MARK: Trip tags and efficiency
+
+    private func drive(_ id: Int, km: Double, whKm: Double?, tempC: Double?) -> TMDrive {
+        TMDrive(id: id, distanceKm: km, outsideTempC: tempC, energyKWh: nil, consumptionWhKm: whKm)
+    }
+
+    @MainActor @Test func tripTagsPersistAndClear() {
+        let defaults = UserDefaults(suiteName: "tm.tags.\(UUID().uuidString)")!
+        let store = TMTripTagStore(defaults: defaults, key: "tags")
+        store.setTag(.work, for: 7)
+        #expect(TMTripTagStore(defaults: defaults, key: "tags").tag(for: 7) == .work)
+        store.setTag(nil, for: 7)
+        #expect(TMTripTagStore(defaults: defaults, key: "tags").tag(for: 7) == nil)
+    }
+
+    @Test func tagTotalsSplitWorkPersonalAndUntagged() {
+        let drives = [drive(1, km: 10, whKm: 200, tempC: 10), drive(2, km: 30, whKm: 200, tempC: 10), drive(3, km: 5, whKm: 200, tempC: 10)]
+        let totals = TMDriveAnalysis.totals(drives: drives, tags: [1: .work, 2: .personal], fallbackWhPerKm: 200)
+        #expect(totals[.work]?.distanceKm == 10)
+        #expect(totals[.personal]?.distanceKm == 30)
+        #expect(totals[Optional<TMTripTag>.none]?.drives == 1)
+    }
+
+    @Test func tempBinsWeightByDistanceAndSkipShortOrUnknown() {
+        let drives = [
+            drive(1, km: 10, whKm: 200, tempC: 2),
+            drive(2, km: 30, whKm: 120, tempC: 3),
+            drive(3, km: 0.5, whKm: 900, tempC: 3),
+            drive(4, km: 20, whKm: 150, tempC: nil),
+            drive(5, km: 10, whKm: 160, tempC: -3)
+        ]
+        let bins = TMDriveAnalysis.tempBins(drives)
+        #expect(bins.map(\.lowerC) == [-5, 0])
+        let cool = bins.first { $0.lowerC == 0 }
+        #expect(cool?.drives == 2)
+        #expect(abs((cool?.whPerKm ?? 0) - 140) < 0.001)
+    }
 }
