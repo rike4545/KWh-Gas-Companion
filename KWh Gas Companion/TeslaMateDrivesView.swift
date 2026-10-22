@@ -15,15 +15,18 @@ import Charts
 struct TeslaMateDrivesView: View {
     @Environment(\.brandTheme) private var theme
     @ObservedObject private var store = TeslaMateStore.shared
+    @ObservedObject private var tagStore = TMTripTagStore.shared
     private let prefs = TMPrefs()
     @State private var search = ""
     @State private var minDistanceKm: Double = 0
+    @State private var tagFilter: TMTripTag?
 
     private var miles: Bool { store.prefersMiles }
 
     private var filtered: [TMDrive] {
         store.drives.filter { d in
             (d.distanceKm ?? 0) >= minDistanceKm &&
+            (tagFilter == nil || tagStore.tag(for: d.id) == tagFilter) &&
             (search.isEmpty
                 || (d.startAddress ?? "").localizedCaseInsensitiveContains(search)
                 || (d.endAddress ?? "").localizedCaseInsensitiveContains(search))
@@ -39,6 +42,15 @@ struct TeslaMateDrivesView: View {
             if store.drives.isEmpty {
                 Section {
                     TMMessageCard(title: "No drives yet", message: "Drives TeslaMate recorded in the last \(store.historyDays) days show up here. You can load more history in Connection settings.", systemImage: "road.lanes")
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            }
+            if !store.drives.isEmpty {
+                Section {
+                    TMTagSummaryCard(drives: store.drives, miles: miles, fallbackWhPerKm: prefs.fallbackWhPerKm)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
@@ -71,6 +83,10 @@ struct TeslaMateDrivesView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    Picker("Label", selection: $tagFilter) {
+                        Text("All labels").tag(TMTripTag?.none)
+                        ForEach(TMTripTag.allCases) { Text($0.label).tag(TMTripTag?.some($0)) }
+                    }
                     Picker("Minimum distance", selection: $minDistanceKm) {
                         Text("All drives").tag(0.0)
                         Text(miles ? "1 mi or more" : "2 km or more").tag(miles ? TMFormat.kmPerMile : 2.0)
@@ -78,7 +94,7 @@ struct TeslaMateDrivesView: View {
                         Text(miles ? "50 mi or more" : "80 km or more").tag(miles ? 50 * TMFormat.kmPerMile : 80.0)
                     }
                 } label: {
-                    Image(systemName: minDistanceKm > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                    Image(systemName: (minDistanceKm > 0 || tagFilter != nil) ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                 }
                 .accessibilityLabel("Filter drives")
             }
@@ -101,6 +117,7 @@ struct TeslaMateDrivesView: View {
                         Label("\(Int(s))→\(Int(e))%", systemImage: "battery.50percent").labelStyle(.titleAndIcon)
                     }
                     Text(TMFormat.consumption(d.consumptionWhKm, miles: miles))
+                    if let tag = tagStore.tag(for: d.id) { TMTagBadge(tag: tag) }
                 }
                 .font(.caption2)
                 .foregroundStyle(t.textSecondary)
@@ -120,6 +137,7 @@ struct TeslaMateDrivesView: View {
 struct TeslaMateDriveDetailView: View {
     @Environment(\.brandTheme) private var theme
     @ObservedObject private var store = TeslaMateStore.shared
+    @ObservedObject private var tagStore = TMTripTagStore.shared
     private let prefs = TMPrefs()
     let drive: TMDrive
 
@@ -140,6 +158,7 @@ struct TeslaMateDriveDetailView: View {
         TMScreen {
             routeMap
             header
+            tagPicker
             statsGrid
             costCard
             chartCard
@@ -216,6 +235,17 @@ struct TeslaMateDriveDetailView: View {
         }
         .font(.subheadline.weight(.medium))
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var tagPicker: some View {
+        Picker("Label", selection: Binding(
+            get: { tagStore.tag(for: drive.id) },
+            set: { tagStore.setTag($0, for: drive.id) }
+        )) {
+            Text("None").tag(TMTripTag?.none)
+            ForEach(TMTripTag.allCases) { Label($0.label, systemImage: $0.systemImage).tag(TMTripTag?.some($0)) }
+        }
+        .pickerStyle(.segmented)
     }
 
     private var statsGrid: some View {
