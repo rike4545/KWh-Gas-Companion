@@ -40,9 +40,14 @@ struct HomeView: View {
             .padding()
         }
         .background(
-            Rectangle()
-                .fill(theme.screenBackground)
-                .ignoresSafeArea()
+            ZStack {
+                Rectangle()
+                    .fill(theme.screenBackground)
+                if theme is TeslaTheme {
+                    TeslaFloorGlow()
+                }
+            }
+            .ignoresSafeArea()
         )
         .navigationTitle("Home")
         .navigationBarTitleDisplayMode(.large)
@@ -79,7 +84,7 @@ struct HomeView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("My EV Companion")
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .font(.system(.largeTitle, weight: .semibold))
                     Text(headerSubtitle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -91,7 +96,7 @@ struct HomeView: View {
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Capsule().fill(theme.pillTint.opacity(scheme == .dark ? 0.28 : 0.78)))
+                    .background(Capsule().fill(Color.primary.opacity(0.08)))
             }
 
             if !preferredSessions.isEmpty {
@@ -109,9 +114,7 @@ struct HomeView: View {
 
     private var overviewStrip: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("At a glance")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+            TeslaSectionLabel("At a glance")
 
             LazyVGrid(columns: overviewColumns, spacing: 12) {
                 overviewTile(
@@ -235,7 +238,7 @@ struct HomeView: View {
                 if let window = snapshot.selectedWindow {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(window.averageKnownCost.map(fmtCurrency) ?? "\(fmtNumber(window.averageEnergyKWh, digits: 1)) kWh")
-                            .font(.system(.title2, design: .rounded, weight: .bold))
+                            .font(.system(.title2, weight: .semibold))
                             .monospacedDigit()
                         Text(window.averageKnownCost == nil ? "Average energy per trip" : "Average trip cost")
                             .font(.footnote)
@@ -411,7 +414,7 @@ struct HomeView: View {
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(theme.pillTint.opacity(scheme == .dark ? 0.20 : 0.60))
+                .fill(Color.primary.opacity(0.05))
         )
     }
 
@@ -430,32 +433,33 @@ struct HomeView: View {
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(theme.pillTint.opacity(scheme == .dark ? 0.20 : 0.60))
+                .fill(Color.primary.opacity(0.05))
         )
     }
 
     private func overviewTile(title: String, value: String, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: symbol)
-                .font(.footnote.weight(.bold))
-                .foregroundStyle(theme.accent)
-            Text(title)
-                .font(.caption.weight(.semibold))
+                .font(.system(size: 17, weight: .regular))
                 .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
             Text(value)
-                .font(.title3.weight(.bold))
+                .font(.title3.weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
+            Text(title)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity, minHeight: 110, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
         .padding(14)
         .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(theme.pillTint.opacity(scheme == .dark ? 0.18 : 0.55))
+            RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
+                .fill(theme.cardBackground)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(theme.separator.opacity(scheme == .dark ? 0.40 : 0.18), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
+                        .strokeBorder(theme.separator, lineWidth: 1)
                 )
         )
     }
@@ -471,13 +475,13 @@ struct HomeView: View {
         .font(.caption)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(Capsule().fill(theme.pillTint.opacity(scheme == .dark ? 0.22 : 0.62)))
+        .background(Capsule().fill(Color.primary.opacity(0.07)))
     }
 
     private func tipRow(_ text: String, icon: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(theme.pillTint.opacity(scheme == .dark ? 0.22 : 0.62))
+                .fill(Color.primary.opacity(0.07))
                 .frame(width: 30, height: 30)
                 .overlay(
                     Image(systemName: icon)
