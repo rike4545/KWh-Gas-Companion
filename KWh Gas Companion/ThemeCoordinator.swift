@@ -90,3 +90,28 @@ public enum ThemeCoordinator {
         }
     }
 }
+
+// MARK: - One-time migration to the Tesla look
+
+/// The Tesla-app restyle only reaches devices that have no stored theme. Anyone who
+/// had a theme saved (Settings picker, or an older build) kept it and never saw the
+/// new look. This moves those devices to `.tesla` exactly once; after that the picker
+/// is respected again, so anyone who prefers another theme can simply re-select it.
+enum ThemeMigration {
+    static let doneKey = "themePreset.teslaRestyle2026.migrated"
+
+    /// Call before any store reads `themePreset` (first line of `App.init`).
+    static func runIfNeeded(defaults: UserDefaults = .standard) {
+        guard !defaults.bool(forKey: doneKey) else { return }
+        defer { defaults.set(true, forKey: doneKey) }
+
+        let stored = defaults.string(forKey: "themePreset")?.lowercased()
+        // Nothing stored: fresh install, the default (.tesla) already applies.
+        guard let stored, stored != ThemeStyle.tesla.rawValue else { return }
+
+        defaults.set(ThemeStyle.tesla.rawValue, forKey: "themePreset")
+        defaults.set(false, forKey: "themePreset.userSet")
+        // An old "uiStyle" value would otherwise win in ThemeStyle.resolve if themePreset were ever cleared.
+        defaults.removeObject(forKey: "uiStyle")
+    }
+}

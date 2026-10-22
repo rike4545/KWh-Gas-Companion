@@ -54,6 +54,8 @@ struct KWh_Gas_CompanionApp: App {
     private let deepDepthProvider: DeepDepthDataProvider
 
     init() {
+        ThemeMigration.runIfNeeded()
+
         let profile = ProfileStore()
         let entries = EntriesStore()
         let teslaFi = TeslaFiSessionStore()
