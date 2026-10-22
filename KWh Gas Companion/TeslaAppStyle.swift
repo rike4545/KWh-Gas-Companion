@@ -225,6 +225,31 @@ struct TeslaQuickActionLabel: View {
     }
 }
 
+/// Bare quick action as in the Tesla app (Flash / Honk / Start / Homelink): a thin icon over a
+/// small grey label, no circle or outline.
+struct TeslaBareActionLabel: View {
+    let title: String
+    let systemImage: String
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: systemImage)
+                .font(.system(size: 24, weight: .light))
+                .foregroundStyle(.primary)
+                .frame(height: 30)
+            Text(title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, minHeight: 64)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
+    }
+}
+
 /// Section label in the Tesla style: small, uppercase, widely tracked.
 struct TeslaSectionLabel: View {
     let title: String

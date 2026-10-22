@@ -11,6 +11,8 @@ final class GoogleMobileAdsConsentManager: ObservableObject {
 
     @Published private(set) var canRequestAds: Bool
 
+    private static let maxConsentAttempts = 3
+
     private init() {
         #if canImport(UserMessagingPlatform)
         canRequestAds = ConsentInformation.shared.canRequestAds
@@ -37,12 +39,29 @@ final class GoogleMobileAdsConsentManager: ObservableObject {
         #if canImport(UserMessagingPlatform)
         let parameters = RequestParameters()
 
+        // A single failed consent-info request (offline, timeout) used to leave ads off until the
+        // next foreground. Retry a few times with a short backoff so the first launch recovers on its own.
+        var attempt = 0
+        while true {
+            do {
+                try await requestConsentInfoUpdate(with: parameters)
+                break
+            } catch {
+                attempt += 1
+                print("Consent info update failed (attempt \(attempt)): \(error.localizedDescription)")
+                if attempt >= Self.maxConsentAttempts {
+                    refreshAdRequestEligibility()
+                    return
+                }
+                try? await Task.sleep(for: .seconds(Double(attempt) * 3))
+            }
+        }
+        refreshAdRequestEligibility()
+
         do {
-            try await requestConsentInfoUpdate(with: parameters)
-            refreshAdRequestEligibility()
             try await ConsentForm.loadAndPresentIfRequired(from: nil)
         } catch {
-            print("Consent gathering failed: \(error.localizedDescription)")
+            print("Consent form failed to load or present: \(error.localizedDescription)")
         }
         refreshAdRequestEligibility()
         #endif
