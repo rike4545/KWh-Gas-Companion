@@ -47,13 +47,13 @@ enum DS {
 
     enum Font {
         static func number(_ size: CGFloat, weight: SwiftUI.Font.Weight = .semibold) -> SwiftUI.Font {
-            SwiftUI.Font.system(size: size, weight: weight, design: .rounded)
+            SwiftUI.Font.system(size: size, weight: weight, design: .default)
         }
         static func label(_ size: CGFloat, weight: SwiftUI.Font.Weight = .regular) -> SwiftUI.Font {
-            SwiftUI.Font.system(size: size, weight: weight, design: .rounded)
+            SwiftUI.Font.system(size: size, weight: weight, design: .default)
         }
         static func title(_ size: CGFloat, weight: SwiftUI.Font.Weight = .semibold) -> SwiftUI.Font {
-            SwiftUI.Font.system(size: size, weight: weight, design: .rounded)
+            SwiftUI.Font.system(size: size, weight: weight, design: .default)
         }
     }
 }

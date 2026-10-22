@@ -751,12 +751,17 @@ fileprivate struct MainTabThemedRoot<Content: View>: View {
                 .fill(theme.screenBackground)
                 .ignoresSafeArea()
 
+            if theme is TeslaTheme, uiSettings.background == .defaultGlow {
+                TeslaFloorGlow().ignoresSafeArea()
+            }
+
             // Equatable struct — SwiftUI skips the gradient switch when
             // background/scheme unchanged (e.g. during scroll or text input)
             MainTabBackgroundGradient(
                 background: uiSettings.background,
                 accent: accent,
-                scheme: scheme
+                scheme: scheme,
+                tesla: theme is TeslaTheme
             )
             .equatable()
             .ignoresSafeArea()
@@ -775,14 +780,18 @@ private struct MainTabBackgroundGradient: View, Equatable {
     let background: BackgroundStyle
     let accent: Color
     let scheme: ColorScheme
+    var tesla: Bool = false
 
     // accent intentionally excluded — brand color changes always warrant a re-render
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.background == rhs.background && lhs.scheme == rhs.scheme
+        lhs.background == rhs.background && lhs.scheme == rhs.scheme && lhs.tesla == rhs.tesla
     }
 
     var body: some View {
         switch background {
+        case .defaultGlow where tesla:
+            // The Tesla theme supplies its own flat canvas + red floor glow.
+            Color.clear
         case .defaultGlow:
             LinearGradient(colors: [accent.opacity(scheme == .dark ? 0.07 : 0.04), .clear],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -1072,6 +1081,17 @@ fileprivate struct MainTabChargingCenterScreen: View {
         }
         .buttonStyle(.plain)
     }
+
+    @ViewBuilder
+    private func quickAction<D: View>(
+        _ title: String, _ systemImage: String,
+        @ViewBuilder destination: () -> D
+    ) -> some View {
+        NavigationLink { destination() } label: {
+            TeslaQuickActionLabel(title: title, systemImage: systemImage)
+        }
+        .buttonStyle(.plain)
+    }
 }
 
 @MainActor
@@ -1235,6 +1255,9 @@ fileprivate struct MainTabVehicleCenterScreen: View {
     private var metricColumns: [GridItem] {
         [GridItem(.adaptive(minimum: isCompactLayout ? 120 : 140), spacing: 10, alignment: .top)]
     }
+    private var quickActionColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: isCompactLayout ? 2 : 4)
+    }
     private var chargingSnapshot: MainTabChargingSnapshot {
         MainTabChargingSnapshot.build(
             selectedVehicle: profileStore.selectedVehicle,
@@ -1247,56 +1270,54 @@ fileprivate struct MainTabVehicleCenterScreen: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: theme.spacing + 10) {
-                MainTabCard(theme: theme, surface: surface) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack(alignment: .top, spacing: 12) {
-                            MainTabIconChip(theme: theme, accent: accent, symbol: "car.2.fill")
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(profileStore.selectedVehicle?.displayName ?? "Vehicle Center")
-                                    .font(.title3.weight(.semibold))
-                                Text(vehicleHeroSubtitle)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            MainTabStatusBadge(
-                                text: profileStore.selectedVehicle == nil ? "Add vehicle" : "Current vehicle",
-                                style: profileStore.selectedVehicle == nil ? .muted : .accent,
-                                accent: accent
-                            )
-                        }
+                TeslaHeroStage(
+                    title: profileStore.selectedVehicle?.displayName ?? "Vehicle Center",
+                    status: vehicleHeroSubtitle,
+                    batteryPercent: chargingSnapshot.latestSession?.endSOC.flatMap { $0 > 0 ? Int($0.rounded()) : nil },
+                    batteryCaption: profileStore.selectedVehicle == nil ? nil : "Last charge"
+                ) {
+                    if let vehicle = profileStore.selectedVehicle {
+                        VehicleAvatarView(vehicle: vehicle, size: 120)
+                    } else {
+                        Image(systemName: "car.side.fill")
+                            .font(.system(size: 76, weight: .ultraLight))
+                            .foregroundStyle(.secondary)
+                    }
+                }
 
-                        if let vehicle = profileStore.selectedVehicle {
-                            LazyVGrid(columns: metricColumns, spacing: 10) {
-                                MainTabMetricPlate(title: "Battery", value: vehicle.batteryCapacityKWh.map { "\($0.formatted(.number.precision(.fractionLength(0...1)))) kWh" } ?? "—")
-                                MainTabMetricPlate(title: "Range", value: vehicle.estimatedRangeMiles.map { "\($0.formatted(.number.precision(.fractionLength(0)))) mi" } ?? vehicle.maxRangeMiles.map { "\($0.formatted(.number.precision(.fractionLength(0)))) mi" } ?? "—")
-                                MainTabMetricPlate(title: "This month", value: chargingSnapshot.monthlyEnergyText)
-                            }
-
-                            LazyVGrid(columns: quickTileColumns, spacing: 10) {
-                                quickTile("Garage", "car.2.fill") {
-                                    VehicleProfileListView()
-                                        .environmentObject(profileStore)
-                                        .environmentObject(entriesStore)
-                                        .environmentObject(teslaFiStore)
-                                        .environmentObject(appearance)
-                                        .inlineNav("Garage")
-                                }
-                                quickTile("Charge Stats", "chart.bar.fill") {
-                                    ChargeStatsOverviewScreen().inlineNav("Charge Stats")
-                                }
-                                quickTile("Service", "wrench.and.screwdriver") {
-                                    ServiceRemindersView().inlineNav("Service Reminders")
-                                }
-                                quickTile("VIN", "textformat.123") {
-                                    TeslaVINDecoderView().inlineNav("Tesla VIN Decoder")
-                                }
-                            }
-                        } else {
-                            Text("Set up a vehicle to personalize charging assumptions, VIN tools, service reminders, and dashboards.")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                if let vehicle = profileStore.selectedVehicle {
+                    MainTabCard(theme: theme, surface: surface) {
+                        LazyVGrid(columns: metricColumns, spacing: 10) {
+                            MainTabMetricPlate(title: "Battery", value: vehicle.batteryCapacityKWh.map { "\($0.formatted(.number.precision(.fractionLength(0...1)))) kWh" } ?? "—")
+                            MainTabMetricPlate(title: "Range", value: vehicle.estimatedRangeMiles.map { "\($0.formatted(.number.precision(.fractionLength(0)))) mi" } ?? vehicle.maxRangeMiles.map { "\($0.formatted(.number.precision(.fractionLength(0)))) mi" } ?? "—")
+                            MainTabMetricPlate(title: "This month", value: chargingSnapshot.monthlyEnergyText)
                         }
+                    }
+
+                    LazyVGrid(columns: quickActionColumns, spacing: 10) {
+                        quickAction("Garage", "car.2") {
+                            VehicleProfileListView()
+                                .environmentObject(profileStore)
+                                .environmentObject(entriesStore)
+                                .environmentObject(teslaFiStore)
+                                .environmentObject(appearance)
+                                .inlineNav("Garage")
+                        }
+                        quickAction("Charge Stats", "chart.bar") {
+                            ChargeStatsOverviewScreen().inlineNav("Charge Stats")
+                        }
+                        quickAction("Service", "wrench.and.screwdriver") {
+                            ServiceRemindersView().inlineNav("Service Reminders")
+                        }
+                        quickAction("VIN", "textformat.123") {
+                            TeslaVINDecoderView().inlineNav("Tesla VIN Decoder")
+                        }
+                    }
+                } else {
+                    MainTabCard(theme: theme, surface: surface) {
+                        Text("Set up a vehicle to personalize charging assumptions, VIN tools, service reminders, and dashboards.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                     }
                 }
 
@@ -1367,6 +1388,17 @@ fileprivate struct MainTabVehicleCenterScreen: View {
     ) -> some View {
         NavigationLink { destination() } label: {
             MainTabQuickTile(theme: theme, accent: accent, title: title, systemImage: systemImage)
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func quickAction<D: View>(
+        _ title: String, _ systemImage: String,
+        @ViewBuilder destination: () -> D
+    ) -> some View {
+        NavigationLink { destination() } label: {
+            TeslaQuickActionLabel(title: title, systemImage: systemImage)
         }
         .buttonStyle(.plain)
     }
@@ -1694,25 +1726,25 @@ fileprivate struct MainTabMetricPlate: View {
     let title: String
     let value: String
     @Environment(\.appThemeBox) private var themeBox
-    @Environment(\.colorScheme) private var scheme
     private var theme: any AppThemeSpec { themeBox.base }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
             Text(value)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(3)
-                .minimumScaleFactor(0.85)
+                .font(.title3.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+            Text(title)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(theme.pillTint.opacity(scheme == .dark ? 0.24 : 0.72))
+            RoundedRectangle(cornerRadius: theme.smallCorner + 2, style: .continuous)
+                .fill(Color.primary.opacity(0.05))
         )
     }
 }
@@ -1722,29 +1754,27 @@ fileprivate struct MainTabQuickTile: View {
     let accent: Color
     let title: String
     let systemImage: String
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .center, spacing: 12) {
             Image(systemName: systemImage)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(accent)
-                .frame(width: 18, alignment: .center)
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(.secondary)
+                .frame(width: 22, alignment: .center)
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
             Spacer()
             Image(systemName: "chevron.right")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.secondary)
-                .padding(.top, 2)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 12)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(theme.pillTint.opacity(scheme == .dark ? 0.24 : 0.72))
+            RoundedRectangle(cornerRadius: theme.smallCorner + 2, style: .continuous)
+                .fill(Color.primary.opacity(0.05))
         )
     }
 }
@@ -1851,13 +1881,7 @@ fileprivate struct MainTabRecentSessionRow: View {
 fileprivate struct MainTabSectionHeader: View {
     let title: String
     init(_ title: String) { self.title = title }
-    var body: some View {
-        Text(title.uppercased())
-            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 2).padding(.top, 2)
-            .accessibilityAddTraits(.isHeader)
-    }
+    var body: some View { TeslaSectionLabel(title).padding(.top, 2) }
 }
 
 fileprivate struct MainTabCard<Content: View>: View {
@@ -1895,29 +1919,9 @@ fileprivate struct MainTabRow: View {
     let title: String
     let subtitle: String
     let systemImage: String
-    @Environment(\.colorScheme) private var scheme
     var body: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(theme.pillTint.opacity(scheme == .dark ? 0.20 : 0.14))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(theme.separator.opacity(scheme == .dark ? 0.78 : 0.55), lineWidth: 1))
-                Image(systemName: systemImage)
-                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(accent)
-            }
-            .frame(width: 34, height: 34)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body.weight(.semibold))
-                Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-            }
-            Spacer()
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 6).contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens \(title)")
+        TeslaListRow(title: title, subtitle: subtitle, systemImage: systemImage)
+            .accessibilityHint("Opens \(title)")
     }
 }
 
