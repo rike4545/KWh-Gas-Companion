@@ -481,27 +481,62 @@ struct DashboardView: View {
         vehicle: VehicleProfile?,
         latestCharge: DashboardLatestChargeSnapshot?
     ) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 3) {
+        let soc = latestCharge?.endSOC ?? 0
+
+        return HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(vehicle?.displayName ?? "My EV Companion")
                     .font(.title2.weight(.semibold))
 
-                Text(vehicle == nil
-                     ? "Add a vehicle to get started"
-                     : heroSubtitle(latestCharge: latestCharge))
-                    .font(.caption)
+                // Tesla app: battery glyph + percentage, then a one-line status.
+                if vehicle != nil, soc > 0 {
+                    TeslaBatteryPill(percent: Int(soc.rounded()))
+                }
+
+                Text(heroStatusLine(vehicle: vehicle, latestCharge: latestCharge))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            vehicleStatusBadge(latestCharge: latestCharge)
             collapseButton(for: .greeting)
         }
     }
 
+    private func heroStatusLine(
+        vehicle: VehicleProfile?,
+        latestCharge: DashboardLatestChargeSnapshot?
+    ) -> String {
+        guard vehicle != nil else { return "Add a vehicle to get started" }
+        guard let charge = latestCharge else { return "Needs setup" }
+        let hours = Calendar.current.dateComponents([.hour], from: charge.date, to: Date()).hour ?? 0
+        let state: String
+        if charge.isFastCharge && hours < 2 { state = "Charging" }
+        else if hours < 72 { state = "Active" }
+        else { state = "Idle" }
+        return "\(state) · \(heroSubtitle(latestCharge: charge))"
+    }
+
     private func heroVehicleImage(vehicle: VehicleProfile?) -> some View {
         teslaVehicleImage(selectedVehicle: vehicle)
-            .frame(maxWidth: .infinity)
-            .frame(height: horizontalSizeClass == .regular ? 170 : 130)
+            .frame(maxWidth: .infinity, minHeight: 130)
+            .background(alignment: .bottom) {
+                // Red light pooling on the "floor" under the car, as in the Tesla app.
+                // Dark mode only: on a light card it reads as a pink smudge.
+                if scheme == .dark {
+                    Ellipse()
+                        .fill(
+                            RadialGradient(
+                                colors: [Color(hex: "#E31937").opacity(0.45), .clear],
+                                center: .center,
+                                startRadius: 0,
+                                endRadius: 110
+                            )
+                        )
+                        .frame(width: 240, height: 44)
+                        .padding(.bottom, 14)
+                        .accessibilityHidden(true)
+                }
+            }
     }
 
     private func heroSocRow(
@@ -509,7 +544,6 @@ struct DashboardView: View {
         latestCharge: DashboardLatestChargeSnapshot?
     ) -> some View {
         HStack(alignment: .center, spacing: 20) {
-            socRing(latestCharge: latestCharge)
             heroRangeInfo(vehicle: vehicle, latestCharge: latestCharge)
             Spacer()
         }
@@ -524,7 +558,7 @@ struct DashboardView: View {
             let range = estimatedAvailableRangeMiles(vehicle: vehicle, soc: soc)
             VStack(alignment: .leading, spacing: 6) {
                 Text(range.map { "\($0) mi" } ?? "—")
-                    .font(.system(size: 28, weight: .semibold, design: .rounded))
+                    .font(.system(size: 28, weight: .semibold))
                     .monospacedDigit()
                 Text("Estimated range")
                     .font(.caption)
@@ -538,7 +572,7 @@ struct DashboardView: View {
         } else if let cost = latestCharge?.cost {
             VStack(alignment: .leading, spacing: 6) {
                 Text(formatCurrency(cost, currency: defaultCurrencyCode))
-                    .font(.system(size: 28, weight: .semibold, design: .rounded))
+                    .font(.system(size: 28, weight: .semibold))
                     .monospacedDigit()
                 Text("Last session cost")
                     .font(.caption)
@@ -547,7 +581,7 @@ struct DashboardView: View {
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 Text("No data")
-                    .font(.system(size: 28, weight: .semibold, design: .rounded))
+                    .font(.system(size: 28, weight: .semibold))
                 Text("Import or log a session")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -1675,9 +1709,15 @@ struct DashboardView: View {
     @ViewBuilder
     private func teslaVehicleImage(selectedVehicle: VehicleProfile?) -> some View {
         if let assetName = selectedVehicle.flatMap(teslaAssetName) {
+            // The artwork is a square with the car in the middle ~half of the height.
+            // Size by width and crop to the car band so it fills the hero instead of
+            // shrinking to a fixed height.
             Image(assetName)
                 .resizable()
-                .scaledToFit()
+                .scaledToFill()
+                .frame(maxWidth: .infinity)
+                .aspectRatio(1.45, contentMode: .fit)
+                .clipped()
                 .shadow(
                     color:  Color.black.opacity(scheme == .dark ? 0.55 : 0.18),
                     radius: 20,
@@ -1888,12 +1928,17 @@ private struct DashboardBackground: View {
     let themeAccent:      Color
     let showGradients:    Bool
     let scheme:           ColorScheme
+    @Environment(\.appThemeBox) private var themeBox
 
     var body: some View {
         ZStack {
             Rectangle()
                 .fill(screenBackground)
                 .ignoresSafeArea()
+
+            if themeBox.base is TeslaTheme {
+                TeslaFloorGlow().ignoresSafeArea()
+            }
 
             if showGradients {
                 RadialGradient(
