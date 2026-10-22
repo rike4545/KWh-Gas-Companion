@@ -517,28 +517,26 @@ struct DashboardView: View {
     }
 
     private func heroVehicleImage(vehicle: VehicleProfile?) -> some View {
-        ZStack {
-            // Red light pooling on the "floor" under the car, as in the Tesla app.
-            // Dark mode only: on a light card it reads as a pink smudge.
-            if scheme == .dark {
-                Ellipse()
-                    .fill(
-                        RadialGradient(
-                            colors: [Color(hex: "#E31937").opacity(0.45), .clear],
-                            center: .center,
-                            startRadius: 0,
-                            endRadius: 110
+        teslaVehicleImage(selectedVehicle: vehicle)
+            .frame(maxWidth: .infinity, minHeight: 130)
+            .background(alignment: .bottom) {
+                // Red light pooling on the "floor" under the car, as in the Tesla app.
+                // Dark mode only: on a light card it reads as a pink smudge.
+                if scheme == .dark {
+                    Ellipse()
+                        .fill(
+                            RadialGradient(
+                                colors: [Color(hex: "#E31937").opacity(0.45), .clear],
+                                center: .center,
+                                startRadius: 0,
+                                endRadius: 110
+                            )
                         )
-                    )
-                    .frame(width: 240, height: 44)
-                    .offset(y: horizontalSizeClass == .regular ? 62 : 46)
-                    .accessibilityHidden(true)
+                        .frame(width: 240, height: 44)
+                        .padding(.bottom, 14)
+                        .accessibilityHidden(true)
+                }
             }
-
-            teslaVehicleImage(selectedVehicle: vehicle)
-                .frame(maxWidth: .infinity)
-        }
-        .frame(height: horizontalSizeClass == .regular ? 170 : 130)
     }
 
     private func heroSocRow(
@@ -1711,9 +1709,15 @@ struct DashboardView: View {
     @ViewBuilder
     private func teslaVehicleImage(selectedVehicle: VehicleProfile?) -> some View {
         if let assetName = selectedVehicle.flatMap(teslaAssetName) {
+            // The artwork is a square with the car in the middle ~half of the height.
+            // Size by width and crop to the car band so it fills the hero instead of
+            // shrinking to a fixed height.
             Image(assetName)
                 .resizable()
-                .scaledToFit()
+                .scaledToFill()
+                .frame(maxWidth: .infinity)
+                .aspectRatio(1.45, contentMode: .fit)
+                .clipped()
                 .shadow(
                     color:  Color.black.opacity(scheme == .dark ? 0.55 : 0.18),
                     radius: 20,
