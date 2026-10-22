@@ -94,6 +94,9 @@ private struct BannerRepresentable: UIViewRepresentable {
         @Binding var loadState: BannerLoadState
         private var lastLoadedAdUnitID: String?
         private var lastLoadedSize: AdBannerSize?
+        private var retryAttempt = 0
+        private var retryTask: Task<Void, Never>?
+        private static let maxRetries = 4
 
         init(loadState: Binding<BannerLoadState>) {
             _loadState = loadState
@@ -138,6 +141,8 @@ private struct BannerRepresentable: UIViewRepresentable {
         }
 
         func bannerViewDidReceiveAd(_ bannerView: BannerView) {
+            retryAttempt = 0
+            retryTask?.cancel()
             publish(.loaded)
         }
 
@@ -145,6 +150,20 @@ private struct BannerRepresentable: UIViewRepresentable {
             publish(.failed)
             lastLoadedAdUnitID = nil
             lastLoadedSize = nil
+
+            // No fill, a network blip or a not-yet-ready consent state all surface here, in any country.
+            // Without a retry the banner stayed on "Ad unavailable" until the view was rebuilt.
+            let code = (error as NSError).code
+            print("Banner failed to load (code \(code), attempt \(retryAttempt + 1)): \(error.localizedDescription)")
+            guard retryAttempt < Self.maxRetries else { return }
+            retryAttempt += 1
+            let delay = 20.0 * Double(1 << (retryAttempt - 1))   // 20s, 40s, 80s, 160s
+            retryTask?.cancel()
+            retryTask = Task { @MainActor [weak bannerView] in
+                try? await Task.sleep(for: .seconds(delay))
+                guard !Task.isCancelled, let bannerView else { return }
+                bannerView.load(Request())
+            }
         }
     }
 }

@@ -471,7 +471,11 @@ struct DashboardView: View {
         @ViewBuilder destination: () -> Destination
     ) -> some View {
         NavigationLink(destination: destination()) {
-            TeslaControlButtonLabel(systemImage: systemImage, title: title)
+            if theme is TeslaTheme {
+                TeslaBareActionLabel(title: title, systemImage: systemImage)
+            } else {
+                TeslaControlButtonLabel(systemImage: systemImage, title: title)
+            }
         }
         .buttonStyle(.plain)
         .accessibilityHint("Opens \(title)")
@@ -1807,7 +1811,7 @@ struct DashboardView: View {
             .font(.footnote.weight(.semibold))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(Capsule().fill(theme.pillTint.opacity(0.85)))
+            .background(Capsule().fill(theme is TeslaTheme ? Color.primary.opacity(0.08) : theme.pillTint.opacity(0.85)))
     }
 
     private func statBlock(title: String, value: String) -> some View {
@@ -1829,6 +1833,19 @@ struct DashboardView: View {
     }
 
     private func actionRow(
+        title: String,
+        subtitle: String,
+        systemImage: String
+    ) -> some View {
+        if theme is TeslaTheme {
+            // Tesla app list row: thin glyph, large title, grey subtitle, quiet chevron.
+            TeslaListRow(title: title, subtitle: subtitle, systemImage: systemImage)
+        } else {
+            classicActionRow(title: title, subtitle: subtitle, systemImage: systemImage)
+        }
+    }
+
+    private func classicActionRow(
         title: String,
         subtitle: String,
         systemImage: String
