@@ -1832,6 +1832,7 @@ struct DashboardView: View {
         }
     }
 
+    @ViewBuilder
     private func actionRow(
         title: String,
         subtitle: String,
