@@ -489,8 +489,8 @@ struct DashboardView: View {
                     .font(.title2.weight(.semibold))
 
                 // Tesla app: battery glyph + percentage, then a one-line status.
-                if vehicle != nil {
-                    TeslaBatteryPill(percent: soc > 0 ? Int(soc.rounded()) : nil)
+                if vehicle != nil, soc > 0 {
+                    TeslaBatteryPill(percent: Int(soc.rounded()))
                 }
 
                 Text(heroStatusLine(vehicle: vehicle, latestCharge: latestCharge))
@@ -507,7 +507,7 @@ struct DashboardView: View {
         latestCharge: DashboardLatestChargeSnapshot?
     ) -> String {
         guard vehicle != nil else { return "Add a vehicle to get started" }
-        guard let charge = latestCharge else { return "Needs setup · import or log a session" }
+        guard let charge = latestCharge else { return "Needs setup" }
         let hours = Calendar.current.dateComponents([.hour], from: charge.date, to: Date()).hour ?? 0
         let state: String
         if charge.isFastCharge && hours < 2 { state = "Charging" }
@@ -519,18 +519,21 @@ struct DashboardView: View {
     private func heroVehicleImage(vehicle: VehicleProfile?) -> some View {
         ZStack {
             // Red light pooling on the "floor" under the car, as in the Tesla app.
-            Ellipse()
-                .fill(
-                    RadialGradient(
-                        colors: [Color(hex: "#E31937").opacity(scheme == .dark ? 0.45 : 0.18), .clear],
-                        center: .center,
-                        startRadius: 0,
-                        endRadius: 170
+            // Dark mode only: on a light card it reads as a pink smudge.
+            if scheme == .dark {
+                Ellipse()
+                    .fill(
+                        RadialGradient(
+                            colors: [Color(hex: "#E31937").opacity(0.45), .clear],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 110
+                        )
                     )
-                )
-                .frame(height: 80)
-                .offset(y: horizontalSizeClass == .regular ? 78 : 58)
-                .accessibilityHidden(true)
+                    .frame(width: 240, height: 44)
+                    .offset(y: horizontalSizeClass == .regular ? 62 : 46)
+                    .accessibilityHidden(true)
+            }
 
             teslaVehicleImage(selectedVehicle: vehicle)
                 .frame(maxWidth: .infinity)
@@ -557,7 +560,7 @@ struct DashboardView: View {
             let range = estimatedAvailableRangeMiles(vehicle: vehicle, soc: soc)
             VStack(alignment: .leading, spacing: 6) {
                 Text(range.map { "\($0) mi" } ?? "—")
-                    .font(.system(size: 34, weight: .semibold))
+                    .font(.system(size: 28, weight: .semibold))
                     .monospacedDigit()
                 Text("Estimated range")
                     .font(.caption)
@@ -571,7 +574,7 @@ struct DashboardView: View {
         } else if let cost = latestCharge?.cost {
             VStack(alignment: .leading, spacing: 6) {
                 Text(formatCurrency(cost, currency: defaultCurrencyCode))
-                    .font(.system(size: 34, weight: .semibold))
+                    .font(.system(size: 28, weight: .semibold))
                     .monospacedDigit()
                 Text("Last session cost")
                     .font(.caption)
@@ -580,7 +583,7 @@ struct DashboardView: View {
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 Text("No data")
-                    .font(.system(size: 34, weight: .semibold))
+                    .font(.system(size: 28, weight: .semibold))
                 Text("Import or log a session")
                     .font(.caption)
                     .foregroundStyle(.secondary)

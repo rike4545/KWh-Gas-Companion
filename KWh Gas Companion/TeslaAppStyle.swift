@@ -16,22 +16,22 @@ import SwiftUI
 // MARK: - Floor glow background
 
 /// Faint red light pooling at the top of the screen, like the Tesla app's
-/// vehicle page. Dark mode gets the stronger version; light mode is a whisper.
+/// vehicle page. Dark mode only.
 struct TeslaFloorGlow: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        RadialGradient(
-            colors: [
-                Color(hex: "#E31937").opacity(scheme == .dark ? 0.20 : 0.07),
-                .clear
-            ],
-            center: .top,
-            startRadius: 0,
-            endRadius: 420
-        )
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        // Light mode gets no glow: it is clipped by the navigation bar and shows as a hard-edged pink band.
+        if scheme == .dark {
+            RadialGradient(
+                colors: [Color(hex: "#E31937").opacity(0.20), .clear],
+                center: .top,
+                startRadius: 0,
+                endRadius: 420
+            )
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 }
 
@@ -117,18 +117,20 @@ struct TeslaHeroStage<Artwork: View>: View {
             }
 
             ZStack {
-                Ellipse()
-                    .fill(
-                        RadialGradient(
-                            colors: [Color(hex: "#E31937").opacity(scheme == .dark ? 0.42 : 0.16), .clear],
-                            center: .center,
-                            startRadius: 0,
-                            endRadius: 150
+                if scheme == .dark {
+                    Ellipse()
+                        .fill(
+                            RadialGradient(
+                                colors: [Color(hex: "#E31937").opacity(0.42), .clear],
+                                center: .center,
+                                startRadius: 0,
+                                endRadius: 120
+                            )
                         )
-                    )
-                    .frame(height: 70)
-                    .offset(y: 54)
-                    .accessibilityHidden(true)
+                        .frame(width: 260, height: 50)
+                        .offset(y: 50)
+                        .accessibilityHidden(true)
+                }
 
                 artwork
                     .frame(maxWidth: .infinity)
