@@ -333,6 +333,13 @@ fileprivate struct EPCSavedItem: Identifiable, Codable, Hashable {
     var createdAt: Date
 }
 
+/// Exact host or subdomain of epc.tesla.com. A substring match would also accept look-alikes such as
+/// `epc.tesla.com.evil.example`, and the smart-fill script types the VIN into the page.
+func isTeslaEPCHost(_ host: String?) -> Bool {
+    guard let host = host?.lowercased() else { return false }
+    return host == "epc.tesla.com" || host.hasSuffix(".epc.tesla.com")
+}
+
 @MainActor
 fileprivate final class EPCWebController: ObservableObject {
 
@@ -401,8 +408,7 @@ fileprivate final class EPCWebController: ObservableObject {
         let t = term.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { completion(false, ""); return }
 
-        let host = webView.url?.host?.lowercased() ?? ""
-        guard host.contains("epc.tesla.com") else {
+        guard isTeslaEPCHost(webView.url?.host) else {
             completion(false, "Not on EPC")
             return
         }
