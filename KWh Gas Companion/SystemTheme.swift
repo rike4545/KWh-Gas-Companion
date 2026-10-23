@@ -212,6 +212,38 @@ public struct SproutTheme: AppThemeSpec {
     public var screenBackground: AnyShapeStyle { palette.screenStyle(for: scheme) }
 }
 
+/// Roadster: track-mode cluster look. Black screen with a faint red floor glow,
+/// deep-red panels, hairline red separators and near-square 4 pt corners.
+public struct RoadsterTheme: AppThemeSpec {
+    public let scheme: ColorScheme
+
+    public init(scheme: ColorScheme = .dark) {
+        self.scheme = scheme
+    }
+
+    public var spacing: CGFloat { 12 }
+    public var corner: CGFloat { 4 }
+    public var smallCorner: CGFloat { 3 }
+    public var elevation: CGFloat { 0 }
+
+    public var accent: Color { Color(hex: "#FF1A1A") }
+    public var onAccent: Color { .black }
+
+    public var cardBackground: Color { Color(hex: "#120202") }
+    public var separator: Color { accent.opacity(0.38) }
+    public var pillTint: Color { accent.opacity(0.22) }
+
+    public var screenBackground: AnyShapeStyle {
+        AnyShapeStyle(
+            LinearGradient(
+                colors: [Color(hex: "#050000"), Color(hex: "#050000"), Color(hex: "#2A0505")],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
+    }
+}
+
 public struct SystemTheme: AppThemeSpec {
     public let accentColor: Color
     public let scheme: ColorScheme

@@ -186,6 +186,34 @@ private extension BrandTokens {
         )
     }
 
+    /// Roadster: track-mode instrument cluster. Pure black with deep-red panels,
+    /// hot red accent and hairline red borders. Always dark, whatever the system scheme.
+    static func roadster(scheme: ColorScheme) -> BrandTokens {
+        BrandTokens(
+            accent:           Color(hex: "#FF1A1A"),
+            accentSecondary:  Color(hex: "#FF5A4D"),
+            accentGlow:       Color(hex: "#FF1A1A").opacity(0.34),
+            screenBG:         Color(hex: "#050000"),
+            cardBG:           Color(hex: "#120202"),
+            cardBGElevated:   Color(hex: "#1C0404"),
+            glassOverlay:     Color(hex: "#FF1A1A").opacity(0.06),
+            textPrimary:      Color(hex: "#FF3B30"),
+            textSecondary:    Color(hex: "#C4302A"),
+            textTertiary:     Color(hex: "#7A1D1A"),
+            border:           Color(hex: "#FF1A1A").opacity(0.38),
+            divider:          Color(hex: "#FF1A1A").opacity(0.22),
+            success:          Color(hex: "#FF6B5E"),
+            warning:          Color(hex: "#FFB020"),
+            danger:           Color(hex: "#FF1A1A"),
+            cornerCard:       4,
+            cornerPill:       4,
+            spacingUnit:      12,
+            shadowColor:      Color(hex: "#FF1A1A").opacity(0.22),
+            shadowRadius:     10,
+            shadowY:          0
+        )
+    }
+
     static func tessie(scheme: ColorScheme) -> BrandTokens {
         let dark = scheme == .dark
         return BrandTokens(
@@ -366,6 +394,9 @@ public struct BrandTheme: Equatable, Sendable {
         case .sprout:
             brand = .other
             tokens = .sprout(scheme: scheme)
+        case .roadster:
+            brand = .tesla
+            tokens = .roadster(scheme: scheme)
         case .classic:
             brand = .other
             tokens = .classic(scheme: scheme)

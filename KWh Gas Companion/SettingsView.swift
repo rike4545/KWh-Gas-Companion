@@ -702,6 +702,7 @@ public struct SettingsView: View {
         case .modern:  return "square.grid.2x2.fill"
         case .orange:  return "sun.max.fill"
         case .sprout:  return "camera.macro"
+        case .roadster: return "flag.checkered"
         }
     }
 
@@ -758,6 +759,9 @@ public struct SettingsView: View {
         case .modern:  appearance.accentChoice = .yellow
         case .orange:  appearance.accentChoice = .orange
         case .sprout:  appearance.accentChoice = .orange
+        case .roadster:
+            appearance.accentChoice = .red
+            appearance.scheme = .dark   // the cluster look only works on black
         }
     }
 
