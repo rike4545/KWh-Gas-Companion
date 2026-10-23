@@ -159,20 +159,59 @@ struct DashboardView: View {
         GeometryReader { proxy in
             let spec = dashboardLayoutSpec(for: proxy.size.width)
 
-            if useSplitLayout(size: proxy.size) {
-                splitLayout(size: proxy.size)
-            } else {
-                ScrollView {
-                    VStack(spacing: 10) {
-                        // 1 · Vehicle hero – always first, full-width.
-                        vehicleHeroCard
+            ScrollView {
+                VStack(spacing: 10) {
+                    // 1 · Vehicle hero – always first, full-width.
+                    vehicleHeroCard
+                        .modifier(CardPolish())
+                        .padding(.horizontal, spec.horizontalPadding)
+
+                    // 2 · Alert banner – shown only when actionable issues exist.
+                    if totalAlertCount > 0 {
+                        alertBannerCard
                             .modifier(CardPolish())
                             .padding(.horizontal, spec.horizontalPadding)
-
-                        dashboardSections(spec: spec, includeQuickActions: true)
                     }
-                    .padding(.bottom, 24)
+
+                    if hasAnyData {
+                        // 3 · Month-at-a-glance stat tiles.
+                        sectionLabel("This month")
+                            .padding(.horizontal, spec.horizontalPadding)
+                        monthStatTiles
+                            .padding(.horizontal, spec.horizontalPadding)
+
+                        // 4 · User-ordered card grid.
+                        LazyVGrid(columns: spec.columns, spacing: 10) {
+                            ForEach(layout.visibleOrder, id: \.self) { kind in
+                                let cardSpec = cardSpec(for: kind)
+                                cardSpec.view
+                                    .modifier(CardPolish())
+                                    .gridCellColumns(cardSpec.columns)
+                            }
+                        }
+                        .padding(.horizontal, spec.horizontalPadding)
+                        .frame(maxWidth: spec.maxWidth)
+                        .frame(maxWidth: .infinity)
+                    } else {
+                        // 3′ · First-run onboarding replaces the empty grid.
+                        onboardingCard
+                            .modifier(CardPolish())
+                            .padding(.horizontal, spec.horizontalPadding)
+                    }
+
+                    // 5 · Quick-action grid – always visible at the bottom.
+                    sectionLabel("Quick actions")
+                        .padding(.horizontal, spec.horizontalPadding)
+                    quickActionGrid
+                        .padding(.horizontal, spec.horizontalPadding)
+
+                    if !adsStore.hasRemovedAds {
+                        AdBannerCard(adsStore: adsStore)
+                            .modifier(CardPolish())
+                            .padding(.horizontal, spec.horizontalPadding)
+                    }
                 }
+                .padding(.bottom, 24)
             }
         }
         .contentMargins(.top, 6, for: .scrollContent)
@@ -203,165 +242,6 @@ struct DashboardView: View {
                 }
             }
         }
-    }
-
-    /// Everything below the hero: alert banner, month tiles, card grid, quick actions, ad.
-    @ViewBuilder
-    private func dashboardSections(spec: DashboardLayoutSpec, includeQuickActions: Bool) -> some View {
-        // 2 · Alert banner – shown only when actionable issues exist.
-        if totalAlertCount > 0 {
-            alertBannerCard
-                .modifier(CardPolish())
-                .padding(.horizontal, spec.horizontalPadding)
-        }
-
-        if hasAnyData {
-            // 3 · Month-at-a-glance stat tiles.
-            sectionLabel("This month")
-                .padding(.horizontal, spec.horizontalPadding)
-            monthStatTiles
-                .padding(.horizontal, spec.horizontalPadding)
-
-            // 4 · User-ordered card grid.
-            LazyVGrid(columns: spec.columns, spacing: 10) {
-                ForEach(layout.visibleOrder, id: \.self) { kind in
-                    let cardSpec = cardSpec(for: kind)
-                    cardSpec.view
-                        .modifier(CardPolish())
-                        .gridCellColumns(cardSpec.columns)
-                }
-            }
-            .padding(.horizontal, spec.horizontalPadding)
-            .frame(maxWidth: spec.maxWidth)
-            .frame(maxWidth: .infinity)
-        } else {
-            // 3′ · First-run onboarding replaces the empty grid.
-            onboardingCard
-                .modifier(CardPolish())
-                .padding(.horizontal, spec.horizontalPadding)
-        }
-
-        // 5 · Quick actions – always visible at the bottom (the split layout shows them in its left pane).
-        if includeQuickActions {
-            sectionLabel("Quick actions")
-                .padding(.horizontal, spec.horizontalPadding)
-            quickActionGrid
-                .padding(.horizontal, spec.horizontalPadding)
-        }
-
-        if !adsStore.hasRemovedAds {
-            AdBannerCard(adsStore: adsStore)
-                .modifier(CardPolish())
-                .padding(.horizontal, spec.horizontalPadding)
-        }
-    }
-
-    // MARK: - iPad landscape split (Tesla theme)
-
-    /// Tesla-app iPad layout: vehicle summary and list rows on the left, the car and
-    /// the rest of the dashboard on the right.
-    private func useSplitLayout(size: CGSize) -> Bool {
-        theme is TeslaTheme
-            && horizontalSizeClass == .regular
-            && size.width >= 900
-            && size.width > size.height
-    }
-
-    private func splitLayout(size: CGSize) -> some View {
-        let gutter: CGFloat    = 24
-        let leftWidth          = min(420, max(320, size.width * 0.34))
-        let rightWidth         = size.width - leftWidth - gutter * 3
-        let base               = dashboardLayoutSpec(for: rightWidth)
-        let rightSpec          = DashboardLayoutSpec(columns: base.columns, horizontalPadding: 0, maxWidth: base.maxWidth)
-        let vehicle            = profileStore.selectedVehicle
-        let latestCharge       = cachedLatestCharge
-
-        return HStack(alignment: .top, spacing: gutter) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    splitHeader(vehicle: vehicle, latestCharge: latestCharge)
-                    teslaRowList
-                }
-                .padding(.bottom, 24)
-            }
-            .frame(width: leftWidth)
-
-            ScrollView {
-                VStack(spacing: 10) {
-                    VStack(spacing: 16) {
-                        heroVehicleImage(vehicle: vehicle)
-                        heroSocRow(vehicle: vehicle, latestCharge: latestCharge)
-                        teslaControlBar
-                    }
-                    .padding(.bottom, 10)
-
-                    dashboardSections(spec: rightSpec, includeQuickActions: false)
-                }
-                .padding(.bottom, 24)
-            }
-            .frame(width: rightWidth)
-        }
-        .padding(.horizontal, gutter)
-    }
-
-    private func splitHeader(
-        vehicle: VehicleProfile?,
-        latestCharge: DashboardLatestChargeSnapshot?
-    ) -> some View {
-        let soc = latestCharge?.endSOC ?? 0
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(vehicle?.displayName ?? "My EV Companion")
-                .font(.system(size: 34, weight: .semibold))
-            if vehicle != nil, soc > 0 {
-                TeslaBatteryPill(percent: Int(soc.rounded()))
-            }
-            Text(heroStatusLine(vehicle: vehicle, latestCharge: latestCharge))
-                .font(.title3)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 4)
-        .padding(.top, 12)
-    }
-
-    /// Big rounded rows, one per app screen, as on the Tesla app's vehicle page.
-    private var teslaRowList: some View {
-        VStack(spacing: 10) {
-            teslaRowLink("Charging Hub", heroSubtitle(latestCharge: cachedLatestCharge), "bolt.fill") {
-                ChargingCommandCenterView()
-            }
-            teslaRowLink("Charge Planner", "Schedule your next charge", "clock.badge.checkmark") {
-                ChargingSchedulePlannerView()
-            }
-            teslaRowLink("Forecast", "Weekly charging outlook", "chart.line.uptrend.xyaxis") {
-                WeeklyChargingForecastView()
-            }
-            teslaRowLink("Import", "Bring in charging history", "square.and.arrow.down") {
-                ChargingImportHubView()
-            }
-            teslaRowLink("Garage", profileStore.selectedVehicle?.displayName ?? "Add or switch vehicles", "car.2.fill") {
-                VehicleProfileListView()
-            }
-        }
-    }
-
-    private func teslaRowLink<Destination: View>(
-        _ title: String,
-        _ subtitle: String,
-        _ systemImage: String,
-        @ViewBuilder destination: () -> Destination
-    ) -> some View {
-        NavigationLink(destination: destination()) {
-            TeslaListRow(title: title, subtitle: subtitle, systemImage: systemImage)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: theme.corner + 4, style: .continuous)
-                        .fill(theme.cardBackground)
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint("Opens \(title)")
     }
 
     // MARK: Lifecycle
@@ -1012,16 +892,7 @@ struct DashboardView: View {
 
     // MARK: - Quick-action grid
 
-    @ViewBuilder
     private var quickActionGrid: some View {
-        if theme is TeslaTheme {
-            teslaRowList
-        } else {
-            classicQuickActionGrid
-        }
-    }
-
-    private var classicQuickActionGrid: some View {
         LazyVGrid(
             columns: [
                 GridItem(.flexible(), spacing: 8),
