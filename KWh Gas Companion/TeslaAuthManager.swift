@@ -118,48 +118,17 @@ final class TeslaAuthManager: NSObject, ObservableObject {
     }
 }
 
-enum KeychainStore {
-    private static let service = "Me.KWh-Gas-Companion.tesla-oauth"
-    private static let legacyKeys = ["tesla_access", "tesla_refresh", "tesla_exp"]
+/// Where Tesla OAuth secrets live. The Keychain in the app; an in-memory store in tests, since the
+/// unsigned CI simulator has no Keychain entitlement.
+protocol TeslaSecretStore {
+    func read(account: String) -> String
+    func write(_ value: String, account: String) throws
+}
 
-    enum KeychainError: Error { case writeFailed(OSStatus) }
+struct SystemKeychainSecrets: TeslaSecretStore {
+    private let service = "Me.KWh-Gas-Companion.tesla-oauth"
 
-    static func save(token: String, refresh: String?, expiry: Int) throws {
-        try write(token, account: "access")
-        try write(refresh ?? "", account: "refresh")
-        try write(String(Date().addingTimeInterval(TimeInterval(expiry)).timeIntervalSince1970), account: "expiry")
-        removeLegacyDefaults()
-    }
-
-    static var accessToken: String? {
-        migrateLegacyDefaultsIfNeeded()
-        let value = read(account: "access")
-        return value.isEmpty ? nil : value
-    }
-
-    /// Older builds kept the tokens in plaintext UserDefaults. Move them into the Keychain once
-    /// and delete the plaintext copies.
-    private static func migrateLegacyDefaultsIfNeeded() {
-        let d = UserDefaults.standard
-        guard let legacy = d.string(forKey: "tesla_access"), !legacy.isEmpty else {
-            removeLegacyDefaults()
-            return
-        }
-        if read(account: "access").isEmpty {
-            try? write(legacy, account: "access")
-            try? write(d.string(forKey: "tesla_refresh") ?? "", account: "refresh")
-            if let exp = d.object(forKey: "tesla_exp") as? Date {
-                try? write(String(exp.timeIntervalSince1970), account: "expiry")
-            }
-        }
-        removeLegacyDefaults()
-    }
-
-    private static func removeLegacyDefaults() {
-        legacyKeys.forEach { UserDefaults.standard.removeObject(forKey: $0) }
-    }
-
-    private static func read(account: String) -> String {
+    func read(account: String) -> String {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -174,7 +143,7 @@ enum KeychainStore {
         return value
     }
 
-    private static func write(_ value: String, account: String) throws {
+    func write(_ value: String, account: String) throws {
         let base: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -186,6 +155,62 @@ enum KeychainStore {
         add[kSecValueData as String] = Data(value.utf8)
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(add as CFDictionary, nil)
-        guard status == errSecSuccess else { throw KeychainError.writeFailed(status) }
+        guard status == errSecSuccess else { throw KeychainStore.KeychainError.writeFailed(status) }
+    }
+}
+
+enum KeychainStore {
+    private static let legacyKeys = ["tesla_access", "tesla_refresh", "tesla_exp"]
+
+    enum KeychainError: Error { case writeFailed(OSStatus) }
+
+    static func save(token: String, refresh: String?, expiry: Int) throws {
+        try save(token: token, refresh: refresh, expiry: expiry, into: SystemKeychainSecrets())
+    }
+
+    static func save(
+        token: String,
+        refresh: String?,
+        expiry: Int,
+        into secrets: some TeslaSecretStore,
+        defaults: UserDefaults = .standard
+    ) throws {
+        try secrets.write(token, account: "access")
+        try secrets.write(refresh ?? "", account: "refresh")
+        try secrets.write(String(Date().addingTimeInterval(TimeInterval(expiry)).timeIntervalSince1970), account: "expiry")
+        removeLegacyDefaults(defaults)
+    }
+
+    static var accessToken: String? { accessToken(from: SystemKeychainSecrets()) }
+
+    static func accessToken(from secrets: some TeslaSecretStore, defaults: UserDefaults = .standard) -> String? {
+        migrateLegacyDefaultsIfNeeded(into: secrets, defaults: defaults)
+        let value = secrets.read(account: "access")
+        return value.isEmpty ? nil : value
+    }
+
+    /// Older builds kept the tokens in plaintext UserDefaults. Copy them into the secret store and
+    /// delete the plaintext copies, but only once the copy succeeded, so a failed write never logs the user out.
+    private static func migrateLegacyDefaultsIfNeeded(into secrets: some TeslaSecretStore, defaults: UserDefaults) {
+        guard let legacy = defaults.string(forKey: "tesla_access"), !legacy.isEmpty else {
+            removeLegacyDefaults(defaults)
+            return
+        }
+        if secrets.read(account: "access").isEmpty {
+            do {
+                try secrets.write(legacy, account: "access")
+                try secrets.write(defaults.string(forKey: "tesla_refresh") ?? "", account: "refresh")
+                if let exp = defaults.object(forKey: "tesla_exp") as? Date {
+                    try secrets.write(String(exp.timeIntervalSince1970), account: "expiry")
+                }
+            } catch {
+                return   // keep the legacy values and retry next time
+            }
+        }
+        removeLegacyDefaults(defaults)
+    }
+
+    private static func removeLegacyDefaults(_ defaults: UserDefaults) {
+        legacyKeys.forEach { defaults.removeObject(forKey: $0) }
     }
 }
