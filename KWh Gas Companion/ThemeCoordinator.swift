@@ -18,6 +18,7 @@ public enum ThemeStyle: String, CaseIterable, Identifiable, Codable, Sendable {
     case modern
     case orange
     case sprout
+    case roadster
 
     public var id: String { rawValue }
 
@@ -35,6 +36,7 @@ public enum ThemeStyle: String, CaseIterable, Identifiable, Codable, Sendable {
         case .modern:  return "Modern"
         case .orange:  return "Orange"
         case .sprout:  return "Sprout"
+        case .roadster: return "Roadster"
         }
     }
 
@@ -56,6 +58,8 @@ public enum ThemeStyle: String, CaseIterable, Identifiable, Codable, Sendable {
             return .orange
         case "sprout":
             return .sprout
+        case "roadster":
+            return .roadster
         case "classic", "system", "default":
             return .classic
         default:
@@ -87,6 +91,8 @@ public enum ThemeCoordinator {
             return AppThemeBox(base: OrangeTheme(accentColor: accentColor, scheme: scheme))
         case .sprout:
             return AppThemeBox(base: SproutTheme(scheme: scheme))
+        case .roadster:
+            return AppThemeBox(base: RoadsterTheme(scheme: scheme))
         }
     }
 }
