@@ -537,19 +537,11 @@ public struct SettingsView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(colors.primary)
 
-                Text("Banner ads appear on supported screens to help fund ongoing development.")
+                Text("Ads appear on supported screens to help fund ongoing development.")
                     .font(.subheadline)
                     .foregroundStyle(colors.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .settingsListRow(background: colors.rowBackground, separator: colors.rowSeparator)
-
-            LabeledContent("Active banner unit") {
-                Text(AdsConfig.bannerAdUnitID)
-                    .font(.subheadline.monospaced())
-                    .foregroundStyle(colors.secondary)
-            }
-            .foregroundStyle(colors.primary)
             .settingsListRow(background: colors.rowBackground, separator: colors.rowSeparator)
 
             if GoogleMobileAdsConsentManager.shared.isPrivacyOptionsRequired {
