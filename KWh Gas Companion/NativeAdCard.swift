@@ -39,6 +39,38 @@ struct NativeAdCard: View {
         }
     }
 
+    private static func rootViewController() -> UIViewController? {
+        let scene = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive } as? UIWindowScene
+            ?? UIApplication.shared.connectedScenes.first as? UIWindowScene
+        return scene?.windows.first { $0.isKeyWindow }?.rootViewController
+    }
+}
+
+// MARK: - Loader
+
+/// Deliberately not `@MainActor`: the SDK's delegate protocols are nonisolated, and it delivers every
+/// callback on the main thread. UIKit lookups happen in the (main-actor) card and are passed in.
+final class NativeAdLoaderModel: NSObject, ObservableObject, NativeAdLoaderDelegate, NativeAdDelegate {
+    @Published private(set) var nativeAd: NativeAd?
+
+    private var adLoader: AdLoader?
+    private var isLoading = false
+    private var retryAttempt = 0
+    private var retryTask: Task<Void, Never>?
+    private weak var rootViewController: UIViewController?
+    private static let maxRetries = 3
+
+    func loadIfNeeded(adUnitID: String, rootViewController root: UIViewController?) {
+        guard nativeAd == nil, !isLoading, adUnitID.contains("ca-app-pub-") else { return }
+        guard let root else { return }
+        rootViewController = root
+        isLoading = true
+        let loader = AdLoader(adUnitID: adUnitID, rootViewController: root, adTypes: [.native], options: nil)
+        loader.delegate = self
+        adLoader = loader
+        loader.load(Request())
+    }
+
     // MARK: NativeAdLoaderDelegate
 
     func adLoader(_ adLoader: AdLoader, didReceive nativeAd: NativeAd) {
