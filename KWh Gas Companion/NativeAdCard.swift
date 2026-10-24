@@ -1,0 +1,270 @@
+import SwiftUI
+
+#if canImport(GoogleMobileAds)
+import GoogleMobileAds
+import UIKit
+
+// MARK: - Card
+
+/// Native advanced ad shown as a themed card. Renders nothing until an ad has loaded, so a
+/// failed or empty load never leaves a blank gap. Follows the same gating as `AdBannerCard`:
+/// inline ads enabled, ads not removed, and consent allows requesting ads.
+@MainActor
+struct NativeAdCard: View {
+    @ObservedObject var adsStore: AdsEntitlementStore
+    @Environment(\.adsInlineEnabled) private var adsInlineEnabled
+    @Environment(\.appThemeBox) private var themeBox
+    @ObservedObject private var consent = GoogleMobileAdsConsentManager.shared
+    @StateObject private var model = NativeAdLoaderModel()
+
+    private var theme: any AppThemeSpec { themeBox.base }
+    private var shouldLoad: Bool { adsInlineEnabled && !adsStore.hasRemovedAds && consent.canRequestAds }
+
+    var body: some View {
+        Group {
+            if shouldLoad, let ad = model.nativeAd {
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("Sponsored", systemImage: "megaphone.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(theme.accent)
+                    NativeAdRepresentable(nativeAd: ad)
+                }
+                .themedCard()
+            }
+        }
+        .task(id: shouldLoad) {
+            if shouldLoad { model.loadIfNeeded(adUnitID: AdsConfig.nativeAdUnitID) }
+        }
+    }
+}
+
+// MARK: - Loader
+
+@MainActor
+final class NativeAdLoaderModel: NSObject, ObservableObject, NativeAdLoaderDelegate, NativeAdDelegate {
+    @Published private(set) var nativeAd: NativeAd?
+
+    private var adLoader: AdLoader?
+    private var isLoading = false
+    private var retryAttempt = 0
+    private var retryTask: Task<Void, Never>?
+    private static let maxRetries = 3
+
+    func loadIfNeeded(adUnitID: String) {
+        guard nativeAd == nil, !isLoading, adUnitID.contains("ca-app-pub-") else { return }
+        guard let root = Self.rootViewController() else { return }
+        isLoading = true
+        let loader = AdLoader(adUnitID: adUnitID, rootViewController: root, adTypes: [.native], options: nil)
+        loader.delegate = self
+        adLoader = loader
+        loader.load(Request())
+    }
+
+    private static func rootViewController() -> UIViewController? {
+        let scene = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive } as? UIWindowScene
+            ?? UIApplication.shared.connectedScenes.first as? UIWindowScene
+        return scene?.windows.first { $0.isKeyWindow }?.rootViewController
+    }
+
+    // MARK: NativeAdLoaderDelegate
+
+    func adLoader(_ adLoader: AdLoader, didReceive nativeAd: NativeAd) {
+        isLoading = false
+        retryAttempt = 0
+        nativeAd.delegate = self
+        self.nativeAd = nativeAd
+    }
+
+    func adLoader(_ adLoader: AdLoader, didFailToReceiveAdWithError error: Error) {
+        isLoading = false
+        // New ad units can take up to an hour to fill; back off instead of hammering the request.
+        print("Native ad failed to load (code \((error as NSError).code), attempt \(retryAttempt + 1)): \(error.localizedDescription)")
+        guard retryAttempt < Self.maxRetries else { return }
+        retryAttempt += 1
+        let delay = 30.0 * Double(1 << (retryAttempt - 1))   // 30s, 60s, 120s
+        retryTask?.cancel()
+        retryTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.loadIfNeeded(adUnitID: AdsConfig.nativeAdUnitID)
+        }
+    }
+}
+
+// MARK: - SwiftUI bridge
+
+private struct NativeAdRepresentable: UIViewRepresentable {
+    let nativeAd: NativeAd
+
+    func makeUIView(context: Context) -> NativeAdCardUIView {
+        let view = NativeAdCardUIView()
+        view.configure(with: nativeAd)
+        return view
+    }
+
+    func updateUIView(_ uiView: NativeAdCardUIView, context: Context) {
+        uiView.configure(with: nativeAd)
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: NativeAdCardUIView, context: Context) -> CGSize? {
+        let width = proposal.width ?? 340
+        let fitted = uiView.systemLayoutSizeFitting(
+            CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+            withHorizontalFittingPriority: .required,
+            verticalFittingPriority: .fittingSizeLevel
+        )
+        return CGSize(width: width, height: fitted.height)
+    }
+}
+
+// MARK: - Native ad view
+
+/// Registers every asset view with the SDK so impressions, clicks and the AdChoices overlay work.
+/// Shows the required "Ad" attribution, headline, media and call to action.
+final class NativeAdCardUIView: NativeAdView {
+    private let adBadge = PaddedLabel()
+    private let iconImageView = UIImageView()
+    private let headlineLabel = UILabel()
+    private let advertiserLabel = UILabel()
+    private let bodyLabel = UILabel()
+    private let mediaContainer = MediaView()
+    private let ctaButton = UIButton(type: .system)
+    private var mediaAspect: NSLayoutConstraint?
+    private weak var configuredAd: NativeAd?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        build()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        build()
+    }
+
+    private func build() {
+        adBadge.text = "Ad"
+        adBadge.font = .preferredFont(forTextStyle: .caption2).bold()
+        adBadge.backgroundColor = UIColor(red: 1.0, green: 0.8, blue: 0.0, alpha: 1)
+        adBadge.textColor = .black
+        adBadge.layer.cornerRadius = 3
+        adBadge.layer.masksToBounds = true
+        adBadge.setContentHuggingPriority(.required, for: .horizontal)
+
+        iconImageView.contentMode = .scaleAspectFill
+        iconImageView.layer.cornerRadius = 8
+        iconImageView.clipsToBounds = true
+        iconImageView.widthAnchor.constraint(equalToConstant: 40).isActive = true
+        iconImageView.heightAnchor.constraint(equalToConstant: 40).isActive = true
+
+        headlineLabel.font = .preferredFont(forTextStyle: .headline)
+        headlineLabel.textColor = .label
+        headlineLabel.numberOfLines = 2
+
+        advertiserLabel.font = .preferredFont(forTextStyle: .caption1)
+        advertiserLabel.textColor = .secondaryLabel
+
+        bodyLabel.font = .preferredFont(forTextStyle: .subheadline)
+        bodyLabel.textColor = .secondaryLabel
+        bodyLabel.numberOfLines = 3
+
+        mediaContainer.contentMode = .scaleAspectFill
+        mediaContainer.clipsToBounds = true
+        mediaContainer.layer.cornerRadius = 10
+
+        var config = UIButton.Configuration.filled()
+        config.cornerStyle = .capsule
+        config.buttonSize = .medium
+        ctaButton.configuration = config
+        ctaButton.isUserInteractionEnabled = false   // the SDK handles the tap on the whole ad
+
+        let titleStack = UIStackView(arrangedSubviews: [headlineLabel, advertiserLabel])
+        titleStack.axis = .vertical
+        titleStack.spacing = 2
+
+        let header = UIStackView(arrangedSubviews: [iconImageView, titleStack, UIView(), adBadge])
+        header.axis = .horizontal
+        header.alignment = .center
+        header.spacing = 10
+
+        let stack = UIStackView(arrangedSubviews: [header, mediaContainer, bodyLabel, ctaButton])
+        stack.axis = .vertical
+        stack.spacing = 10
+        stack.alignment = .fill
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: topAnchor),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ])
+
+        headlineView = headlineLabel
+        iconView = iconImageView
+        advertiserView = advertiserLabel
+        bodyView = bodyLabel
+        callToActionView = ctaButton
+        mediaView = mediaContainer
+    }
+
+    func configure(with ad: NativeAd) {
+        guard configuredAd !== ad else { return }
+        configuredAd = ad
+
+        headlineLabel.text = ad.headline
+
+        mediaContainer.mediaContent = ad.mediaContent
+        let ratio = ad.mediaContent.aspectRatio
+        let aspect = ratio > 0 ? min(max(ratio, 1.0), 2.0) : 1.91
+        mediaAspect?.isActive = false
+        let constraint = mediaContainer.widthAnchor.constraint(equalTo: mediaContainer.heightAnchor, multiplier: aspect)
+        constraint.priority = .required
+        constraint.isActive = true
+        mediaAspect = constraint
+        mediaContainer.isHidden = !ad.mediaContent.hasVideoContent && ad.mediaContent.mainImage == nil
+
+        bodyLabel.text = ad.body
+        bodyLabel.isHidden = ad.body == nil
+
+        advertiserLabel.text = ad.advertiser
+        advertiserLabel.isHidden = ad.advertiser == nil
+
+        iconImageView.image = ad.icon?.image
+        iconImageView.isHidden = ad.icon == nil
+
+        ctaButton.configuration?.title = ad.callToAction
+        ctaButton.isHidden = ad.callToAction == nil
+
+        nativeAd = ad   // assign last, after all asset views are populated
+    }
+}
+
+private final class PaddedLabel: UILabel {
+    private let inset = UIEdgeInsets(top: 1, left: 5, bottom: 1, right: 5)
+
+    override func drawText(in rect: CGRect) {
+        super.drawText(in: rect.inset(by: inset))
+    }
+
+    override var intrinsicContentSize: CGSize {
+        let size = super.intrinsicContentSize
+        return CGSize(width: size.width + inset.left + inset.right, height: size.height + inset.top + inset.bottom)
+    }
+}
+
+private extension UIFont {
+    func bold() -> UIFont {
+        guard let descriptor = fontDescriptor.withSymbolicTraits(.traitBold) else { return self }
+        return UIFont(descriptor: descriptor, size: 0)
+    }
+}
+
+#else
+
+struct NativeAdCard: View {
+    @ObservedObject var adsStore: AdsEntitlementStore
+    var body: some View { EmptyView() }
+}
+
+#endif
