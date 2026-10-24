@@ -241,6 +241,13 @@ struct DashboardView: View {
                 .padding(.horizontal, spec.horizontalPadding)
         }
 
+        // 4½ · Native ad: sits in the feed after the cards. Renders nothing until it has loaded.
+        if hasAnyData {
+            NativeAdCard(adsStore: adsStore)
+                .modifier(CardPolish())
+                .padding(.horizontal, spec.horizontalPadding)
+        }
+
         // 5 · Quick actions – always visible at the bottom (the split layout shows them in its left pane).
         if includeQuickActions {
             sectionLabel("Quick actions")
