@@ -7,18 +7,19 @@ import UIKit
 // MARK: - Card
 
 /// Native advanced ad shown as a themed card. Renders nothing until an ad has loaded, so a
-/// failed or empty load never leaves a blank gap. Follows the same gating as `AdBannerCard`:
-/// inline ads enabled, ads not removed, and consent allows requesting ads.
+/// failed or empty load never leaves a blank gap. Shown only when ads have not been removed and
+/// consent allows requesting ads.
 @MainActor
 struct NativeAdCard: View {
     @ObservedObject var adsStore: AdsEntitlementStore
-    @Environment(\.adsInlineEnabled) private var adsInlineEnabled
     @Environment(\.appThemeBox) private var themeBox
     @ObservedObject private var consent = GoogleMobileAdsConsentManager.shared
     @StateObject private var model = NativeAdLoaderModel()
 
     private var theme: any AppThemeSpec { themeBox.base }
-    private var shouldLoad: Bool { adsInlineEnabled && !adsStore.hasRemovedAds && consent.canRequestAds }
+    // Not gated on `adsInlineEnabled`: MainTabView turns that off app-wide to retire the inline banner
+    // cards in favour of the bottom overlay banner, which would keep this card from ever showing.
+    private var shouldLoad: Bool { !adsStore.hasRemovedAds && consent.canRequestAds }
 
     var body: some View {
         Group {
@@ -33,14 +34,23 @@ struct NativeAdCard: View {
             }
         }
         .task(id: shouldLoad) {
-            if shouldLoad { model.loadIfNeeded(adUnitID: AdsConfig.nativeAdUnitID) }
+            if shouldLoad {
+                model.loadIfNeeded(adUnitID: AdsConfig.nativeAdUnitID, rootViewController: Self.rootViewController())
+            }
         }
+    }
+
+    private static func rootViewController() -> UIViewController? {
+        let scene = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive } as? UIWindowScene
+            ?? UIApplication.shared.connectedScenes.first as? UIWindowScene
+        return scene?.windows.first { $0.isKeyWindow }?.rootViewController
     }
 }
 
 // MARK: - Loader
 
-@MainActor
+/// Deliberately not `@MainActor`: the SDK's delegate protocols are nonisolated, and it delivers every
+/// callback on the main thread. UIKit lookups happen in the (main-actor) card and are passed in.
 final class NativeAdLoaderModel: NSObject, ObservableObject, NativeAdLoaderDelegate, NativeAdDelegate {
     @Published private(set) var nativeAd: NativeAd?
 
@@ -48,22 +58,18 @@ final class NativeAdLoaderModel: NSObject, ObservableObject, NativeAdLoaderDeleg
     private var isLoading = false
     private var retryAttempt = 0
     private var retryTask: Task<Void, Never>?
+    private weak var rootViewController: UIViewController?
     private static let maxRetries = 3
 
-    func loadIfNeeded(adUnitID: String) {
+    func loadIfNeeded(adUnitID: String, rootViewController root: UIViewController?) {
         guard nativeAd == nil, !isLoading, adUnitID.contains("ca-app-pub-") else { return }
-        guard let root = Self.rootViewController() else { return }
+        guard let root else { return }
+        rootViewController = root
         isLoading = true
         let loader = AdLoader(adUnitID: adUnitID, rootViewController: root, adTypes: [.native], options: nil)
         loader.delegate = self
         adLoader = loader
         loader.load(Request())
-    }
-
-    private static func rootViewController() -> UIViewController? {
-        let scene = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive } as? UIWindowScene
-            ?? UIApplication.shared.connectedScenes.first as? UIWindowScene
-        return scene?.windows.first { $0.isKeyWindow }?.rootViewController
     }
 
     // MARK: NativeAdLoaderDelegate
@@ -83,10 +89,11 @@ final class NativeAdLoaderModel: NSObject, ObservableObject, NativeAdLoaderDeleg
         retryAttempt += 1
         let delay = 30.0 * Double(1 << (retryAttempt - 1))   // 30s, 60s, 120s
         retryTask?.cancel()
-        retryTask = Task { [weak self] in
+        retryTask = Task { @MainActor [weak self] in   // AdLoader.load must run on the main thread
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
-            self?.loadIfNeeded(adUnitID: AdsConfig.nativeAdUnitID)
+            guard let self else { return }
+            self.loadIfNeeded(adUnitID: AdsConfig.nativeAdUnitID, rootViewController: self.rootViewController)
         }
     }
 }
