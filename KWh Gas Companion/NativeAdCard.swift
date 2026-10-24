@@ -33,37 +33,10 @@ struct NativeAdCard: View {
             }
         }
         .task(id: shouldLoad) {
-            if shouldLoad { model.loadIfNeeded(adUnitID: AdsConfig.nativeAdUnitID) }
+            if shouldLoad {
+                model.loadIfNeeded(adUnitID: AdsConfig.nativeAdUnitID, rootViewController: Self.rootViewController())
+            }
         }
-    }
-}
-
-// MARK: - Loader
-
-@MainActor
-final class NativeAdLoaderModel: NSObject, ObservableObject, NativeAdLoaderDelegate, NativeAdDelegate {
-    @Published private(set) var nativeAd: NativeAd?
-
-    private var adLoader: AdLoader?
-    private var isLoading = false
-    private var retryAttempt = 0
-    private var retryTask: Task<Void, Never>?
-    private static let maxRetries = 3
-
-    func loadIfNeeded(adUnitID: String) {
-        guard nativeAd == nil, !isLoading, adUnitID.contains("ca-app-pub-") else { return }
-        guard let root = Self.rootViewController() else { return }
-        isLoading = true
-        let loader = AdLoader(adUnitID: adUnitID, rootViewController: root, adTypes: [.native], options: nil)
-        loader.delegate = self
-        adLoader = loader
-        loader.load(Request())
-    }
-
-    private static func rootViewController() -> UIViewController? {
-        let scene = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive } as? UIWindowScene
-            ?? UIApplication.shared.connectedScenes.first as? UIWindowScene
-        return scene?.windows.first { $0.isKeyWindow }?.rootViewController
     }
 
     // MARK: NativeAdLoaderDelegate
@@ -83,10 +56,11 @@ final class NativeAdLoaderModel: NSObject, ObservableObject, NativeAdLoaderDeleg
         retryAttempt += 1
         let delay = 30.0 * Double(1 << (retryAttempt - 1))   // 30s, 60s, 120s
         retryTask?.cancel()
-        retryTask = Task { [weak self] in
+        retryTask = Task { @MainActor [weak self] in   // AdLoader.load must run on the main thread
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
-            self?.loadIfNeeded(adUnitID: AdsConfig.nativeAdUnitID)
+            guard let self else { return }
+            self.loadIfNeeded(adUnitID: AdsConfig.nativeAdUnitID, rootViewController: self.rootViewController)
         }
     }
 }
