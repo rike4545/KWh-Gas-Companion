@@ -7,18 +7,19 @@ import UIKit
 // MARK: - Card
 
 /// Native advanced ad shown as a themed card. Renders nothing until an ad has loaded, so a
-/// failed or empty load never leaves a blank gap. Follows the same gating as `AdBannerCard`:
-/// inline ads enabled, ads not removed, and consent allows requesting ads.
+/// failed or empty load never leaves a blank gap. Shown only when ads have not been removed and
+/// consent allows requesting ads.
 @MainActor
 struct NativeAdCard: View {
     @ObservedObject var adsStore: AdsEntitlementStore
-    @Environment(\.adsInlineEnabled) private var adsInlineEnabled
     @Environment(\.appThemeBox) private var themeBox
     @ObservedObject private var consent = GoogleMobileAdsConsentManager.shared
     @StateObject private var model = NativeAdLoaderModel()
 
     private var theme: any AppThemeSpec { themeBox.base }
-    private var shouldLoad: Bool { adsInlineEnabled && !adsStore.hasRemovedAds && consent.canRequestAds }
+    // Not gated on `adsInlineEnabled`: MainTabView turns that off app-wide to retire the inline banner
+    // cards in favour of the bottom overlay banner, which would keep this card from ever showing.
+    private var shouldLoad: Bool { !adsStore.hasRemovedAds && consent.canRequestAds }
 
     var body: some View {
         Group {
