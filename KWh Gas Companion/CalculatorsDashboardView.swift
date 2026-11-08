@@ -733,6 +733,7 @@ public struct CalculatorsDashboardView: View {
         case .taxTreatment: TaxTreatmentView()
         case .teslaOffer: TeslaOfferView()
         case .teslaOwnersClub: TeslaOwnersClubView()
+        case .lightShowStudio: LightShowStudioView()
         case .teslaVINDecoder: TeslaVINDecoderView()
         case .teslaServiceAlerts:
             TeslaServiceAlertScannerView()
