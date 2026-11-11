@@ -1,8 +1,21 @@
 name: iOS build and tests
 on:
-  push:
+  # Private repo: macOS minutes bill at 10x and the free allowance is small, so
+  # this runs once per ready-for-review PR change, not on drafts, docs-only
+  # changes, or again on main after a merge (the PR head was already tested).
+  # Run it by hand from the Actions tab when you need a main build.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".claude/**"
+      - ".agents/**"
+      - ".github/dependabot.yml"
+      - ".gitignore"
+      - "LICENSE*"
   workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:
@@ -10,6 +23,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
