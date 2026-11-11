@@ -48,9 +48,10 @@ jobs:
           set -o pipefail
           xcodebuild -project "KWh Gas Companion.xcodeproj" -scheme "KWh Gas Companion" -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -resultBundlePath TestResults.xcresult CODE_SIGNING_ALLOWED=NO test -only-testing:"KWh Gas CompanionTests" | tee xcodebuild.log
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
           name: ios-test-results
+          retention-days: 3
           path: |
             TestResults.xcresult
             xcodebuild.log
