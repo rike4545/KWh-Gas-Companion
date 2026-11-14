@@ -393,6 +393,28 @@ public struct SettingsView: View {
 
     private var displaySection: some View {
         Section {
+            // Quick choice between the two headline looks; the full list stays in the Theme menu.
+            HStack(spacing: 12) {
+                SettingsStyleSwatch(
+                    title: "Tesla",
+                    canvas: .black,
+                    card: Color(hex: "#1C1C1E"),
+                    accent: Color(hex: "#E31937"),
+                    cardCorner: 6,
+                    isSelected: cachedThemeStyle == .tesla
+                ) { applyThemePreset(.tesla) }
+                SettingsStyleSwatch(
+                    title: "Rivian",
+                    canvas: Color(hex: "#14171B"),
+                    card: Color(hex: "#272C33"),
+                    accent: Color(hex: "#F5B400"),
+                    cardCorner: 10,
+                    isSelected: cachedThemeStyle == .rivian
+                ) { applyThemePreset(.rivian) }
+            }
+            .padding(.vertical, 4)
+            .settingsListRow(background: colors.rowBackground, separator: colors.rowSeparator)
+
             Picker("Theme", selection: themeStyleBinding) {
                 ForEach(ThemeStyle.allCases) { style in Text(style.title).tag(style) }
             }
@@ -887,5 +909,60 @@ private struct SettingsListRowModifier: ViewModifier {
 private extension View {
     func settingsListRow(background: Color, separator: Color) -> some View {
         modifier(SettingsListRowModifier(background: background, separator: separator))
+    }
+}
+
+// MARK: - Style swatch
+
+/// Miniature preview of a look (canvas, card and accent) used as a one-tap style choice.
+private struct SettingsStyleSwatch: View {
+    let title: String
+    let canvas: Color
+    let card: Color
+    let accent: Color
+    let cardCorner: CGFloat
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                ZStack(alignment: .bottomLeading) {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(canvas)
+                    VStack(alignment: .leading, spacing: 8) {
+                        RoundedRectangle(cornerRadius: cardCorner, style: .continuous)
+                            .fill(card)
+                            .frame(height: 26)
+                        Capsule()
+                            .fill(accent)
+                            .frame(width: 36, height: 6)
+                    }
+                    .padding(8)
+                }
+                .frame(height: 64)
+
+                HStack {
+                    Text(title)
+                        .font(.headline)
+                    Spacer()
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.tint)
+                    }
+                }
+            }
+            .padding(10)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.secondary.opacity(0.3)),
+                                  lineWidth: isSelected ? 2 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .accessibilityLabel("\(title) style")
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }

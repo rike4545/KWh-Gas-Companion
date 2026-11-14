@@ -153,22 +153,8 @@ struct TeslaHeroStage<Artwork: View>: View {
                     .lineLimit(2)
             }
 
+            // The artwork supplies its own floor (VehicleStageView draws the glow).
             ZStack {
-                if scheme == .dark {
-                    Ellipse()
-                        .fill(
-                            RadialGradient(
-                                colors: [Color(hex: "#E31937").opacity(0.42), .clear],
-                                center: .center,
-                                startRadius: 0,
-                                endRadius: 120
-                            )
-                        )
-                        .frame(width: 260, height: 50)
-                        .offset(y: 50)
-                        .accessibilityHidden(true)
-                }
-
                 artwork
                     .frame(maxWidth: .infinity)
             }

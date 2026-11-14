@@ -538,7 +538,36 @@ struct DashboardView: View {
 
     // MARK: - Vehicle hero card
 
+    @ViewBuilder
     private var vehicleHeroCard: some View {
+        if theme is RivianTheme {
+            rivianHeroCard
+        } else {
+            teslaHeroCard
+        }
+    }
+
+    /// Rivian theme: one large rounded card with a yellow range bar and round shortcuts.
+    private var rivianHeroCard: some View {
+        let vehicle      = profileStore.selectedVehicle
+        let latestCharge = cachedLatestCharge
+        let soc          = latestCharge?.endSOC.flatMap { $0 > 0 ? $0 : nil }
+
+        return RivianVehicleHero(
+            vehicle: vehicle,
+            status: heroStatusLine(vehicle: vehicle, latestCharge: latestCharge),
+            batteryPercent: soc.map { Int($0.rounded()) },
+            rangeMiles: soc.flatMap { estimatedAvailableRangeMiles(vehicle: vehicle, soc: $0) },
+            actions: [
+                VehicleHeroAction("Charge", "bolt.fill") { ChargingSchedulePlannerView() },
+                VehicleHeroAction("Live", "antenna.radiowaves.left.and.right") { DirectConnectionClientView() },
+                VehicleHeroAction("Locate", "location.fill") { NearMeView() },
+                VehicleHeroAction("Garage", "car.2.fill") { VehicleProfileListView() }
+            ]
+        )
+    }
+
+    private var teslaHeroCard: some View {
         let vehicle     = profileStore.selectedVehicle
         let latestCharge = cachedLatestCharge
 
@@ -1840,7 +1869,7 @@ struct DashboardView: View {
 
     @ViewBuilder
     private func teslaVehicleImage(selectedVehicle: VehicleProfile?) -> some View {
-        if let assetName = selectedVehicle.flatMap(teslaAssetName) {
+        if let assetName = selectedVehicle.flatMap(VehicleArtwork.assetName(for:)) {
             // The artwork is a square with the car in the middle ~half of the height.
             // Size by width and crop to the car band so it fills the hero instead of
             // shrinking to a fixed height.
@@ -1862,20 +1891,6 @@ struct DashboardView: View {
                 .foregroundStyle(Color.primary.opacity(0.55))
                 .accessibilityLabel("Vehicle")
         }
-    }
-
-    private func teslaAssetName(for vehicle: VehicleProfile) -> String? {
-        guard vehicle.detectedBrand == .tesla else { return nil }
-        let raw = [vehicle.model, vehicle.name, vehicle.trim ?? ""]
-            .joined(separator: " ")
-            .lowercased()
-        if raw.contains("roadster")                              { return "roadster" }
-        if raw.contains("cyber")                                 { return "cybertruck" }
-        if raw.contains("model 3") || raw.contains("model3")    { return "model 3" }
-        if raw.contains("model y") || raw.contains("modely")    { return "model y" }
-        if raw.contains("model x") || raw.contains("modelx")    { return "model x" }
-        if raw.contains("model s") || raw.contains("models")    { return "model s" }
-        return "model 3"
     }
 
     private func estimatedAvailableRangeMiles(vehicle: VehicleProfile?, soc: Double) -> Int? {

@@ -1266,21 +1266,40 @@ fileprivate struct MainTabVehicleCenterScreen: View {
         )
     }
 
+    /// Last session's state of charge, when known.
+    private var heroSOC: Double? {
+        chargingSnapshot.latestSession?.endSOC.flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    /// Range at the last known SOC, or full estimated range when SOC is unknown.
+    private var heroRangeMiles: Int? {
+        guard let vehicle = profileStore.selectedVehicle,
+              let fullRange = vehicle.estimatedRangeMiles ?? vehicle.maxRangeMiles,
+              fullRange > 0 else { return nil }
+        guard let soc = heroSOC else { return Int(fullRange.rounded()) }
+        return Int((fullRange * min(soc, 100) / 100).rounded())
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: theme.spacing + 10) {
-                TeslaHeroStage(
-                    title: profileStore.selectedVehicle?.displayName ?? "Vehicle Center",
-                    status: vehicleHeroSubtitle,
-                    batteryPercent: chargingSnapshot.latestSession?.endSOC.flatMap { $0 > 0 ? Int($0.rounded()) : nil },
-                    batteryCaption: profileStore.selectedVehicle == nil ? nil : "Last charge"
-                ) {
-                    if let vehicle = profileStore.selectedVehicle {
-                        VehicleAvatarView(vehicle: vehicle, size: 120)
-                    } else {
-                        Image(systemName: "car.side.fill")
-                            .font(.system(size: 76, weight: .ultraLight))
-                            .foregroundStyle(.secondary)
+                if theme is RivianTheme {
+                    RivianVehicleHero(
+                        vehicle: profileStore.selectedVehicle,
+                        status: vehicleHeroSubtitle,
+                        batteryPercent: heroSOC.map { Int($0.rounded()) },
+                        rangeMiles: heroRangeMiles
+                    )
+                } else {
+                    TeslaHeroStage(
+                        title: profileStore.selectedVehicle?.displayName ?? "Vehicle Center",
+                        status: vehicleHeroSubtitle,
+                        batteryPercent: chargingSnapshot.latestSession?.endSOC.flatMap { $0 > 0 ? Int($0.rounded()) : nil },
+                        batteryCaption: profileStore.selectedVehicle == nil ? nil : "Last charge"
+                    ) {
+                        // Studio artwork centre-stage (Tesla and Rivian), falling back
+                        // to the user's photo or a symbol.
+                        VehicleStageView(vehicle: profileStore.selectedVehicle)
                     }
                 }
 
