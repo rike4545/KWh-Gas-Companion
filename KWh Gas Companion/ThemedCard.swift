@@ -20,7 +20,8 @@ struct ThemedCardModifier: ViewModifier {
         let radius = min((corner ?? theme.corner) * uiSettings.cardCornerMultiplier, 20)
         let surfaceStyle = surface ?? AnyShapeStyle(theme.cardBackground)
 
-        // Tesla look: flat surface, hairline border, no gradient sheen or glow.
+        // Tesla look: flat surface, hairline border, no gradient sheen or glow,
+        // with a light wash of the theme accent so cards carry the theme colour.
         if theme is TeslaTheme {
             content
                 .padding(pad)
@@ -29,14 +30,18 @@ struct ThemedCardModifier: ViewModifier {
                         .fill(surfaceStyle)
                         .overlay(
                             RoundedRectangle(cornerRadius: radius, style: .continuous)
+                                .fill(theme.accent.opacity(scheme == .dark ? 0.07 : 0.035))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: radius, style: .continuous)
                                 .strokeBorder(theme.separator, lineWidth: 1)
                         )
                 )
         } else {
             let borderOpacity = (scheme == .dark ? 0.68 : 0.48) * uiSettings.borderOpacity
             let glowOpacity = prominent
-                ? (scheme == .dark ? 0.14 : 0.07)
-                : (scheme == .dark ? 0.05 : 0.025)
+                ? (scheme == .dark ? 0.18 : 0.09)
+                : (scheme == .dark ? 0.09 : 0.045)
 
             content
                 .padding(pad)

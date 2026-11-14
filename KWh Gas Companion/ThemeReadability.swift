@@ -26,10 +26,11 @@ extension Color {
             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
             guard resolved.getRed(&r, green: &g, blue: &b, alpha: &a) else { return resolved }
             let luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+            // Gamma-encoded weights: catches yellow, gold and orange accents.
             guard luminance > 0.5 else { return resolved }
             var h: CGFloat = 0, s: CGFloat = 0, v: CGFloat = 0
             guard resolved.getHue(&h, saturation: &s, brightness: &v, alpha: &a) else { return resolved }
-            return UIColor(hue: h, saturation: min(1, s * 1.1), brightness: v * 0.55, alpha: a)
+            return UIColor(hue: h, saturation: min(1, s * 1.08), brightness: v * 0.72, alpha: a)
         })
     }
 }

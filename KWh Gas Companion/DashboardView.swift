@@ -516,7 +516,7 @@ struct DashboardView: View {
     private func sectionLabel(_ text: String) -> some View {
         Text(text.uppercased())
             .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(theme.accent.readableTint)
             .tracking(0.8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 6)
@@ -985,7 +985,7 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.accent.readableTint)
 
             Text(value)
                 .font(.title2.weight(.semibold))
@@ -1019,6 +1019,10 @@ struct DashboardView: View {
         .background(
             RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
                 .fill(cardSurface)
+                .overlay(
+                    RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
+                        .fill(theme.accent.opacity(scheme == .dark ? 0.10 : 0.06))
+                )
         )
         .overlay(
             RoundedRectangle(cornerRadius: theme.corner, style: .continuous)

@@ -195,7 +195,7 @@ private val presetTokens = mapOf(
  * on light surfaces until it reads, matching iOS `Color.readableTint`.
  */
 fun Color.readableOnLight(): Color =
-    if (luminance() > 0.45f) lerp(this, Color.Black, 0.45f) else this
+    if (luminance() > 0.28f) lerp(this, Color.Black, 0.28f) else this
 
 private fun presetScheme(t: PresetTokens, dark: Boolean): ColorScheme {
     return if (dark) {
@@ -317,22 +317,37 @@ private fun brandTokens(style: BrandStyle, dark: Boolean): BrandTokens {
     val accent = presetTokens[style]?.accent
     return when (style) {
         BrandStyle.TESLA -> BrandTokens(style, 18.dp, hairline,
-            EVBrand.TeslaRed.copy(alpha = 0.18f).takeIf { dark }, EVBrand.TeslaRed.copy(alpha = 0.32f).takeIf { dark }, false)
+            EVBrand.TeslaRed.copy(alpha = 0.24f).takeIf { dark }, EVBrand.TeslaRed.copy(alpha = 0.36f).takeIf { dark }, false)
         BrandStyle.RIVIAN -> BrandTokens(style, 22.dp, hairline,
-            EVBrand.RivianYellow.copy(alpha = 0.10f).takeIf { dark }, null, true)
+            EVBrand.RivianYellow.copy(alpha = 0.16f).takeIf { dark }, null, true)
         BrandStyle.ROADSTER -> BrandTokens(style, 4.dp, Color(0xFFFF1A1A).copy(alpha = 0.38f),
             Color(0xFFFF1A1A).copy(alpha = 0.22f), Color(0xFFFF1A1A).copy(alpha = 0.34f), false)
         BrandStyle.SPROUT -> BrandTokens(style, 20.dp, hairline,
-            null, accent!!.copy(alpha = 0.26f).takeIf { dark }, false)
+            accent!!.copy(alpha = 0.12f).takeIf { dark }, accent.copy(alpha = 0.30f).takeIf { dark }, false)
         BrandStyle.CLASSIC, BrandStyle.TESSIE, BrandStyle.MODERN, BrandStyle.ORANGE -> BrandTokens(
             style,
             if (style == BrandStyle.CLASSIC) 18.dp else 16.dp,
             hairline,
-            accent!!.copy(alpha = 0.14f).takeIf { dark },
-            accent.copy(alpha = 0.30f).takeIf { dark },
+            accent!!.copy(alpha = 0.22f).takeIf { dark },
+            accent.copy(alpha = 0.36f).takeIf { dark },
             false
         )
     }
+}
+
+/** Blends the theme accent into card and container surfaces. */
+private fun ColorScheme.withAccentWash(dark: Boolean): ColorScheme {
+    val light = if (dark) 0.07f else 0.04f
+    val strong = if (dark) 0.13f else 0.08f
+    return copy(
+        surface = lerp(surface, primary, light),
+        surfaceContainer = lerp(surfaceContainer, primary, light),
+        surfaceContainerLow = lerp(surfaceContainerLow, primary, light),
+        surfaceContainerHigh = lerp(surfaceContainerHigh, primary, strong),
+        surfaceContainerHighest = lerp(surfaceContainerHighest, primary, strong),
+        surfaceVariant = lerp(surfaceVariant, primary, strong),
+        outlineVariant = lerp(outlineVariant, primary, 0.18f)
+    )
 }
 
 @Composable
@@ -357,12 +372,16 @@ fun MyEVCompanionTheme(
         else -> presetScheme(presetTokens.getValue(brandStyle), useDark)
     }
 
+    // Wash card surfaces with the theme colour so every screen carries the theme,
+    // not only the accents. Roadster's panels are already deep red.
+    val themed = if (brandStyle == BrandStyle.ROADSTER) colors else colors.withAccentWash(useDark)
+
     CompositionLocalProvider(
         LocalBrandStyle provides brandStyle,
         LocalBrandTokens provides brandTokens(brandStyle, useDark)
     ) {
         MaterialTheme(
-            colorScheme = colors,
+            colorScheme = themed,
             typography = if (brandStyle == BrandStyle.RIVIAN) RivianTypography else Typography,
             content = content
         )

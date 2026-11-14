@@ -1744,6 +1744,7 @@ fileprivate struct MainTabMetricPlate: View {
     let title: String
     let value: String
     @Environment(\.appThemeBox) private var themeBox
+    @Environment(\.colorScheme) private var scheme
     private var theme: any AppThemeSpec { themeBox.base }
 
     var body: some View {
@@ -1755,14 +1756,14 @@ fileprivate struct MainTabMetricPlate: View {
                 .minimumScaleFactor(0.8)
             Text(title)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.accent.readableTint)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: theme.smallCorner + 2, style: .continuous)
-                .fill(Color.primary.opacity(0.05))
+                .fill(theme.accent.opacity(scheme == .dark ? 0.12 : 0.08))
         )
     }
 }
@@ -1777,7 +1778,7 @@ fileprivate struct MainTabQuickTile: View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: systemImage)
                 .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.accent.readableTint)
                 .frame(width: 22, alignment: .center)
             Text(title)
                 .font(.subheadline.weight(.semibold))

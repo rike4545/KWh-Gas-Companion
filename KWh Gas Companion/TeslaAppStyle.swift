@@ -43,6 +43,7 @@ struct TeslaBatteryPill: View {
     var caption: String? = nil
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.appThemeBox) private var themeBox
 
     private var fraction: CGFloat {
         guard let percent else { return 0 }
@@ -51,7 +52,8 @@ struct TeslaBatteryPill: View {
 
     private var fill: Color {
         guard let percent else { return .secondary }
-        return percent <= 20 ? Color(hex: "#E31937") : (scheme == .dark ? .white : Color(hex: "#171A20"))
+        // Theme accent for a normal charge; red when low.
+        return percent <= 20 ? Color(hex: "#E31937") : themeBox.base.accent
     }
 
     var body: some View {
@@ -99,13 +101,14 @@ struct TeslaRangeBar: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appThemeBox) private var themeBox
 
     private var fraction: CGFloat { CGFloat(min(max(percent, 0), 100) / 100) }
 
     private var fill: Color {
         if percent <= 20 { return Color(hex: "#E31937") }
         if isCharging { return Color(hex: "#30D158") }
-        return scheme == .dark ? Color.white.opacity(0.92) : Color(hex: "#171A20")
+        return themeBox.base.accent
     }
 
     var body: some View {
@@ -184,11 +187,13 @@ struct TeslaListRow: View {
     let systemImage: String
     var showsChevron: Bool = true
 
+    @Environment(\.appThemeBox) private var themeBox
+
     var body: some View {
         HStack(spacing: 16) {
             Image(systemName: systemImage)
                 .font(.system(size: 20, weight: .regular))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(themeBox.base.accent.readableTint)
                 .frame(width: 28)
                 .accessibilityHidden(true)
 
@@ -232,7 +237,7 @@ struct TeslaQuickActionLabel: View {
         VStack(spacing: 8) {
             Image(systemName: systemImage)
                 .font(.system(size: 22, weight: .regular))
-                .foregroundStyle(.primary)
+                .foregroundStyle(theme.accent.readableTint)
             Text(title)
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(.secondary)
@@ -254,11 +259,13 @@ struct TeslaBareActionLabel: View {
     let title: String
     let systemImage: String
 
+    @Environment(\.appThemeBox) private var themeBox
+
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: systemImage)
                 .font(.system(size: 24, weight: .light))
-                .foregroundStyle(.primary)
+                .foregroundStyle(themeBox.base.accent.readableTint)
                 .frame(height: 30)
             Text(title)
                 .font(.caption.weight(.medium))
@@ -278,11 +285,13 @@ struct TeslaSectionLabel: View {
     let title: String
     init(_ title: String) { self.title = title }
 
+    @Environment(\.appThemeBox) private var themeBox
+
     var body: some View {
         Text(title.uppercased())
             .font(.caption.weight(.semibold))
             .tracking(1.2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(themeBox.base.accent.readableTint)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
             .accessibilityAddTraits(.isHeader)

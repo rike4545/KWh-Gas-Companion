@@ -133,7 +133,7 @@ private fun TeslaVehicleHero(
                         Icon(
                             imageVector = action.icon,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onBackground,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(26.dp)
                         )
                         Text(
@@ -156,7 +156,7 @@ private fun TeslaBatteryPill(percent: Int?, rangeMiles: Int?) {
     val fill = when {
         percent == null -> MaterialTheme.colorScheme.onSurfaceVariant
         percent <= 20 -> EVBrand.TeslaRed
-        else -> ink
+        else -> MaterialTheme.colorScheme.primary
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
