@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
@@ -57,7 +58,9 @@ fun HeroCard(
     subtitle: String,
     eyebrow: String,
     imageRes: Int? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Vehicle artwork shown centre-stage below the text (not cropped behind it). */
+    vehicleArtRes: Int? = null
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.2f
     val shape = RoundedCornerShape(22.dp)
@@ -69,7 +72,7 @@ fun HeroCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(modifier = Modifier.defaultMinSize(minHeight = 196.dp)) {
-            if (imageRes != null) {
+            if (imageRes != null && vehicleArtRes == null) {
                 Image(
                     painter = painterResource(imageRes),
                     contentDescription = null,
@@ -125,8 +128,53 @@ fun HeroCard(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (vehicleArtRes != null) {
+                    VehicleStage(vehicleArtRes)
+                }
             }
         }
+    }
+}
+
+/**
+ * The car centred on its own "stage", with a red floor glow beneath it in dark mode,
+ * like the iOS dashboard hero.
+ */
+@Composable
+fun VehicleStage(artRes: Int, modifier: Modifier = Modifier) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.2f
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(200.dp)
+            // Rounded so artwork with a solid studio background reads as a framed panel.
+            .clip(RoundedCornerShape(16.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (isDark) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawBehind {
+                        drawRect(
+                            Brush.radialGradient(
+                                colors = listOf(EVBrand.TeslaRed.copy(alpha = 0.32f), Color.Transparent),
+                                center = Offset(size.width / 2f, size.height * 0.85f),
+                                radius = size.width * 0.42f
+                            )
+                        )
+                    }
+            )
+        }
+        Image(
+            painter = painterResource(artRes),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            // The art is square with padding around the car: fill the width and crop
+            // the empty top and bottom so the car is large and stays centred.
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.Center
+        )
     }
 }
 
@@ -135,7 +183,9 @@ fun ImageShowcaseCard(
     imageRes: Int,
     title: String,
     subtitle: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** True for vehicle artwork: shown whole and centred instead of cropped. */
+    isVehicleArt: Boolean = false
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -145,7 +195,9 @@ fun ImageShowcaseCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Image(
+            if (isVehicleArt) {
+                VehicleStage(imageRes, modifier = Modifier.padding(top = 12.dp))
+            } else Image(
                 painter = painterResource(imageRes),
                 contentDescription = null,
                 modifier = Modifier

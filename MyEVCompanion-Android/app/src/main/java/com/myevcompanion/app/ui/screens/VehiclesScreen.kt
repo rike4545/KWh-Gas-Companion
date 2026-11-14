@@ -76,7 +76,8 @@ fun VehiclesScreen(appState: AppState) {
                 eyebrow = "Vehicles",
                 title = selected?.name ?: "Your EV garage",
                 subtitle = selected?.notes ?: "Add your first vehicle below so charging imports and manual entries attach to real garage data.",
-                imageRes = selected?.artworkRes() ?: homeHeroArtwork
+                imageRes = if (selected == null) homeHeroArtwork else null,
+                vehicleArtRes = selected?.artworkRes()
             )
         }
         item {
@@ -155,6 +156,7 @@ fun VehiclesScreen(appState: AppState) {
             item {
                 ImageShowcaseCard(
                     imageRes = vehicle.artworkRes(),
+                    isVehicleArt = true,
                     title = "${vehicle.year} ${vehicle.make} ${vehicle.model}",
                     subtitle = "Artwork for the vehicles in your garage."
                 )

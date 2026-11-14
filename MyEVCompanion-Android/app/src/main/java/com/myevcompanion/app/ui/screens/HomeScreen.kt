@@ -279,6 +279,7 @@ fun HomeScreen(appState: AppState) {
             item {
                 ImageShowcaseCard(
                     imageRes = vehicle.artworkRes(),
+                    isVehicleArt = true,
                     title = "${vehicle.make} ${vehicle.model}",
                     subtitle = "Your active vehicle"
                 )
