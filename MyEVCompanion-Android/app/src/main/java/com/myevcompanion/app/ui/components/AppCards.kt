@@ -76,17 +76,17 @@ fun HeroCard(
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop
                 )
-                // Scrim so the text stays legible over any photo.
+                // Scrim only behind the text at the top; it fades out so the
+                // vehicle artwork in the lower part of the card stays fully visible.
+                val scrim = if (isDark) Color.Black else Color.White
                 Box(
                     modifier = Modifier
                         .matchParentSize()
                         .background(
                             Brush.verticalGradient(
-                                colors = if (isDark) {
-                                    listOf(Color.Black.copy(alpha = 0.84f), Color.Black.copy(alpha = 0.66f))
-                                } else {
-                                    listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.74f))
-                                }
+                                0f to scrim.copy(alpha = if (isDark) 0.80f else 0.88f),
+                                0.45f to scrim.copy(alpha = if (isDark) 0.45f else 0.55f),
+                                0.8f to Color.Transparent
                             )
                         )
                 )
