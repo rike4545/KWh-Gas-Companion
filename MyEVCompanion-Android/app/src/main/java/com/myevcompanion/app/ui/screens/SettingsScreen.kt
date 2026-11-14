@@ -14,7 +14,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import com.myevcompanion.app.data.BrandStyle
-import com.myevcompanion.app.ui.theme.EVBrand
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,16 +57,27 @@ fun SettingsScreen(appState: AppState) {
                 title = "Style",
                 subtitle = "Choose the look of the whole app"
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    BrandStyle.entries.forEach { style ->
-                        StyleOption(
-                            style = style,
-                            selected = brandStyle == style,
-                            onClick = { appState.appearance.setBrandStyle(style) },
-                            modifier = Modifier.weight(1f)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BrandStyle.entries.chunked(4).forEach { rowStyles ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            rowStyles.forEach { style ->
+                                StyleOption(
+                                    style = style,
+                                    selected = brandStyle == style,
+                                    onClick = { appState.appearance.setBrandStyle(style) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                    if (brandStyle == BrandStyle.ROADSTER) {
+                        Text(
+                            text = "Roadster always uses dark mode.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -225,7 +235,21 @@ private fun ThemeMode.displayName(): String {
     }
 }
 
-/** A small preview swatch of each look: canvas, card, and accent. */
+/** Dark-mode preview colours for each theme: canvas, card, accent, card corner (same as iOS ThemeSwatch). */
+private data class Swatch(val canvas: Color, val card: Color, val accent: Color, val corner: Int)
+
+private fun BrandStyle.swatch(): Swatch = when (this) {
+    BrandStyle.CLASSIC -> Swatch(Color(0xFF0B0C10), Color(0xFF212429), Color(0xFFFF4D5A), 6)
+    BrandStyle.TESSIE -> Swatch(Color(0xFF020611), Color(0xFF141A24), Color(0xFF3390FA), 5)
+    BrandStyle.TESLA -> Swatch(Color.Black, Color(0xFF1C1C1E), Color(0xFFE31937), 4)
+    BrandStyle.RIVIAN -> Swatch(Color(0xFF14171B), Color(0xFF272C33), Color(0xFFF5B400), 7)
+    BrandStyle.MODERN -> Swatch(Color(0xFF0B0D0F), Color(0xFF292E36), Color(0xFFC9A84F), 5)
+    BrandStyle.ORANGE -> Swatch(Color(0xFF15110F), Color(0xFF2B2624), Color(0xFFF07A45), 5)
+    BrandStyle.SPROUT -> Swatch(Color(0xFF1F2120), Color(0xFF282B29), Color(0xFFD9774B), 7)
+    BrandStyle.ROADSTER -> Swatch(Color(0xFF050000), Color(0xFF120202), Color(0xFFFF1A1A), 1)
+}
+
+/** A small preview of one theme, used as a one-tap choice. */
 @Composable
 private fun StyleOption(
     style: BrandStyle,
@@ -233,50 +257,49 @@ private fun StyleOption(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val (canvas, card, accent) = when (style) {
-        BrandStyle.TESLA -> Triple(Color.Black, Color(0xFF1C1C1E), EVBrand.TeslaRed)
-        BrandStyle.RIVIAN -> Triple(EVBrand.RivianSlate, Color(0xFF272C33), EVBrand.RivianYellow)
-    }
-    val shape = RoundedCornerShape(16.dp)
+    val sw = style.swatch()
+    val shape = RoundedCornerShape(10.dp)
     Column(
         modifier = modifier
-            .clip(shape)
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                shape = shape
-            )
+            .clip(RoundedCornerShape(12.dp))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(canvas)
-                .padding(8.dp)
+                .height(48.dp)
+                .clip(shape)
+                .background(sw.canvas)
+                .border(
+                    width = if (selected) 2.5.dp else 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    shape = shape
+                )
+                .padding(7.dp)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(28.dp)
-                    .clip(RoundedCornerShape(if (style == BrandStyle.RIVIAN) 10.dp else 6.dp))
-                    .background(card)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(sw.corner.dp))
+                    .background(sw.card)
             )
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .size(width = 36.dp, height = 6.dp)
+                    .size(width = 22.dp, height = 4.dp)
                     .clip(CircleShape)
-                    .background(accent)
+                    .background(sw.accent)
             )
         }
         Text(
             text = style.displayName,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
         )
     }
 }

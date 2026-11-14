@@ -9,7 +9,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.myevcompanion.app.core.AppState
 import com.myevcompanion.app.data.BrandStyle
 import com.myevcompanion.app.data.ThemeMode
@@ -145,26 +150,217 @@ private val RivianDarkColors = darkColorScheme(
     outlineVariant = Color(0xFF2A2F36)
 )
 
+// MARK: Other presets, built from the iOS SystemTheme.swift tokens
+
+/** The few numbers each iOS preset defines; the rest of the scheme is derived. */
+private data class PresetTokens(
+    val accent: Color,
+    val onAccent: Color,
+    val darkBackground: Color,
+    val darkCard: Color,
+    val lightBackground: Color,
+    val lightCard: Color
+)
+
+private val presetTokens = mapOf(
+    BrandStyle.CLASSIC to PresetTokens(
+        accent = Color(0xFFFF4D5A), onAccent = Color.White,
+        darkBackground = Color(0xFF0B0C10), darkCard = Color(0xFF21242B),
+        lightBackground = Color(0xFFFFF7F7), lightCard = Color(0xFFFDF9F9)
+    ),
+    BrandStyle.TESSIE to PresetTokens(
+        accent = Color(0xFF338FFA), onAccent = Color.White,
+        darkBackground = Color(0xFF020611), darkCard = Color(0xFF141A24),
+        lightBackground = Color(0xFFEFF7FF), lightCard = Color(0xFFF2F9FF)
+    ),
+    BrandStyle.MODERN to PresetTokens(
+        accent = Color(0xFFC9A84F), onAccent = Color.Black,
+        darkBackground = Color(0xFF0B0D0F), darkCard = Color(0xFF292E36),
+        lightBackground = Color(0xFFF6F5F1), lightCard = Color(0xFFF3F4F6)
+    ),
+    BrandStyle.ORANGE to PresetTokens(
+        accent = Color(0xFFF07A45), onAccent = Color.White,
+        darkBackground = Color(0xFF15110F), darkCard = Color(0xFF2B2624),
+        lightBackground = Color(0xFFFFF7F2), lightCard = Color(0xFFFFFEFD)
+    ),
+    BrandStyle.SPROUT to PresetTokens(
+        accent = Color(0xFFD9774B), onAccent = Color.White,
+        darkBackground = Color(0xFF1F2120), darkCard = Color(0xFF282B29),
+        lightBackground = Color(0xFFF7F3EA), lightCard = Color(0xFFFFFCF6)
+    )
+)
+
+/**
+ * Accent as text/icon colour. A light accent (Modern gold, Rivian yellow) is darkened
+ * on light surfaces until it reads, matching iOS `Color.readableTint`.
+ */
+fun Color.readableOnLight(): Color =
+    if (luminance() > 0.45f) lerp(this, Color.Black, 0.45f) else this
+
+private fun presetScheme(t: PresetTokens, dark: Boolean): ColorScheme {
+    return if (dark) {
+        val onSurface = Color(0xFFF3F3F5)
+        darkColorScheme(
+            primary = t.accent,
+            onPrimary = t.onAccent,
+            primaryContainer = lerp(t.darkCard, t.accent, 0.30f),
+            onPrimaryContainer = onSurface,
+            secondary = EVBrand.ChargeGreen,
+            onSecondary = Color(0xFF00210E),
+            secondaryContainer = Color(0xFF123D24),
+            onSecondaryContainer = Color(0xFFCFF5DC),
+            tertiary = t.accent,
+            onTertiary = t.onAccent,
+            tertiaryContainer = lerp(t.darkCard, t.accent, 0.30f),
+            onTertiaryContainer = onSurface,
+            background = t.darkBackground,
+            onBackground = onSurface,
+            surface = t.darkCard,
+            onSurface = onSurface,
+            surfaceContainerLowest = t.darkBackground,
+            surfaceContainerLow = lerp(t.darkBackground, t.darkCard, 0.6f),
+            surfaceContainer = t.darkCard,
+            surfaceContainerHigh = lerp(t.darkCard, Color.White, 0.07f),
+            surfaceContainerHighest = lerp(t.darkCard, Color.White, 0.12f),
+            surfaceVariant = lerp(t.darkCard, Color.White, 0.07f),
+            onSurfaceVariant = Color(0xFFA2A3A8),
+            outline = lerp(t.darkCard, Color.White, 0.14f),
+            outlineVariant = lerp(t.darkCard, Color.White, 0.08f)
+        )
+    } else {
+        val ink = Color(0xFF17181C)
+        val readable = t.accent.readableOnLight()
+        lightColorScheme(
+            primary = readable,
+            onPrimary = if (readable.luminance() > 0.5f) Color.Black else Color.White,
+            primaryContainer = lerp(t.lightCard, t.accent, 0.18f),
+            onPrimaryContainer = ink,
+            secondary = Color(0xFF1F8A4C),
+            onSecondary = Color.White,
+            secondaryContainer = Color(0xFFDDF3E5),
+            onSecondaryContainer = Color(0xFF0B2E19),
+            tertiary = readable,
+            onTertiary = Color.White,
+            tertiaryContainer = lerp(t.lightCard, t.accent, 0.18f),
+            onTertiaryContainer = ink,
+            background = t.lightBackground,
+            onBackground = ink,
+            surface = t.lightCard,
+            onSurface = ink,
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow = lerp(t.lightBackground, t.lightCard, 0.5f),
+            surfaceContainer = t.lightCard,
+            surfaceContainerHigh = lerp(t.lightBackground, Color.Black, 0.04f),
+            surfaceContainerHighest = lerp(t.lightBackground, Color.Black, 0.08f),
+            surfaceVariant = lerp(t.lightBackground, Color.Black, 0.04f),
+            onSurfaceVariant = Color(0xFF5E6066),
+            outline = lerp(t.lightBackground, Color.Black, 0.14f),
+            outlineVariant = lerp(t.lightBackground, Color.Black, 0.08f)
+        )
+    }
+}
+
+/** Roadster: track-mode cluster. Pure black, deep-red panels, hot red accent. Dark only. */
+private val RoadsterColors = darkColorScheme(
+    primary = Color(0xFFFF1A1A),
+    onPrimary = Color.Black,
+    primaryContainer = Color(0xFF3A0808),
+    onPrimaryContainer = Color(0xFFFFDAD6),
+    secondary = Color(0xFFFF6B5E),
+    onSecondary = Color.Black,
+    secondaryContainer = Color(0xFF3A0808),
+    onSecondaryContainer = Color(0xFFFFDAD6),
+    tertiary = Color(0xFFFF1A1A),
+    onTertiary = Color.Black,
+    tertiaryContainer = Color(0xFF3A0808),
+    onTertiaryContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF050000),
+    onBackground = Color(0xFFF5F0EF),
+    surface = Color(0xFF120202),
+    onSurface = Color(0xFFF5F0EF),
+    surfaceContainerLowest = Color(0xFF050000),
+    surfaceContainerLow = Color(0xFF0C0101),
+    surfaceContainer = Color(0xFF120202),
+    surfaceContainerHigh = Color(0xFF1C0404),
+    surfaceContainerHighest = Color(0xFF260606),
+    surfaceVariant = Color(0xFF1C0404),
+    onSurfaceVariant = Color(0xFFD9A29C),
+    outline = Color(0xFF6B1414),
+    outlineVariant = Color(0xFF3A0A0A)
+)
+
+// MARK: Component tokens
+
+/**
+ * Per-theme styling the Material scheme doesn't carry. Mirrors the iOS theme specs:
+ * corner radius, hairline colour, the glow pooling at the top of the screen, and the
+ * light under the car on the vehicle hero.
+ */
+data class BrandTokens(
+    val style: BrandStyle,
+    val cardCorner: Dp,
+    val hairline: Color,
+    /** Glow at the top of the canvas (dark mode); null for none. */
+    val backdropGlow: Color?,
+    /** Light under the car (dark mode); null means a neutral ground shadow. */
+    val floorGlow: Color?,
+    /** Rivian uses its own card-style vehicle hero; every other preset uses the Tesla layout. */
+    val cardStyleHero: Boolean
+)
+
+val LocalBrandTokens = staticCompositionLocalOf {
+    BrandTokens(BrandStyle.TESLA, 18.dp, Color.White.copy(alpha = 0.07f), EVBrand.TeslaRed.copy(alpha = 0.18f), EVBrand.TeslaRed.copy(alpha = 0.32f), false)
+}
+
+private fun brandTokens(style: BrandStyle, dark: Boolean): BrandTokens {
+    val hairline = if (dark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.07f)
+    val accent = presetTokens[style]?.accent
+    return when (style) {
+        BrandStyle.TESLA -> BrandTokens(style, 18.dp, hairline,
+            EVBrand.TeslaRed.copy(alpha = 0.18f).takeIf { dark }, EVBrand.TeslaRed.copy(alpha = 0.32f).takeIf { dark }, false)
+        BrandStyle.RIVIAN -> BrandTokens(style, 22.dp, hairline,
+            EVBrand.RivianYellow.copy(alpha = 0.10f).takeIf { dark }, null, true)
+        BrandStyle.ROADSTER -> BrandTokens(style, 4.dp, Color(0xFFFF1A1A).copy(alpha = 0.38f),
+            Color(0xFFFF1A1A).copy(alpha = 0.22f), Color(0xFFFF1A1A).copy(alpha = 0.34f), false)
+        BrandStyle.SPROUT -> BrandTokens(style, 20.dp, hairline,
+            null, accent!!.copy(alpha = 0.26f).takeIf { dark }, false)
+        BrandStyle.CLASSIC, BrandStyle.TESSIE, BrandStyle.MODERN, BrandStyle.ORANGE -> BrandTokens(
+            style,
+            if (style == BrandStyle.CLASSIC) 18.dp else 16.dp,
+            hairline,
+            accent!!.copy(alpha = 0.14f).takeIf { dark },
+            accent.copy(alpha = 0.30f).takeIf { dark },
+            false
+        )
+    }
+}
+
 @Composable
 fun MyEVCompanionTheme(
     appState: AppState,
     content: @Composable () -> Unit
 ) {
     val themeMode by appState.appearance.themeMode.collectAsState()
+    val brandStyle by appState.appearance.brandStyle.collectAsState()
     val systemDark = isSystemInDarkTheme()
-    val useDark = when (themeMode) {
+    // Roadster's palette is black-and-red only, so it always runs dark (as on iOS).
+    val useDark = brandStyle == BrandStyle.ROADSTER || when (themeMode) {
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> systemDark
     }
 
-    val brandStyle by appState.appearance.brandStyle.collectAsState()
     val colors = when (brandStyle) {
         BrandStyle.TESLA -> if (useDark) DarkColors else LightColors
         BrandStyle.RIVIAN -> if (useDark) RivianDarkColors else RivianLightColors
+        BrandStyle.ROADSTER -> RoadsterColors
+        else -> presetScheme(presetTokens.getValue(brandStyle), useDark)
     }
 
-    CompositionLocalProvider(LocalBrandStyle provides brandStyle) {
+    CompositionLocalProvider(
+        LocalBrandStyle provides brandStyle,
+        LocalBrandTokens provides brandTokens(brandStyle, useDark)
+    ) {
         MaterialTheme(
             colorScheme = colors,
             typography = if (brandStyle == BrandStyle.RIVIAN) RivianTypography else Typography,

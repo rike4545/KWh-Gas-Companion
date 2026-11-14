@@ -847,7 +847,7 @@ fileprivate struct CalcDashTile: View, Equatable {
                             .fill(appearance.accentColor.opacity(scheme == .dark ? 0.20 : 0.12))
                         Image(systemName: kind.systemImage)
                             .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(appearance.accentColor)
+                            .foregroundStyle(appearance.accentColor.readableTint)
                             .symbolRenderingMode(.hierarchical)
                     }
                     .frame(width: 40, height: 40)
@@ -906,7 +906,7 @@ fileprivate struct CalcDashSectionView: View, Equatable {
             HStack(spacing: 8) {
                 Image(systemName: icon)
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(accent)
+                    .foregroundStyle(accent.readableTint)
                     .accessibilityHidden(true)
                 Text(title)
                     .font(.title3.weight(.semibold))

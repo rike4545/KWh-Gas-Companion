@@ -69,7 +69,7 @@ public extension View {
     /// Applies a theme box (Environment) and updates `.tint` using the theme’s accent.
     func appThemeBox(_ box: AppThemeBox) -> some View {
         self.environment(\.appThemeBox, box)
-            .tint(box.base.accent)
+            .tint(box.base.accent.readableTint)
     }
 }
 

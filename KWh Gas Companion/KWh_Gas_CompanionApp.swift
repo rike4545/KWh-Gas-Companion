@@ -33,6 +33,8 @@ import GoogleMobileAds
 @main
 struct KWh_Gas_CompanionApp: App {
     @AppStorage("onboarding.v2.completed") private var onboardingCompleted = false
+    /// Roadster's palette is black-and-red only, so it always runs in Dark Mode.
+    @AppStorage("themePreset") private var themePresetRaw: String = ThemeStyle.appDefault.rawValue
     @State private var showOnboarding = false
 
     // Core stores — created exactly once in init()
@@ -112,7 +114,11 @@ struct KWh_Gas_CompanionApp: App {
                 coordinator:       coordinator
             ))
             .environment(\.deepDepthProvider, Optional(deepDepthProvider))
-            .preferredColorScheme(appearance.preferredColorScheme)
+            .preferredColorScheme(
+                themePresetRaw.lowercased() == ThemeStyle.roadster.rawValue
+                    ? .dark
+                    : appearance.preferredColorScheme
+            )
             .fullScreenCover(isPresented: $showOnboarding) {
                 OnboardingFlowView(isPresented: $showOnboarding)
                     .environmentObject(appearance)

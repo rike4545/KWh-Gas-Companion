@@ -181,7 +181,7 @@ struct DashboardView: View {
         .navigationTitle("Dashboard")
         .navigationBarTitleDisplayMode(.inline)
         .background(dashboardBackground)
-        .tint(appearance.accentColor)
+        .tint(appearance.accentColor.readableTint)
         .sheet(isPresented: $showingBudgetEditor) { budgetSheet }
         .sheet(isPresented: $showingLayoutEditor) {
             DashboardLayoutEditorView(layout: layout)
@@ -600,7 +600,7 @@ struct DashboardView: View {
             Color.clear
         } else {
             RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
-                .fill(Color.white)
+                .fill(theme.cardBackground)
                 .overlay(
                     RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
                         .strokeBorder(theme.separator.opacity(0.55), lineWidth: 0.75)
@@ -680,22 +680,25 @@ struct DashboardView: View {
         teslaVehicleImage(selectedVehicle: vehicle)
             .frame(maxWidth: .infinity, minHeight: 130)
             .background(alignment: .bottom) {
-                // Red light pooling on the "floor" under the car, as in the Tesla app.
-                // Dark mode only: on a light card it reads as a pink smudge.
-                if scheme == .dark {
-                    Ellipse()
-                        .fill(
-                            RadialGradient(
-                                colors: [Color(hex: "#E31937").opacity(0.45), .clear],
-                                center: .center,
-                                startRadius: 0,
-                                endRadius: 110
-                            )
+                // Light pooling on the "floor" under the car: Tesla red under Tesla,
+                // the theme's own colour under other presets, a neutral ground
+                // shadow in Light Mode (a coloured glow reads as a smudge there).
+                Ellipse()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                theme.vehicleFloorGlow(for: scheme)
+                                    ?? Color.black.opacity(scheme == .dark ? 0.55 : 0.16),
+                                .clear
+                            ],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 110
                         )
-                        .frame(width: 240, height: 44)
-                        .padding(.bottom, 14)
-                        .accessibilityHidden(true)
-                }
+                    )
+                    .frame(width: 240, height: theme.vehicleFloorGlow(for: scheme) == nil ? 30 : 44)
+                    .padding(.bottom, 14)
+                    .accessibilityHidden(true)
             }
     }
 
@@ -2004,7 +2007,7 @@ struct DashboardView: View {
                     )
                 Image(systemName: systemImage)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(appearance.accentColor)
+                    .foregroundStyle(appearance.accentColor.readableTint)
             }
             .frame(width: 36, height: 36)
 
@@ -2027,7 +2030,7 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: symbol)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(appearance.accentColor)
+                .foregroundStyle(appearance.accentColor.readableTint)
             Text(title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)

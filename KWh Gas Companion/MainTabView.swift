@@ -1059,7 +1059,7 @@ fileprivate struct MainTabChargingCenterScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16).padding(.top, topPad).padding(.bottom, bottomPad)
         }
-        .tint(accent)
+        .tint(accent.readableTint)
         .task {
             await teslaFiUnlock.load()
         }
@@ -1206,7 +1206,7 @@ fileprivate struct ChargeStatsOverviewScreen: View {
         }
         .navigationTitle("Charge Stats")
         .navigationBarTitleDisplayMode(.inline)
-        .tint(accent)
+        .tint(accent.readableTint)
         .task {
             await teslaFiUnlock.load()
         }
@@ -1816,7 +1816,7 @@ fileprivate struct MainTabFocusRow: View {
                     )
                 Image(systemName: systemImage)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(accent)
+                    .foregroundStyle(accent.readableTint)
             }
             .frame(width: 34, height: 34)
 
@@ -1925,7 +1925,7 @@ fileprivate struct MainTabIconChip: View {
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(theme.separator.opacity(scheme == .dark ? 0.80 : 0.55), lineWidth: 1))
             Image(systemName: symbol)
-                .font(.system(size: 16, weight: .bold)).foregroundStyle(accent)
+                .font(.system(size: 16, weight: .bold)).foregroundStyle(accent.readableTint)
         }
         .frame(width: 42, height: 42).accessibilityHidden(true)
     }

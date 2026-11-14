@@ -22,9 +22,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.myevcompanion.app.data.BrandStyle
-import com.myevcompanion.app.ui.theme.EVBrand
-import com.myevcompanion.app.ui.theme.LocalBrandStyle
+import com.myevcompanion.app.ui.theme.LocalBrandTokens
 
 @Composable
 fun AppScreen(
@@ -85,14 +83,9 @@ private fun PageHeader(
 /** Faint red light pooling at the top of the screen, as on iOS (TeslaFloorGlow). Dark mode only. */
 @Composable
 private fun ScreenBackdrop() {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.2f
-    if (!isDark) return
-    // Tesla: red light pooling at the top. Rivian: a warm amber horizon instead.
-    val glow = if (LocalBrandStyle.current == BrandStyle.RIVIAN) {
-        EVBrand.RivianYellow.copy(alpha = 0.10f)
-    } else {
-        EVBrand.TeslaRed.copy(alpha = 0.18f)
-    }
+    // Per theme: Tesla red, Rivian amber, Roadster hot red, other presets their accent.
+    // Dark mode only (the token is null in light mode).
+    val glow = LocalBrandTokens.current.backdropGlow ?: return
     Box(
         modifier = Modifier
             .fillMaxWidth()

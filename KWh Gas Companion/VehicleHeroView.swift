@@ -58,7 +58,6 @@ struct VehicleStageView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.appThemeBox) private var themeBox
 
-    private var isTesla: Bool { themeBox.base is TeslaTheme }
 
     var body: some View {
         ZStack {
@@ -70,18 +69,16 @@ struct VehicleStageView: View {
 
     @ViewBuilder
     private var floor: some View {
-        if isTesla {
-            if scheme == .dark {
-                Ellipse()
-                    .fill(RadialGradient(
-                        colors: [Color(hex: "#E31937").opacity(0.45), .clear],
-                        center: .center, startRadius: 0, endRadius: 120
-                    ))
-                    .frame(width: 260, height: 48)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, 10)
-                    .accessibilityHidden(true)
-            }
+        if let glow = themeBox.base.vehicleFloorGlow(for: scheme) {
+            Ellipse()
+                .fill(RadialGradient(
+                    colors: [glow, .clear],
+                    center: .center, startRadius: 0, endRadius: 120
+                ))
+                .frame(width: 260, height: 48)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, 10)
+                .accessibilityHidden(true)
         } else {
             Ellipse()
                 .fill(RadialGradient(

@@ -40,9 +40,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.myevcompanion.app.data.BrandStyle
 import com.myevcompanion.app.ui.theme.EVBrand
-import com.myevcompanion.app.ui.theme.LocalBrandStyle
+import com.myevcompanion.app.ui.theme.LocalBrandTokens
 
 /** One shortcut under the car (Tesla: bare icon + label; Rivian: round tinted button). */
 data class VehicleAction(
@@ -71,9 +70,12 @@ fun VehicleHero(
     actions: List<VehicleAction> = emptyList(),
     modifier: Modifier = Modifier
 ) {
-    when (LocalBrandStyle.current) {
-        BrandStyle.TESLA -> TeslaVehicleHero(name, artRes, batteryPercent, rangeMiles, status, actions, modifier)
-        BrandStyle.RIVIAN -> RivianVehicleHero(name, subtitle, artRes, batteryPercent, rangeMiles, status, actions, modifier)
+    // Rivian gets its card-style hero; every other preset uses the Tesla-app layout
+    // (as on iOS), coloured by its own tokens.
+    if (LocalBrandTokens.current.cardStyleHero) {
+        RivianVehicleHero(name, subtitle, artRes, batteryPercent, rangeMiles, status, actions, modifier)
+    } else {
+        TeslaVehicleHero(name, artRes, batteryPercent, rangeMiles, status, actions, modifier)
     }
 }
 
@@ -347,20 +349,17 @@ private fun RivianVehicleHero(
 @Composable
 fun VehicleStage(artRes: Int, modifier: Modifier = Modifier, height: Int = 200) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.2f
-    val style = LocalBrandStyle.current
+    val tokens = LocalBrandTokens.current
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height.dp)
-            .clip(RoundedCornerShape(if (style == BrandStyle.RIVIAN) 20.dp else 16.dp)),
+            .clip(RoundedCornerShape(tokens.cardCorner.coerceAtMost(20.dp))),
         contentAlignment = Alignment.Center
     ) {
-        val glow = when {
-            style == BrandStyle.TESLA && isDark -> EVBrand.TeslaRed.copy(alpha = 0.32f)
-            style == BrandStyle.RIVIAN -> Color.Black.copy(alpha = if (isDark) 0.45f else 0.14f)
-            else -> null
-        }
-        if (glow != null) {
+        // Theme floor glow in dark mode; otherwise a neutral ground shadow (as iOS).
+        val glow = tokens.floorGlow ?: Color.Black.copy(alpha = if (isDark) 0.45f else 0.14f)
+        run {
             Box(
                 modifier = Modifier
                     .fillMaxSize()

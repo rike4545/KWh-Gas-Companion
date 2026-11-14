@@ -38,6 +38,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.myevcompanion.app.core.AppState
+import com.myevcompanion.app.ui.theme.LocalBrandTokens
 import com.myevcompanion.app.ui.navigation.TopLevelDestination
 import com.myevcompanion.app.ui.navigation.topLevelDestinations
 import com.myevcompanion.app.ui.screens.AiCompanionScreen
@@ -115,7 +116,7 @@ fun AppRoot(appState: AppState) {
                             )
                             .border(
                                 width = 1.dp,
-                                color = if (isDark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.07f),
+                                color = LocalBrandTokens.current.hairline,
                                 shape = RoundedCornerShape(20.dp)
                             ),
                         containerColor = Color.Transparent,

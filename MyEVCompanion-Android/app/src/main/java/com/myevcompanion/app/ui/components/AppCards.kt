@@ -50,9 +50,8 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.myevcompanion.app.ads.AdMobConfig
-import com.myevcompanion.app.data.BrandStyle
 import com.myevcompanion.app.ui.theme.EVBrand
-import com.myevcompanion.app.ui.theme.LocalBrandStyle
+import com.myevcompanion.app.ui.theme.LocalBrandTokens
 
 @Composable
 fun HeroCard(
@@ -65,7 +64,8 @@ fun HeroCard(
     vehicleArtRes: Int? = null
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.2f
-    val shape = RoundedCornerShape(22.dp)
+    val tokens = LocalBrandTokens.current
+    val shape = RoundedCornerShape(tokens.cardCorner + 4.dp)
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
@@ -81,29 +81,28 @@ fun HeroCard(
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop
                 )
-                // Scrim only behind the text at the top; it fades out so the
-                // vehicle artwork in the lower part of the card stays fully visible.
+                // Full scrim: text runs the whole height of the card, so it needs cover
+                // everywhere. (Vehicle art no longer comes through here; it uses VehicleHero.)
                 val scrim = if (isDark) Color.Black else Color.White
                 Box(
                     modifier = Modifier
                         .matchParentSize()
                         .background(
                             Brush.verticalGradient(
-                                0f to scrim.copy(alpha = if (isDark) 0.80f else 0.88f),
-                                0.45f to scrim.copy(alpha = if (isDark) 0.45f else 0.55f),
-                                0.8f to Color.Transparent
+                                0f to scrim.copy(alpha = if (isDark) 0.82f else 0.90f),
+                                1f to scrim.copy(alpha = if (isDark) 0.72f else 0.80f)
                             )
                         )
                 )
-            } else if (isDark && LocalBrandStyle.current == BrandStyle.TESLA) {
-                // Red floor glow, as under the car on the iOS hero.
+            } else if (tokens.floorGlow != null) {
+                // The theme's floor glow (Tesla red, preset accent, ...), dark mode only.
                 Box(
                     modifier = Modifier
                         .matchParentSize()
                         .drawBehind {
                             drawRect(
                                 Brush.radialGradient(
-                                    colors = listOf(EVBrand.TeslaRed.copy(alpha = 0.30f), Color.Transparent),
+                                    colors = listOf(tokens.floorGlow, Color.Transparent),
                                     center = Offset(size.width / 2f, size.height),
                                     radius = size.width * 0.55f
                                 )
@@ -191,7 +190,7 @@ fun SectionCard(
     subtitle: String? = null,
     content: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(LocalBrandTokens.current.cardCorner)
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
@@ -230,7 +229,7 @@ fun MetricChip(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape((LocalBrandTokens.current.cardCorner - 4.dp).coerceAtLeast(3.dp)),
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f)
     ) {
         Column(
@@ -409,12 +408,8 @@ fun AdBannerCard(
 @Composable
 private fun subtleCardBorder(shape: Shape = RoundedCornerShape(24.dp)): androidx.compose.foundation.BorderStroke {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.2f
-    // Hairline, like the iOS Tesla cards (separator at ~7% opacity).
-    val color = if (isDark) {
-        Color.White.copy(alpha = 0.07f)
-    } else {
-        Color.Black.copy(alpha = 0.07f)
-    }
+    // Hairline from the theme (Roadster: red; others ~7% white/black).
+    val color = LocalBrandTokens.current.hairline
     return androidx.compose.foundation.BorderStroke(1.dp, color)
 }
 
