@@ -1,5 +1,11 @@
 package com.myevcompanion.app.ui.screens
 
+import android.app.Activity
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.myevcompanion.app.ads.GoogleMobileAdsConsentManager
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -218,10 +224,25 @@ fun SettingsScreen(appState: AppState) {
                         )
                     }
                     Text(
-                        text = "Ads appear in dedicated cards on browse-heavy screens so they stay visually separate from navigation, forms, and primary actions.",
+                        text = "Ads only appear in clearly marked Sponsored cards, never inside forms or navigation.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    // Required by Google's consent rules: users who were asked for
+                    // consent (EEA, UK, ...) must be able to change it later.
+                    val context = LocalContext.current
+                    val scope = rememberCoroutineScope()
+                    val activity = context as? Activity
+                    if (activity != null && GoogleMobileAdsConsentManager.isPrivacyOptionsRequired(context)) {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch { GoogleMobileAdsConsentManager.presentPrivacyOptionsForm(activity) }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Ad privacy choices")
+                        }
+                    }
                 }
             }
         }

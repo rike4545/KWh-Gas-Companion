@@ -249,9 +249,11 @@ struct MainTabView: View {
                         .accessibilityAddTraits(.isStaticText)
                 }
             }
-            .tint(accent)
+            .tint(accent.readableTint)
             .environment(\.adsInlineEnabled, false)
-            .preferredColorScheme(appearance.preferredColorScheme)
+            // Roadster's palette is dark-only (see KWh_Gas_CompanionApp); keep this
+            // inner preference from switching it back to Light Mode.
+            .preferredColorScheme(themePresetRaw.lowercased() == ThemeStyle.roadster.rawValue ? .dark : appearance.preferredColorScheme)
             .sheet(isPresented: $showingSettings) { settingsSheet }
             .photosPicker(isPresented: $showAvatarPicker, selection: $avatarPickerItem, matching: .images)
             .onChange(of: avatarPickerItem) { _, newItem in

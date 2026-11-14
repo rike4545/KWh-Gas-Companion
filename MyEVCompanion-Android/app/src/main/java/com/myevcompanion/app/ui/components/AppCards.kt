@@ -50,6 +50,10 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.myevcompanion.app.ads.AdMobConfig
+import com.myevcompanion.app.ads.GoogleMobileAdsConsentManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import com.myevcompanion.app.ui.theme.EVBrand
 import com.myevcompanion.app.ui.theme.LocalBrandTokens
 
@@ -340,13 +344,19 @@ fun AdBannerCard(
 ) {
     val context = LocalContext.current
 
+    // Consent gate: render nothing (and send no ad request) until UMP allows ads.
+    LaunchedEffect(Unit) { GoogleMobileAdsConsentManager.refresh(context) }
+    val canRequestAds by GoogleMobileAdsConsentManager.canRequestAdsState.collectAsState()
+    if (!canRequestAds) return
+
+    val cardShape = RoundedCornerShape(LocalBrandTokens.current.cardCorner)
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = cardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
-        border = subtleCardBorder(RoundedCornerShape(18.dp)),
+        border = subtleCardBorder(cardShape),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -370,7 +380,7 @@ fun AdBannerCard(
                 )
             }
             Text(
-                text = "Ads help keep My EV Companion free.",
+                text = "Ads help keep KWh Gas Companion free.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

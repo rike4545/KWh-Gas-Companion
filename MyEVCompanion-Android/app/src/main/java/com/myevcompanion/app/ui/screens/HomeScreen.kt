@@ -367,7 +367,7 @@ fun HomeScreen(
         item {
             SectionCard(
                 title = "Insights",
-                subtitle = "Smart nudges inspired by the original app's recommendations"
+                subtitle = "Suggestions based on your charging and costs"
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     snapshot.insights.forEach { insight ->
