@@ -485,10 +485,10 @@ fun ToolDetailScreen(
                 item {
                     SectionCard(
                         title = "TeslaMate fit",
-                        subtitle = "What this Android panel needs for full parity"
+                        subtitle = "What this view can show today"
                     ) {
                         Text(
-                            text = "For deeper TesLog-style parity, the Android app should add a real TeslaMate-compatible API connection with live status, tire pressure, battery-health trend data, multi-car switching, and charge-progress polling. Right now this panel infers what it can from imported charging history.",
+                            text = "This view works from your imported charging history. Connect TeslaMate for live status, tire pressure, battery-health trends, and charge progress.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1130,7 +1130,7 @@ fun ToolDetailScreen(
                 item {
                     SectionCard(
                         title = "Connection overview",
-                        subtitle = "Android mirror of the iOS direct-connection home"
+                        subtitle = "Your direct connection at a glance"
                     ) {
                         MetricFlowRow(
                             items = listOf(
@@ -1145,7 +1145,7 @@ fun ToolDetailScreen(
                 item {
                     SectionCard(
                         title = "Data surfaces",
-                        subtitle = "The iOS dashboard areas represented here"
+                        subtitle = "What appears here once connected"
                     ) {
                         MetricFlowRow(
                             items = listOf(
@@ -1159,11 +1159,11 @@ fun ToolDetailScreen(
                 }
                 item {
                     SectionCard(
-                        title = "Parity note",
-                        subtitle = "What Android can safely expose today"
+                        title = "About this view",
+                        subtitle = "Nothing is shown until you connect"
                     ) {
                         Text(
-                            text = "This Android surface keeps the iOS direct-connection workflow discoverable without pretending a live TeslaMate endpoint is configured. Once endpoint storage and polling are added, this panel can use the same sections for real charge, drive, geofence, and widget data.",
+                            text = "No live endpoint is configured yet, so these sections show your saved data only. Once connected, they fill with live charge, drive, geofence, and widget data.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1175,7 +1175,7 @@ fun ToolDetailScreen(
                 item {
                     SectionCard(
                         title = "Setup checklist",
-                        subtitle = "Android companion to the iOS setup wizard"
+                        subtitle = "Step-by-step connection setup"
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             listOf(
@@ -1192,7 +1192,7 @@ fun ToolDetailScreen(
                 item {
                     SectionCard(
                         title = "Readiness",
-                        subtitle = "The pieces Android needs for full live-data parity"
+                        subtitle = "What live data needs to work"
                     ) {
                         MetricFlowRow(
                             items = listOf(
@@ -1211,7 +1211,7 @@ fun ToolDetailScreen(
                 item {
                     SectionCard(
                         title = "Charge status card",
-                        subtitle = "Android counterpart for iOS widgets and Live Activities"
+                        subtitle = "Glanceable charge status"
                     ) {
                         MetricFlowRow(
                             items = listOf(
@@ -1225,11 +1225,11 @@ fun ToolDetailScreen(
                 }
                 item {
                     SectionCard(
-                        title = "Widget parity",
-                        subtitle = "How this maps from iOS to Android"
+                        title = "How it works",
+                        subtitle = "Widgets and notifications"
                     ) {
                         Text(
-                            text = "iOS uses Widgets and Live Activities for glanceable charge status. Android should map that intent to home-screen widgets, notifications, and a foreground-friendly charge-status card using the same charge summary fields.",
+                            text = "Charge status is designed for home-screen widgets and notifications, using the same charge summary you see in the app.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1242,7 +1242,7 @@ fun ToolDetailScreen(
                 item {
                     SectionCard(
                         title = "Agent context",
-                        subtitle = "The same high-level inputs the iOS agent workspace collects"
+                        subtitle = "What the assistant looks at before it answers"
                     ) {
                         MetricFlowRow(
                             items = listOf(
@@ -1272,7 +1272,7 @@ fun ToolDetailScreen(
                 item {
                     SectionCard(
                         title = "First import path",
-                        subtitle = "The Android version of iOS import-hub onboarding"
+                        subtitle = "Get your charging history in"
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             listOf(
@@ -1308,7 +1308,7 @@ fun ToolDetailScreen(
                 item {
                     SectionCard(
                         title = "Discount hub",
-                        subtitle = "Affiliate and referral offers from the iOS app, grouped the same way on Android."
+                        subtitle = "Affiliate and referral offers for EV owners."
                     ) {
                         MetricFlowRow(
                             items = listOf(
@@ -1346,8 +1346,8 @@ fun ToolDetailScreen(
                             SectionCard(
                                 title = category,
                                 subtitle = when (category) {
-                                    "Referrals" -> "Referral and general discount links carried over from the iOS view."
-                                    else -> "Accessory and shop links carried over from the iOS view."
+                                    "Referrals" -> "Referral and general discount links."
+                                    else -> "Accessory and shop links."
                                 }
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -1366,7 +1366,7 @@ fun ToolDetailScreen(
                 item {
                     SectionCard(
                         title = "Offer notice",
-                        subtitle = "Matches the caution included on iOS"
+                        subtitle = "Read before you rely on these numbers"
                     ) {
                         Text(
                             text = "Some links may be affiliate or referral URLs. Always verify deals, terms, and availability. Offers can change without notice.",
@@ -1872,7 +1872,7 @@ private fun summaryBody(tool: ToolCard): String = when (tool.group) {
     "Maintenance" -> "${tool.title} keeps service, parts, and upkeep records organized so vehicle care stays tied to the rest of your ownership data."
     "Reporting" -> "${tool.title} summarizes saved history into clearer rollups, quality checks, and patterns you can review at a glance."
     "Research" -> "${tool.title} keeps the relevant references, offers, or brand-specific context close to the garage and ledger data you already use."
-    "Connected Vehicle" -> "${tool.title} keeps live-data setup, charge state, and endpoint readiness aligned with the iOS connected-vehicle surfaces."
+    "Connected Vehicle" -> "${tool.title} brings live-data setup, charge state, and endpoint readiness together."
     else -> "${tool.title} opens as a focused workspace connected to your saved vehicles, entries, and charging history."
 }
 
@@ -1930,11 +1930,11 @@ private fun toolHeroSubtitle(tool: ToolCard): String {
         "Weather Cockpit" -> "Weather details tuned for range, comfort, and charging decisions."
         "Trip Cockpit" -> "A lightweight trip recorder for distance, route, speed, energy, and stops."
         "Tic Tac Toe" -> "A simple local cabin game that does not touch account or vehicle controls."
-        "Direct Connection Dashboard" -> "Endpoint, charge, drive, geofence, widget, and live-status parity from the iOS connected-vehicle area."
+        "Direct Connection Dashboard" -> "Endpoint, charge, drive, geofence, widget, and live-status data in one place."
         "Direct Connection Setup" -> "A setup checklist for live vehicle data that keeps tokens and proxy choices explicit."
-        "Widgets & Charge Status" -> "The Android counterpart to iOS widgets and Live Activities for charging progress."
-        "Agent Assistant" -> "A local context summary shaped like the iOS agent workspace."
-        "Import Hub Onboarding" -> "The import-first path from iOS, adapted for Android CSV pickers and local stores."
+        "Widgets & Charge Status" -> "Glanceable charging progress for your home screen and notifications."
+        "Agent Assistant" -> "A local summary of the context the assistant uses."
+        "Import Hub Onboarding" -> "Start by importing your CSVs; everything stays on this device."
         else -> "Open a focused workspace for this tool with your current garage, charging, and expense data."
     }
 }

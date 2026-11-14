@@ -82,7 +82,7 @@ fun VehiclesScreen(appState: AppState) {
         item {
             SectionCard(
                 title = "Story and care",
-                subtitle = "The iOS garage mixes profiles with service-aware shortcuts, so Android now starts there too."
+                subtitle = "Your vehicle profiles, with service shortcuts close at hand."
             ) {
                 MetricFlowRow(
                     items = listOf(
@@ -156,7 +156,7 @@ fun VehiclesScreen(appState: AppState) {
                 ImageShowcaseCard(
                     imageRes = vehicle.artworkRes(),
                     title = "${vehicle.year} ${vehicle.make} ${vehicle.model}",
-                    subtitle = "Imported iOS vehicle artwork is now visible directly in the garage experience."
+                    subtitle = "Artwork for the vehicles in your garage."
                 )
             }
         }

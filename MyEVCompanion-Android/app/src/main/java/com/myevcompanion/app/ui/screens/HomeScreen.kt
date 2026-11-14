@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,7 +28,6 @@ import com.myevcompanion.app.core.AppState
 import com.myevcompanion.app.data.EntryCategory
 import com.myevcompanion.app.data.entryDateFormatter
 import com.myevcompanion.app.ui.components.AdBannerCard
-import com.myevcompanion.app.ui.components.DecorativeBadge
 import com.myevcompanion.app.ui.components.HeroCard
 import com.myevcompanion.app.ui.components.ImageShowcaseCard
 import com.myevcompanion.app.ui.components.LabelPill
@@ -90,14 +88,11 @@ fun HomeScreen(appState: AppState) {
     ) {
         item {
             HeroCard(
-                eyebrow = "Android Dashboard",
+                eyebrow = "Dashboard",
                 title = "Your charging life in one glance",
-                subtitle = "Spend, sessions, efficiency, and the next action item all live in a calmer home surface.",
+                subtitle = "Spend, sessions, efficiency, and your next step, all on one screen.",
                 imageRes = homeHeroArtwork
             )
-        }
-        item {
-            DecorativeBadge(text = "Top provider: ${snapshot.topProvider}")
         }
         item {
             DashboardPulseCard(
@@ -110,19 +105,31 @@ fun HomeScreen(appState: AppState) {
         item {
             SectionCard(
                 title = "Action center",
-                subtitle = "Quick next steps inspired by the iOS dashboard"
+                subtitle = "Quick next steps"
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     actionItems.take(3).forEachIndexed { index, itemText ->
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            LabelPill(
-                                text = "Action ${index + 1}",
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "${index + 1}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                             Text(
                                 text = itemText,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(top = 3.dp)
                             )
                         }
                     }
@@ -155,7 +162,7 @@ fun HomeScreen(appState: AppState) {
         item {
             SectionCard(
                 title = "Weekly forecast",
-                subtitle = "A compact forecast layer modeled after the iOS dashboard cards"
+                subtitle = "Where your charging spend is heading"
             ) {
                 MetricFlowRow(
                     items = listOf(
@@ -256,7 +263,7 @@ fun HomeScreen(appState: AppState) {
         item {
             SectionCard(
                 title = "Data sources",
-                subtitle = "The same dashboard idea the iOS app uses to show where current insights come from"
+                subtitle = "Where these insights come from"
             ) {
                 MetricFlowRow(
                     items = listOf(
@@ -273,7 +280,7 @@ fun HomeScreen(appState: AppState) {
                 ImageShowcaseCard(
                     imageRes = vehicle.artworkRes(),
                     title = "${vehicle.make} ${vehicle.model}",
-                    subtitle = "The Android dashboard now reuses the imported iOS garage artwork for the active vehicle."
+                    subtitle = "Your active vehicle"
                 )
             }
         }
@@ -306,7 +313,7 @@ fun HomeScreen(appState: AppState) {
         item {
             SectionCard(
                 title = "Recent expenses",
-                subtitle = "Charging and ownership costs stay together, like the iOS app"
+                subtitle = "Charging and ownership costs together"
             ) {
                 if (snapshot.recentEntries.isEmpty()) {
                     Text(
@@ -424,21 +431,16 @@ private fun DashboardPulseCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = Color.Transparent
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+        )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.08f)
-                        )
-                    )
-                )
-                .padding(18.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             MetricFlowRow(

@@ -840,16 +840,21 @@ fileprivate struct CalcDashTile: View, Equatable {
         CalcDashCard(theme: theme, uiStyle: .classic, shadow: .soft) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top) {
+                    // Tinted chip rather than a solid accent disc: a grid of 120+
+                    // tools reads calmer, and the glyph still carries the accent.
                     ZStack {
-                        Circle().fill(appearance.accentColor.opacity(scheme == .dark ? 0.82 : 0.90))
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(appearance.accentColor.opacity(scheme == .dark ? 0.20 : 0.12))
                         Image(systemName: kind.systemImage)
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(theme.onAccent)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(appearance.accentColor)
+                            .symbolRenderingMode(.hierarchical)
                     }
                     .frame(width: 40, height: 40)
+                    .accessibilityHidden(true)
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        .font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
                 }
 
                 if isSearching {
@@ -859,7 +864,8 @@ fileprivate struct CalcDashTile: View, Equatable {
                         .font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                 } else {
                     Text(kind.title)
-                        .font(.headline).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                        .font(.subheadline.weight(.semibold)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(kind.subtitle)
                         .font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                 }
@@ -897,12 +903,26 @@ fileprivate struct CalcDashSectionView: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing) {
-            HStack(spacing: 10) {
-                Image(systemName: icon).font(.headline)
-                Text(title).font(.headline)
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(accent)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.title3.weight(.semibold))
                 Spacer()
+                Text("\(items.count)")
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.primary.opacity(0.07)))
+                    .accessibilityLabel("\(items.count) tools")
             }
             .padding(.horizontal, 2)
+            .padding(.top, 6)
+            .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
 
             LazyVGrid(columns: columns, spacing: theme.spacing) {

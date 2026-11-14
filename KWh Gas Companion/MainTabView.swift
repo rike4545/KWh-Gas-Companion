@@ -864,9 +864,6 @@ fileprivate struct MainTabChargingCenterScreen: View {
     private var topPad:    CGFloat { max(4,  theme.spacing * 0.35) }
     private var bottomPad: CGFloat { max(24, theme.spacing * 2.0)  }
     private var isCompactLayout: Bool { horizontalSizeClass == .compact || dynamicTypeSize.isAccessibilitySize }
-    private var quickTileColumns: [GridItem] {
-        [GridItem(.adaptive(minimum: isCompactLayout ? 140 : 170), spacing: 10, alignment: .top)]
-    }
     private var metricColumns: [GridItem] {
         [GridItem(.adaptive(minimum: isCompactLayout ? 120 : 140), spacing: 10, alignment: .top)]
     }
@@ -940,8 +937,11 @@ fileprivate struct MainTabChargingCenterScreen: View {
                         }
 
                         Text(snapshot.primaryValue)
-                            .font(.system(size: 34, weight: .bold, design: .rounded))
+                            .font(.system(size: 38, weight: .semibold))
                             .monospacedDigit()
+                            .minimumScaleFactor(0.7)
+                            .lineLimit(1)
+                            .contentTransition(.numericText())
 
                         Text(snapshot.primaryCaption)
                             .font(.subheadline.weight(.medium))
@@ -970,14 +970,19 @@ fileprivate struct MainTabChargingCenterScreen: View {
                             MainTabMetricPlate(title: "Home / Fast", value: snapshot.homeFastSplitText)
                         }
 
-                        LazyVGrid(columns: quickTileColumns, spacing: 10) {
-                            quickTile("Charge Stats", "chart.bar.fill") { ChargeStatsOverviewScreen().inlineNav("Charge Stats") }
-                            quickTile("Plan Charge", "clock.badge.checkmark") { ChargingSchedulePlannerView().inlineNav("Planner") }
-                            quickTile("Recent Sessions", "clock.arrow.circlepath") { ChargeLogView().inlineNav("Charge Log") }
-                            quickTile("Import", "square.and.arrow.down") { ChargingImportHubView().inlineNav("Import Charging") }
+                        // Same icon-over-label action bar as the Home hero, so the two
+                        // primary tabs share one control language.
+                        Divider().opacity(0.65)
+                        HStack(alignment: .top, spacing: 4) {
+                            quickAction("Stats",  "chart.bar.fill")         { ChargeStatsOverviewScreen().inlineNav("Charge Stats") }
+                            quickAction("Plan",   "clock.badge.checkmark")  { ChargingSchedulePlannerView().inlineNav("Planner") }
+                            quickAction("Log",    "list.bullet.rectangle")  { ChargeLogView().inlineNav("Charge Log") }
+                            quickAction("Import", "square.and.arrow.down")  { ChargingImportHubView().inlineNav("Import Charging") }
                         }
 
-                        if let latest = snapshot.latestSession {
+                        // The "Recent" section below already lists the latest session;
+                        // only show it inline when that section is empty.
+                        if snapshot.recentSessions.isEmpty, let latest = snapshot.latestSession {
                             Divider().opacity(0.65)
                             MainTabRecentSessionRow(session: latest, accent: accent)
                         }
@@ -1072,25 +1077,19 @@ fileprivate struct MainTabChargingCenterScreen: View {
     }
 
     @ViewBuilder
-    private func quickTile<D: View>(
-        _ title: String, _ systemImage: String,
-        @ViewBuilder destination: () -> D
-    ) -> some View {
-        NavigationLink { destination() } label: {
-            MainTabQuickTile(theme: theme, accent: accent, title: title, systemImage: systemImage)
-        }
-        .buttonStyle(.plain)
-    }
-
-    @ViewBuilder
     private func quickAction<D: View>(
         _ title: String, _ systemImage: String,
         @ViewBuilder destination: () -> D
     ) -> some View {
         NavigationLink { destination() } label: {
-            TeslaQuickActionLabel(title: title, systemImage: systemImage)
+            if theme is TeslaTheme {
+                TeslaBareActionLabel(title: title, systemImage: systemImage)
+            } else {
+                TeslaQuickActionLabel(title: title, systemImage: systemImage)
+            }
         }
         .buttonStyle(.plain)
+        .accessibilityHint("Opens \(title)")
     }
 }
 

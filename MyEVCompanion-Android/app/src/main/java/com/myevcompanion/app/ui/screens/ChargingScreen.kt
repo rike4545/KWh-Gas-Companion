@@ -34,7 +34,7 @@ fun ChargingScreen(
 
     AppScreen(
         title = "Charging Data",
-        subtitle = "Import, reconcile, and review charging history the way the iOS charging hub does."
+        subtitle = "Import, reconcile, and review your charging history."
     ) {
         item {
             HeroCard(
@@ -79,7 +79,7 @@ fun ChargingScreen(
                         Text("Import Tesla CSV or export current data")
                     }
                     Text(
-                        text = "The Android fork now centers charging imports, exports, and ledger cleanup under the same hub structure used on iOS.",
+                        text = "Imports, exports, and ledger cleanup all live in the charging data hub.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -89,7 +89,7 @@ fun ChargingScreen(
         item {
             SectionCard(
                 title = "Data tools",
-                subtitle = "Core charging workflows mirrored from the iOS charging-data area"
+                subtitle = "Everything you need to keep charging records clean"
             ) {
                 MetricFlowRow(
                     items = listOf(
@@ -104,15 +104,19 @@ fun ChargingScreen(
         item {
             SectionCard(
                 title = "Provider price watch",
-                subtitle = "A portable version of the pricing panels from iOS"
+                subtitle = "Compare what charging costs where you plug in"
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     pricing.forEach { spot ->
                         Row(
                             modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(
+                                modifier = androidx.compose.ui.Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 Text(spot.provider, style = MaterialTheme.typography.titleMedium)
                                 Text(
                                     spot.summary,

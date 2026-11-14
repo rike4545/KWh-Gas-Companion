@@ -89,7 +89,7 @@ fun EditEntryScreen(
 
     AppScreen(
         title = "Expense Editor",
-        subtitle = "Add manual ownership costs, charging expenses, and general ledger entries with a more complete iOS-style form."
+        subtitle = "Log a charging session, an ownership cost, or any other expense."
     ) {
         item {
             SectionCard(

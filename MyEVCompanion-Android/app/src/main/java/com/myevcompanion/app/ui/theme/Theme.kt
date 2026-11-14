@@ -11,53 +11,71 @@ import androidx.compose.ui.graphics.Color
 import com.myevcompanion.app.core.AppState
 import com.myevcompanion.app.data.ThemeMode
 
+// Mirrors the iOS default "Tesla" theme (SystemTheme.swift / TeslaAppStyle.swift):
+// flat near-black canvas, #1C1C1E cards, Tesla blue #3E6AE1 for actions,
+// Tesla red #E31937 reserved for the floor glow and low-battery states.
+
+object EVBrand {
+    val TeslaBlue = Color(0xFF3E6AE1)
+    val TeslaRed = Color(0xFFE31937)
+    val ChargeGreen = Color(0xFF30D158)
+    val Ink = Color(0xFF171A20)
+}
+
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF1E5BFF),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFDCE7FF),
-    onPrimaryContainer = Color(0xFF10204B),
-    secondary = Color(0xFF28745D),
+    primary = EVBrand.TeslaBlue,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFE3EAFB),
+    onPrimaryContainer = Color(0xFF0F2459),
+    secondary = Color(0xFF1F8A4C),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD8F3E8),
-    onSecondaryContainer = Color(0xFF0E2D23),
-    tertiary = Color(0xFFE5484D),
-    tertiaryContainer = Color(0xFFFFE1E3),
-    onTertiaryContainer = Color(0xFF5E1117),
-    background = Color(0xFFF3F6FB),
-    onBackground = Color(0xFF10131A),
-    surface = Color(0xFFFBFCFF),
-    onSurface = Color(0xFF161A22),
-    surfaceContainer = Color(0xFFF6F8FD),
-    surfaceContainerHigh = Color(0xFFEFF3FA),
-    surfaceVariant = Color(0xFFE9EEF8),
-    onSurfaceVariant = Color(0xFF536072),
-    outline = Color(0xFFC7D1E0),
-    outlineVariant = Color(0xFFDCE4F0)
+    secondaryContainer = Color(0xFFDDF3E5),
+    onSecondaryContainer = Color(0xFF0B2E19),
+    tertiary = EVBrand.TeslaRed,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFDE2E5),
+    onTertiaryContainer = Color(0xFF5C0A15),
+    background = Color(0xFFF4F4F4),
+    onBackground = EVBrand.Ink,
+    surface = Color.White,
+    onSurface = EVBrand.Ink,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFAFAFA),
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color(0xFFF0F0F1),
+    surfaceContainerHighest = Color(0xFFE8E8EA),
+    surfaceVariant = Color(0xFFEDEEEF),
+    onSurfaceVariant = Color(0xFF5C5E62),
+    outline = Color(0xFFD4D5D8),
+    outlineVariant = Color(0xFFE6E7E9)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF79A2FF),
-    onPrimary = Color(0xFF091329),
-    primaryContainer = Color(0xFF1F3B78),
-    onPrimaryContainer = Color(0xFFE3EBFF),
-    secondary = Color(0xFF7DD9BA),
-    onSecondary = Color(0xFF062018),
-    secondaryContainer = Color(0xFF184E3F),
-    onSecondaryContainer = Color(0xFFD9F7ED),
-    tertiary = Color(0xFFFF8B8F),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFF6E2429),
-    onTertiaryContainer = Color(0xFFFFE1E3),
-    background = Color(0xFF0A1019),
-    onBackground = Color(0xFFF2F6FC),
-    surface = Color(0xFF111A26),
-    onSurface = Color(0xFFF3F7FD),
-    surfaceContainer = Color(0xFF141F2D),
-    surfaceContainerHigh = Color(0xFF1A2737),
-    surfaceVariant = Color(0xFF172231),
-    onSurfaceVariant = Color(0xFFB0BED3),
-    outline = Color(0xFF2A3950),
-    outlineVariant = Color(0xFF1D2A3B)
+    primary = Color(0xFF6C8FF0),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF1E3268),
+    onPrimaryContainer = Color(0xFFDCE5FF),
+    secondary = EVBrand.ChargeGreen,
+    onSecondary = Color(0xFF00210E),
+    secondaryContainer = Color(0xFF123D24),
+    onSecondaryContainer = Color(0xFFCFF5DC),
+    tertiary = Color(0xFFFF5C6E),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFF5A0F1A),
+    onTertiaryContainer = Color(0xFFFFDADF),
+    background = Color.Black,
+    onBackground = Color(0xFFF5F5F7),
+    surface = Color(0xFF1C1C1E),
+    onSurface = Color(0xFFF5F5F7),
+    surfaceContainerLowest = Color(0xFF0A0A0A),
+    surfaceContainerLow = Color(0xFF141416),
+    surfaceContainer = Color(0xFF1C1C1E),
+    surfaceContainerHigh = Color(0xFF2C2C2E),
+    surfaceContainerHighest = Color(0xFF3A3A3C),
+    surfaceVariant = Color(0xFF2C2C2E),
+    onSurfaceVariant = Color(0xFF9A9AA0),
+    outline = Color(0xFF2E2E31),
+    outlineVariant = Color(0xFF232326)
 )
 
 @Composable

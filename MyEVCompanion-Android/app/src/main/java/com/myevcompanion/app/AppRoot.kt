@@ -1,6 +1,7 @@
 package com.myevcompanion.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -27,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.navigation.NavType
@@ -81,7 +81,7 @@ fun AppRoot(appState: AppState) {
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
+                    containerColor = MaterialTheme.colorScheme.background,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
                     actionIconContentColor = MaterialTheme.colorScheme.onBackground
@@ -108,22 +108,16 @@ fun AppRoot(appState: AppState) {
                     shadowElevation = 0.dp
                 ) {
                     NavigationBar(
-                        modifier = Modifier.background(
-                            brush = Brush.horizontalGradient(
-                                colors = if (isDark) {
-                                    listOf(
-                                        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
-                                    )
-                                } else {
-                                    listOf(
-                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-                                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f)
-                                    )
-                                }
+                        modifier = Modifier
+                            .background(
+                                color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.97f),
+                                shape = RoundedCornerShape(20.dp)
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (isDark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.07f),
+                                shape = RoundedCornerShape(20.dp)
                             ),
-                            shape = RoundedCornerShape(20.dp)
-                        ),
                         containerColor = Color.Transparent,
                         tonalElevation = 0.dp
                     ) {
@@ -141,9 +135,9 @@ fun AppRoot(appState: AppState) {
                                     }
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = if (isDark) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
                                     selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.9f else 1f),
+                                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.12f),
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 ),

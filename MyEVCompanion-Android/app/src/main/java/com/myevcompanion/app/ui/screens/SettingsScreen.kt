@@ -35,7 +35,7 @@ fun SettingsScreen(appState: AppState) {
 
     AppScreen(
         title = "Settings",
-        subtitle = "A cleaner control center for theme behavior, tactile feedback, and monetization toggles."
+        subtitle = "Appearance, haptics, and ads."
     ) {
         item {
             SectionCard(
@@ -128,22 +128,22 @@ fun SettingsScreen(appState: AppState) {
         }
         item {
             SectionCard(
-                title = "iOS parity",
-                subtitle = "Calculator and fork coverage checked against the iOS catalog"
+                title = "Tool catalog",
+                subtitle = "Same calculators as My EV Companion on iPhone and iPad"
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     MetricFlowRow(
                         items = listOf(
-                            "iOS calculators" to IosParityCatalog.coverageLabel(),
+                            "Calculators" to IosParityCatalog.coverageLabel(),
                             "Missing" to missingIosTools.size.toString(),
-                            "Android bridge hubs" to IosParityCatalog.androidParityBridgeTitles.size.toString()
+                            "Hubs" to IosParityCatalog.androidParityBridgeTitles.size.toString()
                         )
                     )
                     Text(
                         text = if (missingIosTools.isEmpty()) {
-                            "Every iOS calculator title is represented in Android. Bridge hubs cover iOS-only areas such as direct connection, widgets, agent context, and import onboarding."
+                            "Every calculator from the iPhone and iPad app is here, plus hubs for direct connection, widgets, and import setup."
                         } else {
-                            "Missing from Android: ${missingIosTools.joinToString()}"
+                            "Coming to Android: ${missingIosTools.joinToString()}"
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

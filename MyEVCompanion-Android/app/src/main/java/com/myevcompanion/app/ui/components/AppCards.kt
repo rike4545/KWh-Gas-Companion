@@ -32,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -47,6 +49,7 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.myevcompanion.app.ads.AdMobConfig
+import com.myevcompanion.app.ui.theme.EVBrand
 
 @Composable
 fun HeroCard(
@@ -57,34 +60,15 @@ fun HeroCard(
     modifier: Modifier = Modifier
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.2f
+    val shape = RoundedCornerShape(22.dp)
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = subtleCardBorder(RoundedCornerShape(22.dp)),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = subtleCardBorder(shape),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .defaultMinSize(minHeight = 196.dp)
-                .background(
-                    Brush.linearGradient(
-                        colors = if (isDark) {
-                            listOf(
-                                MaterialTheme.colorScheme.surfaceContainerHigh,
-                                Color(0xFF152235),
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f)
-                            )
-                        } else {
-                            listOf(
-                                MaterialTheme.colorScheme.surface,
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.66f),
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.54f)
-                            )
-                        }
-                    )
-                )
-        ) {
+        Box(modifier = Modifier.defaultMinSize(minHeight = 196.dp)) {
             if (imageRes != null) {
                 Image(
                     painter = painterResource(imageRes),
@@ -92,46 +76,54 @@ fun HeroCard(
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop
                 )
-            }
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        brush = Brush.linearGradient(
-                            colors = if (isDark) {
-                                listOf(
-                                    Color(0xD10B1018),
-                                    Color(0xB5141B29),
-                                    Color(0x9620172B)
-                                )
-                            } else {
-                                listOf(
-                                    Color(0xA8FFFFFF),
-                                    Color(0x91E9F0FF),
-                                    Color(0x8CF7EDF3)
-                                )
-                            }
+                // Scrim so the text stays legible over any photo.
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = if (isDark) {
+                                    listOf(Color.Black.copy(alpha = 0.84f), Color.Black.copy(alpha = 0.66f))
+                                } else {
+                                    listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.74f))
+                                }
+                            )
                         )
-                    )
-            )
+                )
+            } else if (isDark) {
+                // Red floor glow, as under the car on the iOS hero.
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .drawBehind {
+                            drawRect(
+                                Brush.radialGradient(
+                                    colors = listOf(EVBrand.TeslaRed.copy(alpha = 0.30f), Color.Transparent),
+                                    center = Offset(size.width / 2f, size.height),
+                                    radius = size.width * 0.55f
+                                )
+                            )
+                        }
+                )
+            }
             Column(
                 modifier = Modifier.padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = eyebrow,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isDark) Color(0xFFBFD4FF) else Color(0xFF3155A5)
+                    text = eyebrow.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = title,
                     style = MaterialTheme.typography.headlineLarge,
-                    color = if (isDark) Color.White else Color(0xFF10131A)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (isDark) Color.White.copy(alpha = 0.82f) else Color(0xFF556173)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -148,7 +140,7 @@ fun ImageShowcaseCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         border = subtleCardBorder(RoundedCornerShape(18.dp)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -187,56 +179,33 @@ fun SectionCard(
     subtitle: String? = null,
     content: @Composable () -> Unit
 ) {
+    val shape = RoundedCornerShape(18.dp)
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.Transparent
-        ),
-        border = subtleCardBorder(RoundedCornerShape(18.dp)),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = subtleCardBorder(shape),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f)
-                        )
-                    )
-                )
+        Column(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .padding(start = 20.dp, top = 18.dp)
-                    .size(width = 44.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary,
-                                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.7f)
-                            )
-                        )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-            )
-            Column(
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(text = title, style = MaterialTheme.typography.titleLarge)
-                    if (subtitle != null) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
-                content()
             }
+            content()
         }
     }
 }
@@ -250,25 +219,22 @@ fun MetricChip(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
-        border = subtleCardBorder(RoundedCornerShape(14.dp))
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 28.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.75f))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text(text = value, style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -287,9 +253,11 @@ fun LabelPill(
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             style = MaterialTheme.typography.labelLarge,
-            color = color
+            color = color,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
@@ -302,35 +270,17 @@ fun DecorativeBadge(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f)
-                    )
-                )
-            )
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(999.dp)
-            )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(Color(0xFFD5FFF2))
-                .padding(4.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Bolt,
-                contentDescription = null,
-                tint = Color(0xFF154A39)
-            )
-        }
+        Icon(
+            imageVector = Icons.Default.Bolt,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(16.dp)
+        )
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
@@ -372,7 +322,7 @@ fun AdBannerCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         border = subtleCardBorder(RoundedCornerShape(18.dp)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -385,15 +335,20 @@ fun AdBannerCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Campaign, contentDescription = null)
+                Icon(
+                    Icons.Default.Campaign,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
                 Text(
-                    text = "Sponsored",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    text = "SPONSORED",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
-                text = "This banner is loaded from Google Mobile Ads and kept in its own section so it does not crowd navigation or primary actions.",
+                text = "Ads help keep My EV Companion free.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -424,14 +379,7 @@ fun AdBannerCard(
                             .fillMaxWidth()
                             .height(adHeight)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFF1F6FEB).copy(alpha = 0.10f),
-                                        Color(0xFF16C79A).copy(alpha = 0.10f)
-                                    )
-                                )
-                            )
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f))
                             .padding(horizontal = 8.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -449,10 +397,11 @@ fun AdBannerCard(
 @Composable
 private fun subtleCardBorder(shape: Shape = RoundedCornerShape(24.dp)): androidx.compose.foundation.BorderStroke {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.2f
+    // Hairline, like the iOS Tesla cards (separator at ~7% opacity).
     val color = if (isDark) {
-        MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
+        Color.White.copy(alpha = 0.07f)
     } else {
-        MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+        Color.Black.copy(alpha = 0.07f)
     }
     return androidx.compose.foundation.BorderStroke(1.dp, color)
 }

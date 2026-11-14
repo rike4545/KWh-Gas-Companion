@@ -88,6 +88,43 @@ struct TeslaBatteryPill: View {
     }
 }
 
+// MARK: - Range bar
+
+/// Full-width state-of-charge bar under the hero range figure, like the Tesla app's
+/// range readout. Red at 20% and below, green while fast charging, otherwise the
+/// primary ink colour so it stays calm on the black canvas.
+struct TeslaRangeBar: View {
+    let percent: Double
+    var isCharging: Bool = false
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var fraction: CGFloat { CGFloat(min(max(percent, 0), 100) / 100) }
+
+    private var fill: Color {
+        if percent <= 20 { return Color(hex: "#E31937") }
+        if isCharging { return Color(hex: "#30D158") }
+        return scheme == .dark ? Color.white.opacity(0.92) : Color(hex: "#171A20")
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.primary.opacity(scheme == .dark ? 0.14 : 0.09))
+                Capsule()
+                    .fill(fill)
+                    .frame(width: max(6, geo.size.width * fraction))
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: fraction)
+            }
+        }
+        .frame(height: 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Battery \(Int(percent.rounded())) percent")
+    }
+}
+
 // MARK: - Hero stage
 
 /// Vehicle name, battery pill and a status line over a red floor glow.
