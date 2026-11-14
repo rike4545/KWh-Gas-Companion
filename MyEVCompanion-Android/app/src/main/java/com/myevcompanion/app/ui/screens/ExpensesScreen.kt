@@ -135,13 +135,13 @@ fun ExpensesScreen(
                 ) {
                     LabelPill(
                         text = "All",
-                        color = if (selectedCategory == "All") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        color = if (selectedCategory == "All") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.clickable { selectedCategory = "All" }
                     )
                     EntryCategory.entries.forEach { category ->
                         LabelPill(
                             text = category.label,
-                            color = if (selectedCategory == category.name) category.tint else MaterialTheme.colorScheme.outline,
+                            color = if (selectedCategory == category.name) category.tint else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.clickable { selectedCategory = category.name }
                         )
                     }

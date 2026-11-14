@@ -77,3 +77,11 @@ val Typography = Typography(
         letterSpacing = 1.2.sp
     )
 )
+
+/** Rivian look: heavier, slightly tighter headlines. Body text is unchanged. */
+val RivianTypography = Typography.copy(
+    displayLarge = Typography.displayLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+    headlineLarge = Typography.headlineLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+    headlineMedium = Typography.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+    titleLarge = Typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+)

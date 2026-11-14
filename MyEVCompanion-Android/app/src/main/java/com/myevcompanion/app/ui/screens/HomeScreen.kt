@@ -1,5 +1,13 @@
 package com.myevcompanion.app.ui.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.CarRental
+import androidx.compose.material.icons.filled.ElectricBolt
+import com.myevcompanion.app.ui.components.VehicleAction
+import com.myevcompanion.app.ui.components.VehicleHero
+import com.myevcompanion.app.ui.navigation.TopLevelDestination
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,13 +37,15 @@ import com.myevcompanion.app.data.EntryCategory
 import com.myevcompanion.app.data.entryDateFormatter
 import com.myevcompanion.app.ui.components.AdBannerCard
 import com.myevcompanion.app.ui.components.HeroCard
-import com.myevcompanion.app.ui.components.ImageShowcaseCard
 import com.myevcompanion.app.ui.components.LabelPill
 import com.myevcompanion.app.ui.components.MetricFlowRow
 import com.myevcompanion.app.ui.components.SectionCard
 
 @Composable
-fun HomeScreen(appState: AppState) {
+fun HomeScreen(
+    appState: AppState,
+    onNavigate: (String) -> Unit = {}
+) {
     val entries by appState.entriesStore.entries.collectAsState()
     val sessions by appState.teslaFiStore.sessions.collectAsState()
     val selectedVehicleId by appState.profileStore.selectedVehicleId.collectAsState()
@@ -82,11 +92,38 @@ fun HomeScreen(appState: AppState) {
         }
     }
 
+    val activeVehicle = snapshot.activeVehicle
+    val latestSession = remember(sessions, activeVehicle) {
+        sessions.filter { activeVehicle == null || it.vehicleId == activeVehicle.id }
+            .maxByOrNull { it.startedAt }
+    }
+
     AppScreen(
         title = "Drive smarter.",
-        subtitle = "Track charging costs, vehicle efficiency, and ownership insights from one dashboard."
+        subtitle = "Track charging costs, vehicle efficiency, and ownership insights from one dashboard.",
+        // With a vehicle, the vehicle name is the page title, as in the Tesla and Rivian apps.
+        showHeader = activeVehicle == null
     ) {
-        item {
+        if (activeVehicle != null) {
+            item {
+                val soc = latestSession?.endSoc
+                VehicleHero(
+                    name = activeVehicle.name.ifBlank { activeVehicle.model },
+                    subtitle = "${activeVehicle.year} ${activeVehicle.make} ${activeVehicle.model}",
+                    artRes = activeVehicle.artworkRes(),
+                    batteryPercent = soc,
+                    rangeMiles = soc?.let { (activeVehicle.estimatedRangeMiles * it / 100.0).toInt() },
+                    status = latestSession?.let { vehicleStatusLine(it.startedAt, it.stationName) }
+                        ?: "No charging sessions yet",
+                    actions = listOf(
+                        VehicleAction("Charging", Icons.Filled.ElectricBolt) { onNavigate(TopLevelDestination.Charging.route) },
+                        VehicleAction("Expenses", Icons.AutoMirrored.Filled.ReceiptLong) { onNavigate(TopLevelDestination.Expenses.route) },
+                        VehicleAction("Garage", Icons.Filled.CarRental) { onNavigate(TopLevelDestination.Vehicles.route) },
+                        VehicleAction("Tools", Icons.Filled.Build) { onNavigate(TopLevelDestination.Tools.route) }
+                    )
+                )
+            }
+        } else item {
             HeroCard(
                 eyebrow = "Dashboard",
                 title = "Your charging life in one glance",
@@ -272,16 +309,6 @@ fun HomeScreen(appState: AppState) {
                         "Charging sessions" to sessions.size.toString(),
                         "Imported charging rows" to chargingEntries.size.toString()
                     )
-                )
-            }
-        }
-        snapshot.activeVehicle?.let { vehicle ->
-            item {
-                ImageShowcaseCard(
-                    imageRes = vehicle.artworkRes(),
-                    isVehicleArt = true,
-                    title = "${vehicle.make} ${vehicle.model}",
-                    subtitle = "Your active vehicle"
                 )
             }
         }
@@ -515,4 +542,15 @@ private fun ActivityRow(
             }
         }
     }
+}
+
+/** "Last charged 2d ago · Supercharger Riverhead", the Tesla-app status line. */
+private fun vehicleStatusLine(at: java.time.LocalDateTime, station: String): String {
+    val hours = java.time.Duration.between(at, java.time.LocalDateTime.now()).toHours().coerceAtLeast(0)
+    val ago = when {
+        hours < 1 -> "Just charged"
+        hours < 24 -> "Last charged ${hours}h ago"
+        else -> "Last charged ${hours / 24}d ago"
+    }
+    return if (station.isBlank()) ago else "$ago · $station"
 }

@@ -1,5 +1,20 @@
 package com.myevcompanion.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import com.myevcompanion.app.data.BrandStyle
+import com.myevcompanion.app.ui.theme.EVBrand
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,6 +43,7 @@ import com.myevcompanion.app.ui.components.SectionCard
 @Composable
 fun SettingsScreen(appState: AppState) {
     val themeMode by appState.appearance.themeMode.collectAsState()
+    val brandStyle by appState.appearance.brandStyle.collectAsState()
     val hapticsEnabled by appState.uiSettings.hapticsEnabled.collectAsState()
     val showAds by appState.uiSettings.showAds.collectAsState()
     val aiSettings by appState.aiSettings.settings.collectAsState()
@@ -39,23 +55,43 @@ fun SettingsScreen(appState: AppState) {
     ) {
         item {
             SectionCard(
+                title = "Style",
+                subtitle = "Choose the look of the whole app"
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    BrandStyle.entries.forEach { style ->
+                        StyleOption(
+                            style = style,
+                            selected = brandStyle == style,
+                            onClick = { appState.appearance.setBrandStyle(style) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            SectionCard(
                 title = "Appearance",
-                subtitle = "Material 3 theming with a custom palette inspired by the app's EV and road-trip feel"
+                subtitle = "Light, dark, or follow your phone"
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     LabelPill(
                         text = "Light",
-                        color = if (themeMode == ThemeMode.LIGHT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        color = if (themeMode == ThemeMode.LIGHT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.clickable { appState.appearance.setThemeMode(ThemeMode.LIGHT) }
                     )
                     LabelPill(
                         text = "Dark",
-                        color = if (themeMode == ThemeMode.DARK) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        color = if (themeMode == ThemeMode.DARK) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.clickable { appState.appearance.setThemeMode(ThemeMode.DARK) }
                     )
                     LabelPill(
                         text = "System",
-                        color = if (themeMode == ThemeMode.SYSTEM) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        color = if (themeMode == ThemeMode.SYSTEM) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.clickable { appState.appearance.setThemeMode(ThemeMode.SYSTEM) }
                     )
                 }
@@ -186,5 +222,61 @@ private fun ThemeMode.displayName(): String {
     val raw = name.lowercase()
     return raw.replaceFirstChar { char ->
         if (char.isLowerCase()) char.titlecase() else char.toString()
+    }
+}
+
+/** A small preview swatch of each look: canvas, card, and accent. */
+@Composable
+private fun StyleOption(
+    style: BrandStyle,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val (canvas, card, accent) = when (style) {
+        BrandStyle.TESLA -> Triple(Color.Black, Color(0xFF1C1C1E), EVBrand.TeslaRed)
+        BrandStyle.RIVIAN -> Triple(EVBrand.RivianSlate, Color(0xFF272C33), EVBrand.RivianYellow)
+    }
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                shape = shape
+            )
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(canvas)
+                .padding(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .clip(RoundedCornerShape(if (style == BrandStyle.RIVIAN) 10.dp else 6.dp))
+                    .background(card)
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .size(width = 36.dp, height = 6.dp)
+                    .clip(CircleShape)
+                    .background(accent)
+            )
+        }
+        Text(
+            text = style.displayName,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }

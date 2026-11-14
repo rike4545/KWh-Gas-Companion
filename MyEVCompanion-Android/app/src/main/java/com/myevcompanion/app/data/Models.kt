@@ -7,6 +7,12 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
+/** Overall look, mirroring the iOS theme picker's Tesla and Rivian presets. */
+enum class BrandStyle(val displayName: String) {
+    TESLA("Tesla"),
+    RIVIAN("Rivian")
+}
+
 enum class ThemeMode {
     LIGHT,
     DARK,

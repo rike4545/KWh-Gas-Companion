@@ -5,10 +5,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import com.myevcompanion.app.core.AppState
+import com.myevcompanion.app.data.BrandStyle
 import com.myevcompanion.app.data.ThemeMode
 
 // Mirrors the iOS default "Tesla" theme (SystemTheme.swift / TeslaAppStyle.swift):
@@ -20,7 +23,15 @@ object EVBrand {
     val TeslaRed = Color(0xFFE31937)
     val ChargeGreen = Color(0xFF30D158)
     val Ink = Color(0xFF171A20)
+
+    // Rivian (iOS RivianTheme): yellow #F5B400, warm sand light surfaces, slate dark.
+    val RivianYellow = Color(0xFFF5B400)
+    val RivianSand = Color(0xFFF5F3EE)
+    val RivianSlate = Color(0xFF14171B)
 }
+
+/** The active look. Components read this for corner radii, glows and the vehicle hero. */
+val LocalBrandStyle = staticCompositionLocalOf { BrandStyle.TESLA }
 
 private val LightColors = lightColorScheme(
     primary = EVBrand.TeslaBlue,
@@ -78,6 +89,62 @@ private val DarkColors = darkColorScheme(
     outlineVariant = Color(0xFF232326)
 )
 
+private val RivianLightColors = lightColorScheme(
+    primary = Color(0xFF8A6400),          // readable yellow-brown for text and icons on sand
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFE7A8),
+    onPrimaryContainer = Color(0xFF2B1F00),
+    secondary = Color(0xFF3F6B4F),        // forest green
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFDCEBDF),
+    onSecondaryContainer = Color(0xFF0F2A19),
+    tertiary = EVBrand.RivianYellow,
+    onTertiary = Color.Black,
+    tertiaryContainer = Color(0xFFFFEDC0),
+    onTertiaryContainer = Color(0xFF2B1F00),
+    background = EVBrand.RivianSand,
+    onBackground = Color(0xFF1B1D1A),
+    surface = Color(0xFFFBFAF7),
+    onSurface = Color(0xFF1B1D1A),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF8F6F1),
+    surfaceContainer = Color(0xFFFBFAF7),
+    surfaceContainerHigh = Color(0xFFEDE9DF),
+    surfaceContainerHighest = Color(0xFFE4DFD3),
+    surfaceVariant = Color(0xFFEDE9DF),
+    onSurfaceVariant = Color(0xFF615E55),
+    outline = Color(0xFFD9D3C6),
+    outlineVariant = Color(0xFFE6E1D6)
+)
+
+private val RivianDarkColors = darkColorScheme(
+    primary = EVBrand.RivianYellow,
+    onPrimary = Color.Black,
+    primaryContainer = Color(0xFF4A3700),
+    onPrimaryContainer = Color(0xFFFFE7A8),
+    secondary = Color(0xFF8FC3A0),
+    onSecondary = Color(0xFF0A2414),
+    secondaryContainer = Color(0xFF24402E),
+    onSecondaryContainer = Color(0xFFD3EEDC),
+    tertiary = EVBrand.RivianYellow,
+    onTertiary = Color.Black,
+    tertiaryContainer = Color(0xFF4A3700),
+    onTertiaryContainer = Color(0xFFFFE7A8),
+    background = EVBrand.RivianSlate,
+    onBackground = Color(0xFFF2F0EA),
+    surface = Color(0xFF1D2126),
+    onSurface = Color(0xFFF2F0EA),
+    surfaceContainerLowest = Color(0xFF0E1013),
+    surfaceContainerLow = Color(0xFF181B20),
+    surfaceContainer = Color(0xFF1D2126),
+    surfaceContainerHigh = Color(0xFF272C33),
+    surfaceContainerHighest = Color(0xFF31373F),
+    surfaceVariant = Color(0xFF272C33),
+    onSurfaceVariant = Color(0xFFA9AAA4),
+    outline = Color(0xFF353B43),
+    outlineVariant = Color(0xFF2A2F36)
+)
+
 @Composable
 fun MyEVCompanionTheme(
     appState: AppState,
@@ -91,9 +158,17 @@ fun MyEVCompanionTheme(
         ThemeMode.SYSTEM -> systemDark
     }
 
-    MaterialTheme(
-        colorScheme = if (useDark) DarkColors else LightColors,
-        typography = Typography,
-        content = content
-    )
+    val brandStyle by appState.appearance.brandStyle.collectAsState()
+    val colors = when (brandStyle) {
+        BrandStyle.TESLA -> if (useDark) DarkColors else LightColors
+        BrandStyle.RIVIAN -> if (useDark) RivianDarkColors else RivianLightColors
+    }
+
+    CompositionLocalProvider(LocalBrandStyle provides brandStyle) {
+        MaterialTheme(
+            colorScheme = colors,
+            typography = if (brandStyle == BrandStyle.RIVIAN) RivianTypography else Typography,
+            content = content
+        )
+    }
 }

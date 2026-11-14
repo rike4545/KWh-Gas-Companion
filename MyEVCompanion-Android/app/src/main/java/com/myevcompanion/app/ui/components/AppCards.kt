@@ -50,7 +50,9 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.myevcompanion.app.ads.AdMobConfig
+import com.myevcompanion.app.data.BrandStyle
 import com.myevcompanion.app.ui.theme.EVBrand
+import com.myevcompanion.app.ui.theme.LocalBrandStyle
 
 @Composable
 fun HeroCard(
@@ -93,7 +95,7 @@ fun HeroCard(
                             )
                         )
                 )
-            } else if (isDark) {
+            } else if (isDark && LocalBrandStyle.current == BrandStyle.TESLA) {
                 // Red floor glow, as under the car on the iOS hero.
                 Box(
                     modifier = Modifier
@@ -133,48 +135,6 @@ fun HeroCard(
                 }
             }
         }
-    }
-}
-
-/**
- * The car centred on its own "stage", with a red floor glow beneath it in dark mode,
- * like the iOS dashboard hero.
- */
-@Composable
-fun VehicleStage(artRes: Int, modifier: Modifier = Modifier) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.2f
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(200.dp)
-            // Rounded so artwork with a solid studio background reads as a framed panel.
-            .clip(RoundedCornerShape(16.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        if (isDark) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .drawBehind {
-                        drawRect(
-                            Brush.radialGradient(
-                                colors = listOf(EVBrand.TeslaRed.copy(alpha = 0.32f), Color.Transparent),
-                                center = Offset(size.width / 2f, size.height * 0.85f),
-                                radius = size.width * 0.42f
-                            )
-                        )
-                    }
-            )
-        }
-        Image(
-            painter = painterResource(artRes),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            // The art is square with padding around the car: fill the width and crop
-            // the empty top and bottom so the car is large and stays centred.
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.Center
-        )
     }
 }
 

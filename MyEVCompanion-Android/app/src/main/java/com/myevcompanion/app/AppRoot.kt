@@ -156,7 +156,16 @@ fun AppRoot(appState: AppState) {
                 startDestination = TopLevelDestination.Home.route
             ) {
                 composable(TopLevelDestination.Home.route) {
-                    HomeScreen(appState = appState)
+                    HomeScreen(
+                        appState = appState,
+                        onNavigate = { route ->
+                            navController.navigate(route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
                 }
                 composable(TopLevelDestination.Charging.route) {
                     ChargingScreen(

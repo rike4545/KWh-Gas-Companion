@@ -102,13 +102,13 @@ fun EditEntryScreen(
                 ) {
                     LabelPill(
                         text = "No vehicle",
-                        color = if (selectedVehicleId.isBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        color = if (selectedVehicleId.isBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.clickable { selectedVehicleId = "" }
                     )
                     vehicles.forEach { vehicle ->
                         LabelPill(
                             text = vehicle.name,
-                            color = if (selectedVehicleId == vehicle.id) vehicle.accent else MaterialTheme.colorScheme.outline,
+                            color = if (selectedVehicleId == vehicle.id) vehicle.accent else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.clickable { selectedVehicleId = vehicle.id }
                         )
                     }
