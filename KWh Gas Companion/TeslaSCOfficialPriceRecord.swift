@@ -1237,7 +1237,7 @@ private extension TeslaSCOfficialPriceRecord {
 
     var mapsURL: URL? {
         if let coordinate {
-            var comps = URLComponents(string: "http://maps.apple.com/")!
+            var comps = URLComponents(string: "https://maps.apple.com/")!
             comps.queryItems = [
                 .init(name: "ll", value: "\(coordinate.latitude),\(coordinate.longitude)"),
                 .init(name: "q", value: title)
@@ -1247,7 +1247,7 @@ private extension TeslaSCOfficialPriceRecord {
 
         let address = addressLines.joined(separator: ", ")
         guard !address.isEmpty else { return nil }
-        var comps = URLComponents(string: "http://maps.apple.com/")!
+        var comps = URLComponents(string: "https://maps.apple.com/")!
         comps.queryItems = [
             .init(name: "q", value: "\(title), \(address)")
         ]
