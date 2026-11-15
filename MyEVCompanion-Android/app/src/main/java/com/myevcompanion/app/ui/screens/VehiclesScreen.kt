@@ -23,6 +23,7 @@ import com.myevcompanion.app.data.VehicleProfile
 import com.myevcompanion.app.ui.components.AdBannerCard
 import com.myevcompanion.app.ui.components.HeroCard
 import com.myevcompanion.app.ui.components.ImageShowcaseCard
+import com.myevcompanion.app.ui.components.VehicleHero
 import com.myevcompanion.app.ui.components.LabelPill
 import com.myevcompanion.app.ui.components.LabeledField
 import com.myevcompanion.app.ui.components.MetricFlowRow
@@ -72,17 +73,28 @@ fun VehiclesScreen(appState: AppState) {
         subtitle = "A garage-first home for vehicle profiles, care workflows, and import-ready details."
     ) {
         item {
-            HeroCard(
-                eyebrow = "Vehicles",
-                title = selected?.name ?: "Your EV garage",
-                subtitle = selected?.notes ?: "Add your first vehicle below so charging imports and manual entries attach to real garage data.",
-                imageRes = selected?.artworkRes() ?: homeHeroArtwork
-            )
+            if (selected != null) {
+                VehicleHero(
+                    name = selected.name.ifBlank { selected.model },
+                    subtitle = "${selected.year} ${selected.make} ${selected.model}",
+                    artRes = selected.artworkRes(),
+                    batteryPercent = null,
+                    rangeMiles = selected.estimatedRangeMiles.toInt().takeIf { it > 0 },
+                    status = selected.notes.ifBlank { "${selected.year} ${selected.make} ${selected.model}" }
+                )
+            } else {
+                HeroCard(
+                    eyebrow = "Vehicles",
+                    title = "Your EV garage",
+                    subtitle = "Add your first vehicle below so charging imports and manual entries attach to real garage data.",
+                    imageRes = homeHeroArtwork
+                )
+            }
         }
         item {
             SectionCard(
                 title = "Story and care",
-                subtitle = "The iOS garage mixes profiles with service-aware shortcuts, so Android now starts there too."
+                subtitle = "Your vehicle profiles, with service shortcuts close at hand."
             ) {
                 MetricFlowRow(
                     items = listOf(
@@ -155,8 +167,9 @@ fun VehiclesScreen(appState: AppState) {
             item {
                 ImageShowcaseCard(
                     imageRes = vehicle.artworkRes(),
+                    isVehicleArt = true,
                     title = "${vehicle.year} ${vehicle.make} ${vehicle.model}",
-                    subtitle = "Imported iOS vehicle artwork is now visible directly in the garage experience."
+                    subtitle = "Artwork for the vehicles in your garage."
                 )
             }
         }

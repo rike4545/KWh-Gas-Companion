@@ -249,9 +249,11 @@ struct MainTabView: View {
                         .accessibilityAddTraits(.isStaticText)
                 }
             }
-            .tint(accent)
+            .tint(accent.readableTint)
             .environment(\.adsInlineEnabled, false)
-            .preferredColorScheme(appearance.preferredColorScheme)
+            // Roadster's palette is dark-only (see KWh_Gas_CompanionApp); keep this
+            // inner preference from switching it back to Light Mode.
+            .preferredColorScheme(themePresetRaw.lowercased() == ThemeStyle.roadster.rawValue ? .dark : appearance.preferredColorScheme)
             .sheet(isPresented: $showingSettings) { settingsSheet }
             .photosPicker(isPresented: $showAvatarPicker, selection: $avatarPickerItem, matching: .images)
             .onChange(of: avatarPickerItem) { _, newItem in
@@ -864,9 +866,6 @@ fileprivate struct MainTabChargingCenterScreen: View {
     private var topPad:    CGFloat { max(4,  theme.spacing * 0.35) }
     private var bottomPad: CGFloat { max(24, theme.spacing * 2.0)  }
     private var isCompactLayout: Bool { horizontalSizeClass == .compact || dynamicTypeSize.isAccessibilitySize }
-    private var quickTileColumns: [GridItem] {
-        [GridItem(.adaptive(minimum: isCompactLayout ? 140 : 170), spacing: 10, alignment: .top)]
-    }
     private var metricColumns: [GridItem] {
         [GridItem(.adaptive(minimum: isCompactLayout ? 120 : 140), spacing: 10, alignment: .top)]
     }
@@ -940,8 +939,11 @@ fileprivate struct MainTabChargingCenterScreen: View {
                         }
 
                         Text(snapshot.primaryValue)
-                            .font(.system(size: 34, weight: .bold, design: .rounded))
+                            .font(.system(size: 38, weight: .semibold))
                             .monospacedDigit()
+                            .minimumScaleFactor(0.7)
+                            .lineLimit(1)
+                            .contentTransition(.numericText())
 
                         Text(snapshot.primaryCaption)
                             .font(.subheadline.weight(.medium))
@@ -970,14 +972,19 @@ fileprivate struct MainTabChargingCenterScreen: View {
                             MainTabMetricPlate(title: "Home / Fast", value: snapshot.homeFastSplitText)
                         }
 
-                        LazyVGrid(columns: quickTileColumns, spacing: 10) {
-                            quickTile("Charge Stats", "chart.bar.fill") { ChargeStatsOverviewScreen().inlineNav("Charge Stats") }
-                            quickTile("Plan Charge", "clock.badge.checkmark") { ChargingSchedulePlannerView().inlineNav("Planner") }
-                            quickTile("Recent Sessions", "clock.arrow.circlepath") { ChargeLogView().inlineNav("Charge Log") }
-                            quickTile("Import", "square.and.arrow.down") { ChargingImportHubView().inlineNav("Import Charging") }
+                        // Same icon-over-label action bar as the Home hero, so the two
+                        // primary tabs share one control language.
+                        Divider().opacity(0.65)
+                        HStack(alignment: .top, spacing: 4) {
+                            quickAction("Stats",  "chart.bar.fill")         { ChargeStatsOverviewScreen().inlineNav("Charge Stats") }
+                            quickAction("Plan",   "clock.badge.checkmark")  { ChargingSchedulePlannerView().inlineNav("Planner") }
+                            quickAction("Log",    "list.bullet.rectangle")  { ChargeLogView().inlineNav("Charge Log") }
+                            quickAction("Import", "square.and.arrow.down")  { ChargingImportHubView().inlineNav("Import Charging") }
                         }
 
-                        if let latest = snapshot.latestSession {
+                        // The "Recent" section below already lists the latest session;
+                        // only show it inline when that section is empty.
+                        if snapshot.recentSessions.isEmpty, let latest = snapshot.latestSession {
                             Divider().opacity(0.65)
                             MainTabRecentSessionRow(session: latest, accent: accent)
                         }
@@ -1054,7 +1061,7 @@ fileprivate struct MainTabChargingCenterScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16).padding(.top, topPad).padding(.bottom, bottomPad)
         }
-        .tint(accent)
+        .tint(accent.readableTint)
         .task {
             await teslaFiUnlock.load()
         }
@@ -1072,25 +1079,19 @@ fileprivate struct MainTabChargingCenterScreen: View {
     }
 
     @ViewBuilder
-    private func quickTile<D: View>(
-        _ title: String, _ systemImage: String,
-        @ViewBuilder destination: () -> D
-    ) -> some View {
-        NavigationLink { destination() } label: {
-            MainTabQuickTile(theme: theme, accent: accent, title: title, systemImage: systemImage)
-        }
-        .buttonStyle(.plain)
-    }
-
-    @ViewBuilder
     private func quickAction<D: View>(
         _ title: String, _ systemImage: String,
         @ViewBuilder destination: () -> D
     ) -> some View {
         NavigationLink { destination() } label: {
-            TeslaQuickActionLabel(title: title, systemImage: systemImage)
+            if theme is TeslaTheme {
+                TeslaBareActionLabel(title: title, systemImage: systemImage)
+            } else {
+                TeslaQuickActionLabel(title: title, systemImage: systemImage)
+            }
         }
         .buttonStyle(.plain)
+        .accessibilityHint("Opens \(title)")
     }
 }
 
@@ -1207,7 +1208,7 @@ fileprivate struct ChargeStatsOverviewScreen: View {
         }
         .navigationTitle("Charge Stats")
         .navigationBarTitleDisplayMode(.inline)
-        .tint(accent)
+        .tint(accent.readableTint)
         .task {
             await teslaFiUnlock.load()
         }
@@ -1267,21 +1268,40 @@ fileprivate struct MainTabVehicleCenterScreen: View {
         )
     }
 
+    /// Last session's state of charge, when known.
+    private var heroSOC: Double? {
+        chargingSnapshot.latestSession?.endSOC.flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    /// Range at the last known SOC, or full estimated range when SOC is unknown.
+    private var heroRangeMiles: Int? {
+        guard let vehicle = profileStore.selectedVehicle,
+              let fullRange = vehicle.estimatedRangeMiles ?? vehicle.maxRangeMiles,
+              fullRange > 0 else { return nil }
+        guard let soc = heroSOC else { return Int(fullRange.rounded()) }
+        return Int((fullRange * min(soc, 100) / 100).rounded())
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: theme.spacing + 10) {
-                TeslaHeroStage(
-                    title: profileStore.selectedVehicle?.displayName ?? "Vehicle Center",
-                    status: vehicleHeroSubtitle,
-                    batteryPercent: chargingSnapshot.latestSession?.endSOC.flatMap { $0 > 0 ? Int($0.rounded()) : nil },
-                    batteryCaption: profileStore.selectedVehicle == nil ? nil : "Last charge"
-                ) {
-                    if let vehicle = profileStore.selectedVehicle {
-                        VehicleAvatarView(vehicle: vehicle, size: 120)
-                    } else {
-                        Image(systemName: "car.side.fill")
-                            .font(.system(size: 76, weight: .ultraLight))
-                            .foregroundStyle(.secondary)
+                if theme is RivianTheme {
+                    RivianVehicleHero(
+                        vehicle: profileStore.selectedVehicle,
+                        status: vehicleHeroSubtitle,
+                        batteryPercent: heroSOC.map { Int($0.rounded()) },
+                        rangeMiles: heroRangeMiles
+                    )
+                } else {
+                    TeslaHeroStage(
+                        title: profileStore.selectedVehicle?.displayName ?? "Vehicle Center",
+                        status: vehicleHeroSubtitle,
+                        batteryPercent: chargingSnapshot.latestSession?.endSOC.flatMap { $0 > 0 ? Int($0.rounded()) : nil },
+                        batteryCaption: profileStore.selectedVehicle == nil ? nil : "Last charge"
+                    ) {
+                        // Studio artwork centre-stage (Tesla and Rivian), falling back
+                        // to the user's photo or a symbol.
+                        VehicleStageView(vehicle: profileStore.selectedVehicle)
                     }
                 }
 
@@ -1726,6 +1746,7 @@ fileprivate struct MainTabMetricPlate: View {
     let title: String
     let value: String
     @Environment(\.appThemeBox) private var themeBox
+    @Environment(\.colorScheme) private var scheme
     private var theme: any AppThemeSpec { themeBox.base }
 
     var body: some View {
@@ -1737,14 +1758,14 @@ fileprivate struct MainTabMetricPlate: View {
                 .minimumScaleFactor(0.8)
             Text(title)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.accent.readableTint)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: theme.smallCorner + 2, style: .continuous)
-                .fill(Color.primary.opacity(0.05))
+                .fill(theme.accent.opacity(scheme == .dark ? 0.12 : 0.08))
         )
     }
 }
@@ -1759,7 +1780,7 @@ fileprivate struct MainTabQuickTile: View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: systemImage)
                 .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.accent.readableTint)
                 .frame(width: 22, alignment: .center)
             Text(title)
                 .font(.subheadline.weight(.semibold))
@@ -1798,7 +1819,7 @@ fileprivate struct MainTabFocusRow: View {
                     )
                 Image(systemName: systemImage)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(accent)
+                    .foregroundStyle(accent.readableTint)
             }
             .frame(width: 34, height: 34)
 
@@ -1907,7 +1928,7 @@ fileprivate struct MainTabIconChip: View {
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(theme.separator.opacity(scheme == .dark ? 0.80 : 0.55), lineWidth: 1))
             Image(systemName: symbol)
-                .font(.system(size: 16, weight: .bold)).foregroundStyle(accent)
+                .font(.system(size: 16, weight: .bold)).foregroundStyle(accent.readableTint)
         }
         .frame(width: 42, height: 42).accessibilityHidden(true)
     }

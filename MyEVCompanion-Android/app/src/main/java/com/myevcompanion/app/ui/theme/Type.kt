@@ -60,5 +60,28 @@ val Typography = Typography(
         fontSize = 14.sp,
         lineHeight = 18.sp,
         letterSpacing = 0.sp
+    ),
+    labelMedium = TextStyle(
+        fontFamily = TeslaSans,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.sp
+    ),
+    // Section labels: small, uppercase, widely tracked (iOS TeslaSectionLabel).
+    labelSmall = TextStyle(
+        fontFamily = TeslaSans,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 1.2.sp
     )
+)
+
+/** Rivian look: heavier, slightly tighter headlines. Body text is unchanged. */
+val RivianTypography = Typography.copy(
+    displayLarge = Typography.displayLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+    headlineLarge = Typography.headlineLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+    headlineMedium = Typography.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+    titleLarge = Typography.titleLarge.copy(fontWeight = FontWeight.Bold)
 )

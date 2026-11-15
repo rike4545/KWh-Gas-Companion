@@ -7,6 +7,18 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
+/** Overall look. Same eight presets, in the same order, as the iOS theme picker (ThemeStyle). */
+enum class BrandStyle(val displayName: String) {
+    CLASSIC("Default"),
+    TESSIE("Tessie"),
+    TESLA("Tesla"),
+    RIVIAN("Rivian"),
+    MODERN("Modern"),
+    ORANGE("Orange"),
+    SPROUT("Sprout"),
+    ROADSTER("Roadster")
+}
+
 enum class ThemeMode {
     LIGHT,
     DARK,
@@ -277,22 +289,22 @@ internal object SampleData {
         ToolCard("Home Charger Optimizer", "Compare home charging assumptions, rates, and hardware scenarios.", "Vehicle Intelligence", Color(0xFFB565D9)),
         ToolCard("Safety Score Predictor", "Estimate a rough driver-safety score from the limited trip-timing signals currently stored in the app.", "Vehicle Intelligence", Color(0xFFA06CD5)),
         ToolCard("Tesla VIN Decoder", "Decode Tesla VIN details quickly from the garage workflow.", "Vehicle Intelligence", Color(0xFF7B2CBF)),
-        ToolCard("Rivian VIN Decoder", "Mirror the iOS VIN utilities for Rivian profiles too.", "Vehicle Intelligence", Color(0xFF6A4C93)),
+        ToolCard("Rivian VIN Decoder", "Decode Rivian VINs into model, build, and plant details.", "Vehicle Intelligence", Color(0xFF6A4C93)),
         ToolCard("Altitude Cockpit", "Record elevation snapshots and altitude profile context for mountain drives.", "Tesla Display Apps", Color(0xFF3A86FF)),
         ToolCard("Weather Cockpit", "Review route-weather details like temperature, wind, humidity, and charging impact.", "Tesla Display Apps", Color(0xFF00B4D8)),
         ToolCard("Trip Cockpit", "Capture route, distance, average speed, energy, and stop notes in one trip view.", "Tesla Display Apps", Color(0xFF06D6A0)),
         ToolCard("Tic Tac Toe", "Play a quick no-login cabin game inspired by browser apps for Tesla displays.", "Tesla Display Apps", Color(0xFFFFBE0B)),
-        ToolCard("Direct Connection Dashboard", "Mirror the iOS direct-connection dashboard with endpoint, token, charge, drive, and geofence context.", "Connected Vehicle", Color(0xFF0A84FF)),
-        ToolCard("Direct Connection Setup", "Keep the iOS setup-guide flow discoverable on Android for TeslaMate-style endpoints and proxy tokens.", "Connected Vehicle", Color(0xFF5E5CE6)),
-        ToolCard("Widgets & Charge Status", "Track the Android counterpart for iOS widgets and Live Activities around current charge state.", "Connected Vehicle", Color(0xFF34C759)),
-        ToolCard("Agent Assistant", "Surface the iOS agent workspace as an Android summary, action, and diagnostics companion.", "Reporting", Color(0xFFAF52DE)),
-        ToolCard("Import Hub Onboarding", "Explain the same iOS import-first onboarding path for Tesla billing, charging, and expense CSVs.", "Reporting", Color(0xFFFF9F0A)),
+        ToolCard("Direct Connection Dashboard", "Endpoint, token, charge, drive, and geofence context in one dashboard.", "Connected Vehicle", Color(0xFF0A84FF)),
+        ToolCard("Direct Connection Setup", "Step-by-step setup for TeslaMate-style endpoints and proxy tokens.", "Connected Vehicle", Color(0xFF5E5CE6)),
+        ToolCard("Widgets & Charge Status", "Glanceable current charge state for widgets and notifications.", "Connected Vehicle", Color(0xFF34C759)),
+        ToolCard("Agent Assistant", "A local assistant for summaries, actions, and diagnostics.", "Reporting", Color(0xFFAF52DE)),
+        ToolCard("Import Hub Onboarding", "Get started by importing Tesla billing, charging, and expense CSVs.", "Reporting", Color(0xFFFF9F0A)),
         ToolCard("History: Tesla & Rivian", "Browse brand history context alongside ownership and comparison tools.", "Research", Color(0xFF0081A7)),
         ToolCard("EV News", "Keep current EV news and market context close to the planning tools.", "Research", Color(0xFF00AFB9)),
         ToolCard("NHTSA Crash Reporting", "Review the federal Standing General Order crash-reporting dataset and its limitations.", "Research", Color(0xFF2C7DA0)),
-        ToolCard("Recalls", "Check recall-oriented research utilities from the iOS tool lineup.", "Research", Color(0xFF118AB2)),
-        ToolCard("Right to Repair", "Surface repair-rights context and policy tools from the iOS app.", "Research", Color(0xFF0EAD69)),
-        ToolCard("Lemon Law Guide", "Keep the consumer-protection guidance tools discoverable on Android too.", "Research", Color(0xFF06D6A0)),
+        ToolCard("Recalls", "Look up recalls that affect your vehicle.", "Research", Color(0xFF118AB2)),
+        ToolCard("Right to Repair", "Repair-rights context and policy tools.", "Research", Color(0xFF0EAD69)),
+        ToolCard("Lemon Law Guide", "Consumer-protection guidance for problem vehicles.", "Research", Color(0xFF06D6A0)),
         ToolCard("Service Reminders", "Track recurring maintenance and service touchpoints from the same garage context.", "Maintenance", Color(0xFFBC6C25)),
         ToolCard("Service Invoices", "Organize service invoice workflows alongside manual expense tracking.", "Maintenance", Color(0xFFD4A373)),
         ToolCard("Tire & Maintenance Tracker", "Track tires, rotations, and recurring maintenance costs over time.", "Maintenance", Color(0xFFB08968)),
@@ -505,8 +517,8 @@ private fun toolDescription(title: String, group: String): String {
         "Tic Tac Toe" -> "Open a quick two-player cabin game for downtime while parked or charging."
         "Direct Connection Dashboard" -> "Review endpoint, token, charge, drive, geofence, widget, and live-status readiness in one connected-vehicle view."
         "Direct Connection Setup" -> "Walk through the proxy, endpoint, token, and privacy decisions needed before live vehicle data is enabled."
-        "Widgets & Charge Status" -> "Prepare an Android charge-status surface that mirrors the iOS widget and Live Activity intent."
-        "Agent Assistant" -> "Summarize garage, charging, spending, and tool context the way the iOS agent panel does."
+        "Widgets & Charge Status" -> "Glanceable charge status for your home screen and notifications."
+        "Agent Assistant" -> "Summarize your garage, charging, spending, and tool context."
         "Import Hub Onboarding" -> "Guide first-run import choices so Tesla billing, generic charging, and expense CSVs land in the right places."
         "Tesla Offers" -> "Track Tesla promotions, offers, and limited-time owner programs."
         "Tesla Owners Club" -> "Keep community resources and owner discussions easy to revisit."

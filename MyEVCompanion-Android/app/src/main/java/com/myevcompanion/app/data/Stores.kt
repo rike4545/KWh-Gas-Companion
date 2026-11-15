@@ -622,6 +622,17 @@ class AppAppearance(context: Context) {
         _themeMode.value = mode
         prefs.edit().putString("themeMode", mode.name).apply()
     }
+
+    private val _brandStyle = MutableStateFlow(
+        runCatching { BrandStyle.valueOf(prefs.getString("brandStyle", BrandStyle.TESLA.name) ?: BrandStyle.TESLA.name) }
+            .getOrDefault(BrandStyle.TESLA)
+    )
+    val brandStyle: StateFlow<BrandStyle> = _brandStyle
+
+    fun setBrandStyle(style: BrandStyle) {
+        _brandStyle.value = style
+        prefs.edit().putString("brandStyle", style.name).apply()
+    }
 }
 
 class ToolUsageStore {

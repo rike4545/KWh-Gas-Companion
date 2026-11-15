@@ -181,7 +181,7 @@ struct DashboardView: View {
         .navigationTitle("Dashboard")
         .navigationBarTitleDisplayMode(.inline)
         .background(dashboardBackground)
-        .tint(appearance.accentColor)
+        .tint(appearance.accentColor.readableTint)
         .sheet(isPresented: $showingBudgetEditor) { budgetSheet }
         .sheet(isPresented: $showingLayoutEditor) {
             DashboardLayoutEditorView(layout: layout)
@@ -516,7 +516,7 @@ struct DashboardView: View {
     private func sectionLabel(_ text: String) -> some View {
         Text(text.uppercased())
             .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(theme.accent.readableTint)
             .tracking(0.8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 6)
@@ -538,7 +538,36 @@ struct DashboardView: View {
 
     // MARK: - Vehicle hero card
 
+    @ViewBuilder
     private var vehicleHeroCard: some View {
+        if theme is RivianTheme {
+            rivianHeroCard
+        } else {
+            teslaHeroCard
+        }
+    }
+
+    /// Rivian theme: one large rounded card with a yellow range bar and round shortcuts.
+    private var rivianHeroCard: some View {
+        let vehicle      = profileStore.selectedVehicle
+        let latestCharge = cachedLatestCharge
+        let soc          = latestCharge?.endSOC.flatMap { $0 > 0 ? $0 : nil }
+
+        return RivianVehicleHero(
+            vehicle: vehicle,
+            status: heroStatusLine(vehicle: vehicle, latestCharge: latestCharge),
+            batteryPercent: soc.map { Int($0.rounded()) },
+            rangeMiles: soc.flatMap { estimatedAvailableRangeMiles(vehicle: vehicle, soc: $0) },
+            actions: [
+                VehicleHeroAction("Charge", "bolt.fill") { ChargingSchedulePlannerView() },
+                VehicleHeroAction("Live", "antenna.radiowaves.left.and.right") { DirectConnectionClientView() },
+                VehicleHeroAction("Locate", "location.fill") { NearMeView() },
+                VehicleHeroAction("Garage", "car.2.fill") { VehicleProfileListView() }
+            ]
+        )
+    }
+
+    private var teslaHeroCard: some View {
         let vehicle     = profileStore.selectedVehicle
         let latestCharge = cachedLatestCharge
 
@@ -571,7 +600,7 @@ struct DashboardView: View {
             Color.clear
         } else {
             RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
-                .fill(Color.white)
+                .fill(theme.cardBackground)
                 .overlay(
                     RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
                         .strokeBorder(theme.separator.opacity(0.55), lineWidth: 0.75)
@@ -651,22 +680,25 @@ struct DashboardView: View {
         teslaVehicleImage(selectedVehicle: vehicle)
             .frame(maxWidth: .infinity, minHeight: 130)
             .background(alignment: .bottom) {
-                // Red light pooling on the "floor" under the car, as in the Tesla app.
-                // Dark mode only: on a light card it reads as a pink smudge.
-                if scheme == .dark {
-                    Ellipse()
-                        .fill(
-                            RadialGradient(
-                                colors: [Color(hex: "#E31937").opacity(0.45), .clear],
-                                center: .center,
-                                startRadius: 0,
-                                endRadius: 110
-                            )
+                // Light pooling on the "floor" under the car: Tesla red under Tesla,
+                // the theme's own colour under other presets, a neutral ground
+                // shadow in Light Mode (a coloured glow reads as a smudge there).
+                Ellipse()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                theme.vehicleFloorGlow(for: scheme)
+                                    ?? Color.black.opacity(scheme == .dark ? 0.55 : 0.16),
+                                .clear
+                            ],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 110
                         )
-                        .frame(width: 240, height: 44)
-                        .padding(.bottom, 14)
-                        .accessibilityHidden(true)
-                }
+                    )
+                    .frame(width: 240, height: theme.vehicleFloorGlow(for: scheme) == nil ? 30 : 44)
+                    .padding(.bottom, 14)
+                    .accessibilityHidden(true)
             }
     }
 
@@ -674,10 +706,8 @@ struct DashboardView: View {
         vehicle: VehicleProfile?,
         latestCharge: DashboardLatestChargeSnapshot?
     ) -> some View {
-        HStack(alignment: .center, spacing: 20) {
-            heroRangeInfo(vehicle: vehicle, latestCharge: latestCharge)
-            Spacer()
-        }
+        heroRangeInfo(vehicle: vehicle, latestCharge: latestCharge)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -687,19 +717,41 @@ struct DashboardView: View {
     ) -> some View {
         if let soc = latestCharge?.endSOC, soc > 0 {
             let range = estimatedAvailableRangeMiles(vehicle: vehicle, soc: soc)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(range.map { "\($0) mi" } ?? "—")
-                    .font(.system(size: 28, weight: .semibold))
-                    .monospacedDigit()
-                Text("Estimated range")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if latestCharge?.isFastCharge == true {
-                    Label("Fast charging", systemImage: "bolt.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.green)
+            let isCharging = latestCharge?.isFastCharge == true
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(range.map { "\($0)" } ?? "—")
+                        .font(.system(size: 40, weight: .semibold))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    if range != nil {
+                        Text("mi")
+                            .font(.title3.weight(.medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    Text("\(Int(soc.rounded()))%")
+                        .font(.title3.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
                 }
+
+                TeslaRangeBar(percent: soc, isCharging: isCharging)
+
+                HStack(spacing: 6) {
+                    if isCharging {
+                        Image(systemName: "bolt.fill")
+                            .foregroundStyle(Color(hex: "#30D158"))
+                        Text("Fast charging")
+                            .foregroundStyle(Color(hex: "#30D158"))
+                    } else {
+                        Text("Estimated range at last session")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .font(.caption.weight(.medium))
             }
+            .accessibilityElement(children: .combine)
         } else if let cost = latestCharge?.cost {
             VStack(alignment: .leading, spacing: 6) {
                 Text(formatCurrency(cost, currency: defaultCurrencyCode))
@@ -711,11 +763,12 @@ struct DashboardView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                Text("No data")
-                    .font(.system(size: 28, weight: .semibold))
-                Text("Import or log a session")
-                    .font(.caption)
+                Text("No charging data yet")
+                    .font(.title3.weight(.semibold))
+                Text("Log a session or import your history to see range and cost here.")
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -730,63 +783,6 @@ struct DashboardView: View {
         }
     }
 
-    private func vehicleStatusBadge(latestCharge: DashboardLatestChargeSnapshot?) -> some View {
-        let (label, color): (String, Color) = {
-            guard let charge = latestCharge else {
-                return profileStore.selectedVehicle != nil
-                    ? ("Needs setup", .orange)
-                    : ("Add vehicle", .secondary)
-            }
-            let hours = Calendar.current.dateComponents([.hour], from: charge.date, to: Date()).hour ?? 0
-            if charge.isFastCharge && hours < 2 { return ("Charging", .green) }
-            if hours < 72                        { return ("Active",   appearance.accentColor) }
-            return ("Idle", .orange)
-        }()
-
-        return Text(label)
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(Capsule().fill(color.opacity(scheme == .dark ? 0.20 : 0.13)))
-            .foregroundStyle(color)
-    }
-
-    private func socRing(latestCharge: DashboardLatestChargeSnapshot?) -> some View {
-        let soc      = latestCharge?.endSOC ?? 0
-        let progress = min(max(soc / 100, 0), 1)
-        let ringColor: Color = {
-            if soc > 50 { return .green }
-            if soc > 20 { return .orange }
-            return .red
-        }()
-
-        return ZStack {
-            Circle()
-                .stroke(Color.secondary.opacity(0.15), lineWidth: 8)
-            Circle()
-                .trim(from: 0, to: progress)
-                .stroke(ringColor, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.easeOut(duration: 0.6), value: progress)
-            VStack(spacing: 0) {
-                Text(soc > 0 ? "\(Int(soc.rounded()))%" : "—")
-                    .font(.system(size: 18, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                Text(soc > 0 ? "LAST SOC" : "SOC")
-                    .font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .tracking(0.4)
-            }
-        }
-        .frame(width: 80, height: 80)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            soc > 0
-                ? "\(Int(soc.rounded())) percent state of charge at last session"
-                : "No state of charge data"
-        )
-    }
-
     // MARK: - Alert banner
 
     private var alertBannerCard: some View {
@@ -796,15 +792,17 @@ struct DashboardView: View {
             HStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Color.red)
+                    .foregroundStyle(Color.orange)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Color.orange.opacity(scheme == .dark ? 0.18 : 0.12)))
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Action needed")
+                    Text("Needs your attention")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.red)
+                        .foregroundStyle(.primary)
                     Text(summary)
                         .font(.caption)
-                        .foregroundStyle(Color.red.opacity(0.75))
+                        .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
 
@@ -812,7 +810,7 @@ struct DashboardView: View {
 
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.red.opacity(0.5))
+                    .foregroundStyle(.tertiary)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
@@ -840,10 +838,10 @@ struct DashboardView: View {
 
     private var alertBannerBackground: some View {
         RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
-            .fill(Color.red.opacity(scheme == .dark ? 0.10 : 0.06))
+            .fill(cardSurface)
             .overlay(
                 RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
-                    .strokeBorder(Color.red.opacity(0.25), lineWidth: 0.5)
+                    .strokeBorder(Color.orange.opacity(scheme == .dark ? 0.35 : 0.28), lineWidth: 1)
             )
     }
 
@@ -897,6 +895,7 @@ struct DashboardView: View {
                 statTile(
                     label: "Total spent",
                     value: formatCurrency(spent, currency: defaultCurrencyCode),
+                    progress: budget > 0 ? spent / budget : nil,
                     sub:   budget > 0
                         ? "of \(formatCurrency(budget, currency: defaultCurrencyCode)) budget"
                         : "No budget set",
@@ -979,24 +978,32 @@ struct DashboardView: View {
     private func statTile(
         label: String,
         value: String,
+        progress: Double? = nil,
         sub:   String,
         trend: TrendInfo?
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(theme.accent.readableTint)
 
             Text(value)
-                .font(.title3.weight(.semibold))
+                .font(.title2.weight(.semibold))
                 .monospacedDigit()
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(0.7)
                 .lineLimit(1)
+
+            if let progress {
+                budgetMeter(progress)
+                    .padding(.vertical, 2)
+            }
 
             Text(sub)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+
+            Spacer(minLength: 0)
 
             if let trend {
                 Label(trend.text, systemImage: trend.icon)
@@ -1005,16 +1012,37 @@ struct DashboardView: View {
                     .lineLimit(1)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
+        // Equal-height tiles: every tile in a grid row fills the row, so the
+        // 2×2 block reads as one even surface instead of a ragged stack.
+        .frame(maxWidth: .infinity, minHeight: 104, maxHeight: .infinity, alignment: .topLeading)
+        .padding(14)
         .background(
             RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
                 .fill(cardSurface)
+                .overlay(
+                    RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
+                        .fill(theme.accent.opacity(scheme == .dark ? 0.10 : 0.06))
+                )
         )
         .overlay(
             RoundedRectangle(cornerRadius: theme.corner, style: .continuous)
                 .strokeBorder(theme.separator.opacity(0.3), lineWidth: 0.5)
         )
+    }
+
+    /// Thin budget meter: neutral under 85%, orange approaching the limit, red over it.
+    private func budgetMeter(_ fraction: Double) -> some View {
+        let clamped = min(max(fraction, 0), 1)
+        let tint: Color = fraction > 1 ? .red : (fraction >= 0.85 ? .orange : theme.accent)
+        return GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(scheme == .dark ? 0.12 : 0.08))
+                Capsule().fill(tint).frame(width: max(4, geo.size.width * clamped))
+            }
+        }
+        .frame(height: 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Int((fraction * 100).rounded())) percent of budget used")
     }
 
     // MARK: - Quick-action grid
@@ -1848,7 +1876,7 @@ struct DashboardView: View {
 
     @ViewBuilder
     private func teslaVehicleImage(selectedVehicle: VehicleProfile?) -> some View {
-        if let assetName = selectedVehicle.flatMap(teslaAssetName) {
+        if let assetName = selectedVehicle.flatMap(VehicleArtwork.assetName(for:)) {
             // The artwork is a square with the car in the middle ~half of the height.
             // Size by width and crop to the car band so it fills the hero instead of
             // shrinking to a fixed height.
@@ -1870,20 +1898,6 @@ struct DashboardView: View {
                 .foregroundStyle(Color.primary.opacity(0.55))
                 .accessibilityLabel("Vehicle")
         }
-    }
-
-    private func teslaAssetName(for vehicle: VehicleProfile) -> String? {
-        guard vehicle.detectedBrand == .tesla else { return nil }
-        let raw = [vehicle.model, vehicle.name, vehicle.trim ?? ""]
-            .joined(separator: " ")
-            .lowercased()
-        if raw.contains("roadster")                              { return "roadster" }
-        if raw.contains("cyber")                                 { return "cybertruck" }
-        if raw.contains("model 3") || raw.contains("model3")    { return "model 3" }
-        if raw.contains("model y") || raw.contains("modely")    { return "model y" }
-        if raw.contains("model x") || raw.contains("modelx")    { return "model x" }
-        if raw.contains("model s") || raw.contains("models")    { return "model s" }
-        return "model 3"
     }
 
     private func estimatedAvailableRangeMiles(vehicle: VehicleProfile?, soc: Double) -> Int? {
@@ -1997,7 +2011,7 @@ struct DashboardView: View {
                     )
                 Image(systemName: systemImage)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(appearance.accentColor)
+                    .foregroundStyle(appearance.accentColor.readableTint)
             }
             .frame(width: 36, height: 36)
 
@@ -2020,7 +2034,7 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: symbol)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(appearance.accentColor)
+                .foregroundStyle(appearance.accentColor.readableTint)
             Text(title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)

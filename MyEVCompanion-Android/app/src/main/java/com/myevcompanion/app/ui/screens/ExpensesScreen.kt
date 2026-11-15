@@ -68,13 +68,13 @@ fun ExpensesScreen(
 
     AppScreen(
         title = "Expenses",
-        subtitle = "A filterable ledger for charging, ownership, and service costs modeled after the iOS expense tab."
+        subtitle = "Charging, ownership, and service costs in one ledger."
     ) {
         item {
             HeroCard(
                 eyebrow = "Ledger",
                 title = "Manual and imported expenses together",
-                subtitle = "Search, filter, and sort the same ownership story you track on iOS."
+                subtitle = "Search, filter, and sort every cost of ownership."
             )
         }
         item {
@@ -95,7 +95,7 @@ fun ExpensesScreen(
         item {
             SectionCard(
                 title = "Search and sort",
-                subtitle = "Faster ledger triage, closer to the iOS expense list behavior"
+                subtitle = "Find any entry fast"
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     LabeledField(
@@ -127,7 +127,7 @@ fun ExpensesScreen(
         item {
             SectionCard(
                 title = "Filter",
-                subtitle = "Quick category filtering like the iOS expense list"
+                subtitle = "Filter by category"
             ) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -135,13 +135,13 @@ fun ExpensesScreen(
                 ) {
                     LabelPill(
                         text = "All",
-                        color = if (selectedCategory == "All") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        color = if (selectedCategory == "All") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.clickable { selectedCategory = "All" }
                     )
                     EntryCategory.entries.forEach { category ->
                         LabelPill(
                             text = category.label,
-                            color = if (selectedCategory == category.name) category.tint else MaterialTheme.colorScheme.outline,
+                            color = if (selectedCategory == category.name) category.tint else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.clickable { selectedCategory = category.name }
                         )
                     }
@@ -156,7 +156,7 @@ fun ExpensesScreen(
         item {
             SectionCard(
                 title = "Recent entries",
-                subtitle = "Filtered, searchable, and easier to scan like the iOS ledger"
+                subtitle = "Your most recent entries first"
             ) {
                 if (filteredEntries.isEmpty()) {
                     Text(

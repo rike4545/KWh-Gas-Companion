@@ -43,6 +43,7 @@ struct TeslaBatteryPill: View {
     var caption: String? = nil
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.appThemeBox) private var themeBox
 
     private var fraction: CGFloat {
         guard let percent else { return 0 }
@@ -51,7 +52,8 @@ struct TeslaBatteryPill: View {
 
     private var fill: Color {
         guard let percent else { return .secondary }
-        return percent <= 20 ? Color(hex: "#E31937") : (scheme == .dark ? .white : Color(hex: "#171A20"))
+        // Theme accent for a normal charge; red when low.
+        return percent <= 20 ? Color(hex: "#E31937") : themeBox.base.accent
     }
 
     var body: some View {
@@ -88,6 +90,44 @@ struct TeslaBatteryPill: View {
     }
 }
 
+// MARK: - Range bar
+
+/// Full-width state-of-charge bar under the hero range figure, like the Tesla app's
+/// range readout. Red at 20% and below, green while fast charging, otherwise the
+/// primary ink colour so it stays calm on the black canvas.
+struct TeslaRangeBar: View {
+    let percent: Double
+    var isCharging: Bool = false
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appThemeBox) private var themeBox
+
+    private var fraction: CGFloat { CGFloat(min(max(percent, 0), 100) / 100) }
+
+    private var fill: Color {
+        if percent <= 20 { return Color(hex: "#E31937") }
+        if isCharging { return Color(hex: "#30D158") }
+        return themeBox.base.accent
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.primary.opacity(scheme == .dark ? 0.14 : 0.09))
+                Capsule()
+                    .fill(fill)
+                    .frame(width: max(6, geo.size.width * fraction))
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: fraction)
+            }
+        }
+        .frame(height: 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Battery \(Int(percent.rounded())) percent")
+    }
+}
+
 // MARK: - Hero stage
 
 /// Vehicle name, battery pill and a status line over a red floor glow.
@@ -116,22 +156,8 @@ struct TeslaHeroStage<Artwork: View>: View {
                     .lineLimit(2)
             }
 
+            // The artwork supplies its own floor (VehicleStageView draws the glow).
             ZStack {
-                if scheme == .dark {
-                    Ellipse()
-                        .fill(
-                            RadialGradient(
-                                colors: [Color(hex: "#E31937").opacity(0.42), .clear],
-                                center: .center,
-                                startRadius: 0,
-                                endRadius: 120
-                            )
-                        )
-                        .frame(width: 260, height: 50)
-                        .offset(y: 50)
-                        .accessibilityHidden(true)
-                }
-
                 artwork
                     .frame(maxWidth: .infinity)
             }
@@ -161,11 +187,13 @@ struct TeslaListRow: View {
     let systemImage: String
     var showsChevron: Bool = true
 
+    @Environment(\.appThemeBox) private var themeBox
+
     var body: some View {
         HStack(spacing: 16) {
             Image(systemName: systemImage)
                 .font(.system(size: 20, weight: .regular))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(themeBox.base.accent.readableTint)
                 .frame(width: 28)
                 .accessibilityHidden(true)
 
@@ -209,7 +237,7 @@ struct TeslaQuickActionLabel: View {
         VStack(spacing: 8) {
             Image(systemName: systemImage)
                 .font(.system(size: 22, weight: .regular))
-                .foregroundStyle(.primary)
+                .foregroundStyle(theme.accent.readableTint)
             Text(title)
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(.secondary)
@@ -231,11 +259,13 @@ struct TeslaBareActionLabel: View {
     let title: String
     let systemImage: String
 
+    @Environment(\.appThemeBox) private var themeBox
+
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: systemImage)
                 .font(.system(size: 24, weight: .light))
-                .foregroundStyle(.primary)
+                .foregroundStyle(themeBox.base.accent.readableTint)
                 .frame(height: 30)
             Text(title)
                 .font(.caption.weight(.medium))
@@ -255,11 +285,13 @@ struct TeslaSectionLabel: View {
     let title: String
     init(_ title: String) { self.title = title }
 
+    @Environment(\.appThemeBox) private var themeBox
+
     var body: some View {
         Text(title.uppercased())
             .font(.caption.weight(.semibold))
             .tracking(1.2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(themeBox.base.accent.readableTint)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
             .accessibilityAddTraits(.isHeader)

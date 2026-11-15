@@ -74,7 +74,7 @@ fun ToolsScreen(
 
     AppScreen(
         title = "Calculators",
-        subtitle = "A cleaner Android tool browser with stronger scanning, grouping, and quick-open behavior."
+        subtitle = "Search or browse every EV calculator and tool."
     ) {
         item {
             HeroCard(
@@ -104,32 +104,7 @@ fun ToolsScreen(
                     )
                     MetricBanner(
                         primaryText = "${visibleTools.size} visible tools",
-                        secondaryText = "${toolsByGroup.keys.size} groups in this view • iOS parity ${IosParityCatalog.coverageLabel()}"
-                    )
-                }
-            }
-        }
-        item {
-            SectionCard(
-                title = "Parity coverage",
-                subtitle = "Android catalog coverage against the current iOS calculator registry"
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MetricFlowRow(
-                        items = listOf(
-                            "iOS calculators" to IosParityCatalog.coverageLabel(),
-                            "Missing titles" to missingIosTools.size.toString(),
-                            "Bridge hubs" to IosParityCatalog.androidParityBridgeTitles.size.toString()
-                        )
-                    )
-                    Text(
-                        text = if (missingIosTools.isEmpty()) {
-                            "Android has a matching entry for every iOS calculator, plus bridge hubs for direct connection, widgets, agent context, and onboarding surfaces."
-                        } else {
-                            "Still missing: ${missingIosTools.joinToString()}"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        secondaryText = "${toolsByGroup.keys.size} groups in this view"
                     )
                 }
             }
@@ -138,7 +113,7 @@ fun ToolsScreen(
             item {
                 SectionCard(
                     title = "Top picks",
-                    subtitle = "Quick-open tools people reach for most inside the fork"
+                    subtitle = "The tools you open most"
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         featuredTools.forEach { tool ->
@@ -225,14 +200,7 @@ private fun MetricBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.08f)
-                        )
-                    )
-                )
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f))
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
