@@ -85,7 +85,7 @@ class TeslaMateConnectionStore(context: Context) {
     private val _config = MutableStateFlow(
         TeslaMateConnectionConfig(
             baseUrl = prefs.getString("base_url", "").orEmpty(),
-            token = prefs.getString("token", "").orEmpty(),
+            token = loadToken(),
             useQueryToken = prefs.getBoolean("use_query_token", false),
             selectedCarId = prefs.getInt("selected_car_id", -1).takeIf { it >= 0 }
         )
@@ -103,14 +103,47 @@ class TeslaMateConnectionStore(context: Context) {
 
     fun save(config: TeslaMateConnectionConfig) {
         val normalized = config.copy(baseUrl = config.baseUrl.trim().trimEnd('/'), token = config.token.trim())
+        val sealedToken = if (normalized.token.isEmpty()) "" else SecretBox.encrypt(normalized.token)
         prefs.edit()
             .putString("base_url", normalized.baseUrl)
-            .putString("token", normalized.token)
+            .remove(LEGACY_TOKEN_KEY)
+            .apply {
+                // Never fall back to plaintext: if the Keystore is unavailable the
+                // token is kept for this session only.
+                if (sealedToken != null) putString(SEALED_TOKEN_KEY, sealedToken) else remove(SEALED_TOKEN_KEY)
+            }
             .putBoolean("use_query_token", normalized.useQueryToken)
             .putInt("selected_car_id", normalized.selectedCarId ?: -1)
             .apply()
         _config.value = normalized
-        _message.value = "TeslaMate connection saved."
+        _message.value = if (sealedToken == null) {
+            "Connection saved for this session. Your token couldn't be stored securely on this device, so you'll need to enter it again next time."
+        } else {
+            "TeslaMate connection saved."
+        }
+    }
+
+    /**
+     * Reads the Keystore-encrypted token. Older builds stored it in plaintext under
+     * "token"; that value is encrypted and the plaintext copy deleted on first read.
+     */
+    private fun loadToken(): String {
+        prefs.getString(SEALED_TOKEN_KEY, null)?.let { sealed ->
+            return SecretBox.decrypt(sealed).orEmpty()
+        }
+        val legacy = prefs.getString(LEGACY_TOKEN_KEY, null)?.trim().orEmpty()
+        if (legacy.isEmpty()) return ""
+        val sealed = SecretBox.encrypt(legacy)
+        prefs.edit().apply {
+            if (sealed != null) putString(SEALED_TOKEN_KEY, sealed)
+            remove(LEGACY_TOKEN_KEY)
+        }.apply()
+        return legacy
+    }
+
+    private companion object {
+        const val LEGACY_TOKEN_KEY = "token"
+        const val SEALED_TOKEN_KEY = "token_sealed_v1"
     }
 
     fun clear() {
