@@ -192,7 +192,13 @@ struct AdMobBannerView: View {
 #endif
 
 enum AdsConfig {
+    /// Banner. Debug builds use Google's sample adaptive-banner unit so developer
+    /// taps and impressions never hit the live unit, which AdMob policy forbids.
+    #if DEBUG
+    static let bannerAdUnitID = "ca-app-pub-3940256099942544/2435281174"
+    #else
     static let bannerAdUnitID = "ca-app-pub-9917450718827221/8551932804"
+    #endif
 
     /// NativeB3 (native advanced). Debug builds use Google's sample native unit so developer
     /// taps and impressions never hit the live unit, which AdMob policy forbids.
