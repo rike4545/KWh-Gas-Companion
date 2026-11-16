@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,29 +43,35 @@ fun ExpensesScreen(
     var selectedCategory by rememberSaveable { mutableStateOf("All") }
     var query by rememberSaveable { mutableStateOf("") }
     var sortMode by rememberSaveable { mutableStateOf("Newest") }
-    val filteredEntries = entries
-        .filter { selectedCategory == "All" || it.category.name == selectedCategory }
-        .filter { entry ->
-            if (query.isBlank()) {
-                true
-            } else {
-                val vehicleName = vehicles.firstOrNull { it.id == entry.vehicleId }?.name.orEmpty()
-                listOf(entry.title, entry.location, entry.notes, vehicleName)
-                    .any { it.contains(query, ignoreCase = true) }
+    // Recomputed only when the entries or a filter changes, not on every
+    // recomposition. Vehicle names are looked up from a map, not a scan per entry.
+    val filteredEntries = remember(entries, vehicles, selectedCategory, query, sortMode) {
+        val vehicleNames = vehicles.associate { it.id to it.name }
+        entries
+            .filter { selectedCategory == "All" || it.category.name == selectedCategory }
+            .filter { entry ->
+                if (query.isBlank()) {
+                    true
+                } else {
+                    val vehicleName = vehicleNames[entry.vehicleId].orEmpty()
+                    listOf(entry.title, entry.location, entry.notes, vehicleName)
+                        .any { it.contains(query, ignoreCase = true) }
+                }
             }
-        }
-        .let { visible ->
-            when (sortMode) {
-                "Amount" -> visible.sortedByDescending { it.amount }
-                "Oldest" -> visible.sortedBy { it.date }
-                else -> visible.sortedByDescending { it.date }
+            .let { visible ->
+                when (sortMode) {
+                    "Amount" -> visible.sortedByDescending { it.amount }
+                    "Oldest" -> visible.sortedBy { it.date }
+                    else -> visible.sortedByDescending { it.date }
+                }
             }
-        }
-    val groupedTotals = EntryCategory.entries.associateWith { category ->
-        entries.filter { it.category == category }.sumOf { it.amount }
     }
-    val totalSpend = filteredEntries.sumOf { it.amount }
-    val totalEnergy = filteredEntries.sumOf { it.energyKWh ?: 0.0 }
+    val groupedTotals = remember(entries) {
+        val totals = entries.groupBy { it.category }.mapValues { (_, list) -> list.sumOf { it.amount } }
+        EntryCategory.entries.associateWith { totals[it] ?: 0.0 }
+    }
+    val totalSpend = remember(filteredEntries) { filteredEntries.sumOf { it.amount } }
+    val totalEnergy = remember(filteredEntries) { filteredEntries.sumOf { it.energyKWh ?: 0.0 } }
 
     AppScreen(
         title = "Expenses",

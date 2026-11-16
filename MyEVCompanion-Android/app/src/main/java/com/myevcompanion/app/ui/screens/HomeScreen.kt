@@ -57,13 +57,22 @@ fun HomeScreen(
     }
     val mlInsight = snapshot.chargingMlInsight
     val now = java.time.LocalDate.now()
-    val chargingEntries = entries.filter { it.category == EntryCategory.Charging }
-    val monthlyChargingSpend = chargingEntries
-        .filter { it.date.year == now.year && it.date.month == now.month }
-        .sumOf { it.amount }
-    val monthlyChargingEnergy = chargingEntries
-        .filter { it.date.year == now.year && it.date.month == now.month }
-        .sumOf { it.energyKWh ?: 0.0 }
+    val chargingEntries = remember(entries) { entries.filter { it.category == EntryCategory.Charging } }
+    // One pass over the entries, redone only when they (or the month) change,
+    // not on every recomposition.
+    val (monthlyChargingSpend, monthlyChargingEnergy) = remember(entries, now.year, now.monthValue) {
+        var spend = 0.0
+        var energy = 0.0
+        for (entry in entries) {
+            if (entry.category == EntryCategory.Charging &&
+                entry.date.year == now.year && entry.date.month == now.month
+            ) {
+                spend += entry.amount
+                energy += entry.energyKWh ?: 0.0
+            }
+        }
+        spend to energy
+    }
     val remainingBudget = budget.monthlyLimit - monthlyChargingSpend
     val daysElapsed = now.dayOfMonth.coerceAtLeast(1)
     val daysInMonth = now.lengthOfMonth()

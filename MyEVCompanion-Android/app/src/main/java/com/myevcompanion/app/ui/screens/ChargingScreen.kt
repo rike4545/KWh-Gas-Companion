@@ -8,6 +8,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,8 +30,8 @@ fun ChargingScreen(
     val entries by appState.entriesStore.entries.collectAsState()
     val pricing by appState.superchargerStore.stations.collectAsState()
     val showAds by appState.uiSettings.showAds.collectAsState()
-    val chargingEntries = entries.filter { it.category == EntryCategory.Charging }
-    val recentChargingEntries = chargingEntries.sortedByDescending { it.date }.take(5)
+    val chargingEntries = remember(entries) { entries.filter { it.category == EntryCategory.Charging } }
+    val recentChargingEntries = remember(chargingEntries) { chargingEntries.sortedByDescending { it.date }.take(5) }
 
     AppScreen(
         title = "Charging Data",
