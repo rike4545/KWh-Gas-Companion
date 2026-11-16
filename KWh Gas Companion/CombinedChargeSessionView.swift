@@ -213,17 +213,22 @@ struct CombinedChargeSessionView: View {
 
     // MARK: - Charts
 
+    /// (date, $/kWh) for sessions with energy recorded, oldest first.
+    private func pricePerKWhPoints(_ sessions: [ExpenseEntry]) -> [(Date, Double)] {
+        var points: [(Date, Double)] = []
+        for entry in sessions {
+            guard let kwh = entry.energyKWh, kwh > 0 else { continue }
+            points.append((entry.date, entry.amount / kwh))
+        }
+        return points.sorted { $0.0 < $1.0 }
+    }
+
     @ViewBuilder
     private var chartsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             #if canImport(Charts)
             // Monthly spend
-            let cal = Calendar.current
-            let monthlySpend = Dictionary(grouping: filteredSessions, by: {
-                cal.dateInterval(of: .month, for: $0.date)?.start ?? $0.date
-            })
-            .map { (month: $0.key, total: $0.value.reduce(0) { $0 + $1.amount }) }
-            .sorted { $0.month < $1.month }
+            let monthlySpend: [MonthlyTotal] = filteredSessions.monthlyTotals()
 
             if !monthlySpend.isEmpty {
                 Text("Monthly Spend").font(.title3.bold()).padding(.horizontal)
@@ -247,11 +252,7 @@ struct CombinedChargeSessionView: View {
             }
 
             // Price per kWh trend (if kWh present)
-            let perKWh = filteredSessions.compactMap { e -> (Date, Double)? in
-                guard let k = e.energyKWh, k > 0 else { return nil }
-                return (e.date, e.amount / k)
-            }
-            .sorted { $0.0 < $1.0 }
+            let perKWh: [(Date, Double)] = pricePerKWhPoints(filteredSessions)
 
             if !perKWh.isEmpty {
                 Text("Price per kWh").font(.title3.bold()).padding(.horizontal)
