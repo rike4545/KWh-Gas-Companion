@@ -46,281 +46,15 @@ struct RecallsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                // Header
-                VStack(spacing: 8) {
-                    Text("Vehicle Recalls")
-                        .font(.largeTitle.bold())
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                    Text(
-                        "Use your VIN for the official status of \(Text("open\u{00A0}/\u{00A0}unrepaired").bold()) recalls. Or decode the VIN to see model-level campaigns published by NHTSA."
-                    )
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-                // Saved VIN card (Use / Check Now)
-                if let saved = savedVIN, !saved.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label("Saved VIN", systemImage: "car.fill")
-                            .font(.title3.bold())
-
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text(VIN.mask(saved))
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundStyle(.secondary)
-                                .textSelection(.enabled)
-
-                            Spacer(minLength: 12)
-
-                            Button("Use") {
-                                vin = VIN.sanitize(saved)
-                            }
-                            .buttonStyle(.bordered)
-
-                            Button("Check Now") {
-                                vin = VIN.sanitize(saved)
-                                Task { await decodeAndFetch() }
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(RecallsBrand.tesla)
-                        }
-                    }
-                    .padding(14)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary, lineWidth: 1))
-                }
-
-                // VIN Input
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("VIN (17 characters)")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-
-                    HStack(spacing: 10) {
-                        TextField("e.g., 5YJ3E1EA7KF123456", text: $vin)
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                            .font(.system(.body, design: .monospaced))
-                            .submitLabel(.done)
-                            .accessibilityLabel("VIN")
-                            .padding(12)
-                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
-                            .onChange(of: vin) { _, newVal in
-                                let s = VIN.sanitize(newVal)
-                                if s != newVal { vin = s }
-                            }
-
-                        // Smart copy/paste
-                        Button {
-                            if vin.isEmpty, let s = UIPasteboard.general.string {
-                                vin = VIN.sanitize(s)
-                            } else {
-                                UIPasteboard.general.string = vin
-                            }
-                        } label: {
-                            Image(systemName: vin.isEmpty ? "doc.on.clipboard" : "doc.on.doc")
-                                .imageScale(.medium)
-                                .padding(10)
-                        }
-                        .accessibilityLabel(vin.isEmpty ? "Paste VIN" : "Copy VIN")
-                        .background(.thinMaterial, in: Circle())
-                    }
-
-                    if !vin.isEmpty {
-                        HStack(spacing: 6) {
-                            Circle().frame(width: 8, height: 8)
-                                .foregroundStyle(VIN.isValid(vin) ? .green : .red)
-                            Text(VIN.isValid(vin) ? "Looks valid" : "VIN must be 17 characters, excluding I/O/Q")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-
-                    // Save current VIN (repo writes to your store + file via Persistence)
-                    if VIN.isValid(vin), VIN.sanitize(vin) != (savedVIN.map(VIN.sanitize) ?? "") {
-                        Button {
-                            vinRepo.saveVIN(vin)
-                            refreshSavedVIN()
-                        } label: {
-                            Label("Save as My VIN", systemImage: "tray.and.arrow.down.fill")
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                }
-
-                // Actions
-                VStack(spacing: 10) {
-                    // NHTSA VIN Check (official)
-                    Button {
-                        safariURL = nhtsaVINPortal
-                        showSafari = true
-                    } label: {
-                        Label("Official US NHTSA website", systemImage: "exclamationmark.triangle.fill")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(RecallsBrand.tesla)
-                    .controlSize(.large)
-
-                    // Tesla Recall Check (official portal)
-                    Button {
-                        // Copy VIN for quick paste on Tesla portal (if valid)
-                        if VIN.isValid(vin) {
-                            UIPasteboard.general.string = VIN.sanitize(vin)
-                            showCopiedVINAlert = true
-                        }
-                        safariURL = teslaRecallURL
-                        showSafari = true
-                    } label: {
-                        Label("Tesla Recall website", systemImage: "car.fill")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(RecallsBrand.tesla)
-                    .controlSize(.large)
-
-                    HStack(spacing: 10) {
-                        Button {
-                            Task { await decodeAndFetch() }
-                        } label: {
-                            Label("List Model Recalls", systemImage: "list.bullet.rectangle.portrait")
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .lineLimit(2)
-                                .minimumScaleFactor(0.9)
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(!VIN.isValid(vin) || isDecoding)
-
-                        Button {
-                            vin = ""
-                            decoded = nil
-                            recalls = []
-                            fetchError = nil
-                        } label: {
-                            Label("Clear", systemImage: "xmark.circle")
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(.red)
-                    }
-                }
-
-                // Progress / Error
-                if isDecoding {
-                    ProgressView("Contacting NHTSA…")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-                if let fetchError {
-                    Text(fetchError)
-                        .font(.callout)
-                        .foregroundStyle(.red)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-                // Decoded VIN summary
-                if let decoded {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("VIN Details")
-                            .font(.title3.bold())
-                        Text("\(decoded.modelYear) \(decoded.make) \(decoded.model)")
-                            .font(.headline)
-                        if !decoded.warnings.isEmpty {
-                            ForEach(decoded.warnings, id: \.self) { warn in
-                                Label(warn, systemImage: "exclamationmark.triangle")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 8)
-                }
-
-                // Recalls list (model-level campaigns)
-                if !recalls.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Model-Level Recall Campaigns")
-                            .font(.title3.bold())
-                        Text("This list shows all NHTSA campaigns for the decoded Year/Make/Model. For your specific vehicle’s open/unrepaired status, use the official VIN check above.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 8)
-
-                    LazyVStack(spacing: 12) {
-                        ForEach(recalls) { r in
-                            RecallCard(record: r)
-                        }
-                    }
-                }
-
-                // COLLISION SUPPORT
-                VStack(alignment: .leading, spacing: 12) {
-                    Label("Collision Support", systemImage: "wrench.and.screwdriver.fill")
-                        .font(.title3.bold())
-
-                    // Exact wording requested
-                    Text("In the unfortunate event and need Collision Support, here are two resources:")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-
-                    HStack(spacing: 12) {
-                        Button {
-                            safariURL = teslaCollisionURL
-                            showSafari = true
-                        } label: {
-                            Label("Tesla Collision", systemImage: "car.side.rear.and.exclamationmark")
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .multilineTextAlignment(.center)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(RecallsBrand.tesla)
-                        .controlSize(.large)
-
-                        Button {
-                            safariURL = rivianCollisionURL
-                            showSafari = true
-                        } label: {
-                            Label("Rivian Collision", systemImage: "leaf.fill")
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .multilineTextAlignment(.center)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(RecallsBrand.rivian)
-                        .controlSize(.large)
-                    }
-                }
-                .padding(14)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary, lineWidth: 1))
-
-                Spacer(minLength: 20)
-
-                // Footer disclaimer
-                Text("Disclaimer: NHTSA’s official VIN portal is the authority on whether **your** vehicle has an **open\u{00A0}/\u{00A0}unrepaired** recall. The model-level list here is informational and may include campaigns not applicable to your exact configuration or already remedied.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
-
-                if !adsStore.hasRemovedAds {
-                    AdBannerCard(adsStore: adsStore)
-                }
+                headerSection
+                savedVINSection
+                vinInputSection
+                actionsSection
+                statusSection
+                decodedSection
+                recallsListSection
+                collisionSection
+                footerSection
             }
             .padding()
         }
@@ -530,3 +264,311 @@ struct RecallsView_Previews: PreviewProvider {
     }
 }
 #endif
+
+// MARK: - Body sections
+// Split out of `body` so each is type-checked on its own.
+
+extension RecallsView {
+    @ViewBuilder
+    private var headerSection: some View {
+        // Header
+        VStack(spacing: 8) {
+            Text("Vehicle Recalls")
+                .font(.largeTitle.bold())
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text(
+                "Use your VIN for the official status of \(Text("open\u{00A0}/\u{00A0}unrepaired").bold()) recalls. Or decode the VIN to see model-level campaigns published by NHTSA."
+            )
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder
+    private var savedVINSection: some View {
+        // Saved VIN card (Use / Check Now)
+        if let saved = savedVIN, !saved.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Saved VIN", systemImage: "car.fill")
+                    .font(.title3.bold())
+
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(VIN.mask(saved))
+                        .font(.system(.body, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+
+                    Spacer(minLength: 12)
+
+                    Button("Use") {
+                        vin = VIN.sanitize(saved)
+                    }
+                    .buttonStyle(.bordered)
+
+                    Button("Check Now") {
+                        vin = VIN.sanitize(saved)
+                        Task { await decodeAndFetch() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(RecallsBrand.tesla)
+                }
+            }
+            .padding(14)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary, lineWidth: 1))
+        }
+    }
+
+    @ViewBuilder
+    private var vinInputSection: some View {
+        // VIN Input
+        VStack(alignment: .leading, spacing: 8) {
+            Text("VIN (17 characters)")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 10) {
+                TextField("e.g., 5YJ3E1EA7KF123456", text: $vin)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .font(.system(.body, design: .monospaced))
+                    .submitLabel(.done)
+                    .accessibilityLabel("VIN")
+                    .padding(12)
+                    .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                    .onChange(of: vin) { _, newVal in
+                        let s = VIN.sanitize(newVal)
+                        if s != newVal { vin = s }
+                    }
+
+                // Smart copy/paste
+                Button {
+                    if vin.isEmpty, let s = UIPasteboard.general.string {
+                        vin = VIN.sanitize(s)
+                    } else {
+                        UIPasteboard.general.string = vin
+                    }
+                } label: {
+                    Image(systemName: vin.isEmpty ? "doc.on.clipboard" : "doc.on.doc")
+                        .imageScale(.medium)
+                        .padding(10)
+                }
+                .accessibilityLabel(vin.isEmpty ? "Paste VIN" : "Copy VIN")
+                .background(.thinMaterial, in: Circle())
+            }
+
+            if !vin.isEmpty {
+                HStack(spacing: 6) {
+                    Circle().frame(width: 8, height: 8)
+                        .foregroundStyle(VIN.isValid(vin) ? .green : .red)
+                    Text(VIN.isValid(vin) ? "Looks valid" : "VIN must be 17 characters, excluding I/O/Q")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+
+            // Save current VIN (repo writes to your store + file via Persistence)
+            if VIN.isValid(vin), VIN.sanitize(vin) != (savedVIN.map(VIN.sanitize) ?? "") {
+                Button {
+                    vinRepo.saveVIN(vin)
+                    refreshSavedVIN()
+                } label: {
+                    Label("Save as My VIN", systemImage: "tray.and.arrow.down.fill")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var actionsSection: some View {
+        // Actions
+        VStack(spacing: 10) {
+            // NHTSA VIN Check (official)
+            Button {
+                safariURL = nhtsaVINPortal
+                showSafari = true
+            } label: {
+                Label("Official US NHTSA website", systemImage: "exclamationmark.triangle.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(RecallsBrand.tesla)
+            .controlSize(.large)
+
+            // Tesla Recall Check (official portal)
+            Button {
+                // Copy VIN for quick paste on Tesla portal (if valid)
+                if VIN.isValid(vin) {
+                    UIPasteboard.general.string = VIN.sanitize(vin)
+                    showCopiedVINAlert = true
+                }
+                safariURL = teslaRecallURL
+                showSafari = true
+            } label: {
+                Label("Tesla Recall website", systemImage: "car.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(RecallsBrand.tesla)
+            .controlSize(.large)
+
+            HStack(spacing: 10) {
+                Button {
+                    Task { await decodeAndFetch() }
+                } label: {
+                    Label("List Model Recalls", systemImage: "list.bullet.rectangle.portrait")
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.9)
+                }
+                .buttonStyle(.bordered)
+                .disabled(!VIN.isValid(vin) || isDecoding)
+
+                Button {
+                    vin = ""
+                    decoded = nil
+                    recalls = []
+                    fetchError = nil
+                } label: {
+                    Label("Clear", systemImage: "xmark.circle")
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                }
+                .buttonStyle(.bordered)
+                .tint(.red)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var statusSection: some View {
+        // Progress / Error
+        if isDecoding {
+            ProgressView("Contacting NHTSA…")
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+
+        if let fetchError {
+            Text(fetchError)
+                .font(.callout)
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder
+    private var decodedSection: some View {
+        // Decoded VIN summary
+        if let decoded {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("VIN Details")
+                    .font(.title3.bold())
+                Text("\(decoded.modelYear) \(decoded.make) \(decoded.model)")
+                    .font(.headline)
+                if !decoded.warnings.isEmpty {
+                    ForEach(decoded.warnings, id: \.self) { warn in
+                        Label(warn, systemImage: "exclamationmark.triangle")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
+        }
+    }
+
+    @ViewBuilder
+    private var recallsListSection: some View {
+        // Recalls list (model-level campaigns)
+        if !recalls.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Model-Level Recall Campaigns")
+                    .font(.title3.bold())
+                Text("This list shows all NHTSA campaigns for the decoded Year/Make/Model. For your specific vehicle’s open/unrepaired status, use the official VIN check above.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
+
+            LazyVStack(spacing: 12) {
+                ForEach(recalls) { r in
+                    RecallCard(record: r)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var collisionSection: some View {
+        // COLLISION SUPPORT
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Collision Support", systemImage: "wrench.and.screwdriver.fill")
+                .font(.title3.bold())
+
+            // Exact wording requested
+            Text("In the unfortunate event and need Collision Support, here are two resources:")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 12) {
+                Button {
+                    safariURL = teslaCollisionURL
+                    showSafari = true
+                } label: {
+                    Label("Tesla Collision", systemImage: "car.side.rear.and.exclamationmark")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .multilineTextAlignment(.center)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(RecallsBrand.tesla)
+                .controlSize(.large)
+
+                Button {
+                    safariURL = rivianCollisionURL
+                    showSafari = true
+                } label: {
+                    Label("Rivian Collision", systemImage: "leaf.fill")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .multilineTextAlignment(.center)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(RecallsBrand.rivian)
+                .controlSize(.large)
+            }
+        }
+        .padding(14)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary, lineWidth: 1))
+    }
+
+    @ViewBuilder
+    private var footerSection: some View {
+        Spacer(minLength: 20)
+
+        // Footer disclaimer
+        Text("Disclaimer: NHTSA’s official VIN portal is the authority on whether **your** vehicle has an **open\u{00A0}/\u{00A0}unrepaired** recall. The model-level list here is informational and may include campaigns not applicable to your exact configuration or already remedied.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
+
+        if !adsStore.hasRemovedAds {
+            AdBannerCard(adsStore: adsStore)
+        }
+    }
+}

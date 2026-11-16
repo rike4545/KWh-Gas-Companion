@@ -111,16 +111,17 @@ struct SelectCSVStepWithDrop: View {
     @Environment(\.colorScheme) private var scheme
     @State private var isDragTargeted = false
 
+    /// Typed up front; the nested ternary inline in `body` was slow to type-check.
+    private var washOpacity: Double {
+        let dark: Bool = scheme == .dark
+        return isDragTargeted ? (dark ? 0.35 : 0.25) : (dark ? 0.14 : 0.09)
+    }
+
     var body: some View {
         RoundedRectangle(cornerRadius: 20)
             .fill(
                 LinearGradient(
-                    colors: [
-                        accentColor.opacity(isDragTargeted
-                                           ? (scheme == .dark ? 0.35 : 0.25)
-                                           : (scheme == .dark ? 0.14 : 0.09)),
-                        Color.clear
-                    ],
+                    colors: [accentColor.opacity(washOpacity), Color.clear],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
