@@ -2055,18 +2055,17 @@ struct DashboardView: View {
 
     private func formatCurrency(_ amount: Double, currency: String) -> String {
         let nf = currencyFormatter()
-        // If a one-off currency is requested, create a temporary formatter.
-        if nf.currencyCode != currency {
-            let temp = Self.makeCurrencyFormatter(currency)
-            return temp.string(from: NSNumber(value: amount)) ?? String(format: "%.2f", amount)
-        }
-        return nf.string(from: NSNumber(value: amount)) ?? String(format: "%.2f", amount)
+        // A different currency than the default: use a cached formatter for it
+        // rather than building one per call.
+        let formatter = nf.currencyCode == currency
+            ? nf
+            : FormatterCache.currency(code: currency, fractionDigits: nil)
+        return formatter.string(from: NSNumber(value: amount)) ?? String(format: "%.2f", amount)
     }
 
     private func formatNumber(_ value: Double, digits: Int) -> String {
-        let nf = Self.decimalFormatter
-        nf.maximumFractionDigits = digits
-        return nf.string(from: NSNumber(value: value)) ?? "\(value)"
+        // One cached formatter per digit count instead of mutating a shared one.
+        FormatterCache.string(value, using: FormatterCache.decimal(maxFraction: digits), fallback: "\(value)")
     }
 
     // MARK: - Budget sheet

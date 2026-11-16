@@ -106,9 +106,7 @@ private struct SummaryMetricTile: View {
 
 private extension SummaryHeaderView {
     static func currencyString(_ value: Double) -> String {
-        let fmt = NumberFormatter()
-        fmt.numberStyle = .currency
-        return fmt.string(from: NSNumber(value: value)) ?? String(format: "$%.2f", value)
+        FormatterCache.string(value, using: FormatterCache.currency(), fallback: String(format: "$%.2f", value))
     }
 
     static func kwhString(_ kwh: Double) -> String {

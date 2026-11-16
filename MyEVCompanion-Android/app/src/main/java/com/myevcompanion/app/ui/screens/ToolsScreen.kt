@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,21 +57,25 @@ fun ToolsScreen(
     var selectedGroup by rememberSaveable { mutableStateOf("All") }
     val usage by appState.toolUsage.usage.collectAsState()
     val showAds by appState.uiSettings.showAds.collectAsState()
-    val groups = listOf("All") + SampleData.tools.map { it.group }.distinct()
-    val visibleTools = SampleData.tools.filter { tool ->
-        val matchesQuery = if (query.isBlank()) {
-            true
-        } else {
-            listOf(tool.title, tool.description, tool.group).any { it.contains(query, ignoreCase = true) }
+    val groups = remember { listOf("All") + SampleData.tools.map { it.group }.distinct() }
+    val visibleTools = remember(query, selectedGroup) {
+        SampleData.tools.filter { tool ->
+            val matchesQuery = if (query.isBlank()) {
+                true
+            } else {
+                listOf(tool.title, tool.description, tool.group).any { it.contains(query, ignoreCase = true) }
+            }
+            val matchesGroup = selectedGroup == "All" || tool.group == selectedGroup
+            matchesQuery && matchesGroup
         }
-        val matchesGroup = selectedGroup == "All" || tool.group == selectedGroup
-        matchesQuery && matchesGroup
     }
-    val toolsByGroup = visibleTools.groupBy { it.group }
-    val featuredTools = SampleData.tools
-        .sortedByDescending { usage[it.title] ?: 0 }
-        .take(3)
-    val missingIosTools = IosParityCatalog.missingCalculatorTitles()
+    val toolsByGroup = remember(visibleTools) { visibleTools.groupBy { it.group } }
+    val featuredTools = remember(usage) {
+        SampleData.tools
+            .sortedByDescending { usage[it.title] ?: 0 }
+            .take(3)
+    }
+    val missingIosTools = remember { IosParityCatalog.missingCalculatorTitles() }
 
     AppScreen(
         title = "Calculators",

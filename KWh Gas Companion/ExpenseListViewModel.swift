@@ -193,22 +193,14 @@ final class ExpenseListViewModel: ObservableObject {
         }
 
         // Invariant number formatting (decimal point is a dot)
+        let amountFormatter = FormatterCache.decimal(minFraction: 2, maxFraction: 2, locale: Self.invLocale)
+        let odometerFormatter = FormatterCache.decimal(minFraction: 1, maxFraction: 1, locale: Self.invLocale)
         func amt(_ v: Double) -> String {
-            let nf = NumberFormatter()
-            nf.locale = Self.invLocale
-            nf.minimumFractionDigits = 2
-            nf.maximumFractionDigits = 2
-            nf.numberStyle = .decimal
-            return nf.string(from: NSNumber(value: v)) ?? "0.00"
+            amountFormatter.string(from: NSNumber(value: v)) ?? "0.00"
         }
         func odo(_ v: Double?) -> String {
             guard let v = v else { return "" }
-            let nf = NumberFormatter()
-            nf.locale = Self.invLocale
-            nf.minimumFractionDigits = 1
-            nf.maximumFractionDigits = 1
-            nf.numberStyle = .decimal
-            return nf.string(from: NSNumber(value: v)) ?? ""
+            return odometerFormatter.string(from: NSNumber(value: v)) ?? ""
         }
 
         let rows = filtered.map { e -> String in

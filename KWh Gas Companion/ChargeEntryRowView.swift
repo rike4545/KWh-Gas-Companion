@@ -162,16 +162,11 @@ struct ChargeEntryRowView: View {
     private func fmt1(_ v: Double) -> String { String(format: "%.1f", v) }
 
     private func currency(_ v: Double) -> String {
-        let f = NumberFormatter()
-        f.numberStyle = .currency
-        return f.string(from: NSNumber(value: v)) ?? String(format: "$%.2f", v)
+        FormatterCache.string(v, using: FormatterCache.currency(), fallback: String(format: "$%.2f", v))
     }
 
     private func dateTime(_ d: Date) -> String {
-        let df = DateFormatter()
-        df.dateStyle = .medium
-        df.timeStyle = .short
-        return df.string(from: d)
+        FormatterCache.date(.medium, time: .short).string(from: d)
     }
 
     private func durationText(from: Date, to: Date) -> String {

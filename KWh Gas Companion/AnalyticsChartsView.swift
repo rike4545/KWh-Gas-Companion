@@ -264,11 +264,8 @@ fileprivate extension Mirror {
 // MARK: - Formatting
 
 private func currencyString(_ amount: Double, code: String? = nil) -> String {
-    let nf = NumberFormatter()
-    nf.locale = .current
-    nf.numberStyle = .currency
-    nf.currencyCode = code ?? (Locale.current as NSLocale).currencyCode ?? "USD"
-    return nf.string(from: NSNumber(value: amount)) ?? String(format: "%.2f", amount)
+    let resolved = code ?? (Locale.current as NSLocale).currencyCode ?? "USD"
+    return FormatterCache.string(amount, using: FormatterCache.currency(code: resolved), fallback: String(format: "%.2f", amount))
 }
 
 // MARK: - Preview
