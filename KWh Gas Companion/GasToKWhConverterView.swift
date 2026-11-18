@@ -32,8 +32,18 @@ struct GasToKWhConverterView: View {
     @AppStorage("gasToKwh.lastGasPrice") private var persistedGasPrice: Double = 0
     @AppStorage("gasToKwh.lastMPG")      private var persistedMPG: Double = 30
 
+    @AppStorage("gasToKwh.stateAbbrev")  private var stateAbbrev: String = ""
+
     @State private var gasPriceInput: String = ""
     @State private var mpgInput: String = "30"
+    @State private var eiaStatus: EIAStatus = .idle
+
+    private enum EIAStatus: Equatable {
+        case idle
+        case loading
+        case loaded(EIAGasolineQuote)
+        case failed(String)
+    }
 
     @FocusState private var focused: Field?
     private enum Field { case gasPrice, mpg }
@@ -173,6 +183,7 @@ struct GasToKWhConverterView: View {
                     .keyboardType(.decimalPad)
                     .textFieldStyle(.roundedBorder)
                     .focused($focused, equals: .gasPrice)
+                if Locale.current.region?.identifier == "US" { eiaPriceRow }
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -188,6 +199,75 @@ struct GasToKWhConverterView: View {
         }
         .padding(14)
         .gasKwhCard() // 🔧 FIX 1: renamed from themedCard() to gasKwhCard()
+    }
+
+    // MARK: - EIA average price
+
+    private struct StateOption: Identifiable {
+        let id: String      // postal abbreviation
+        let name: String
+    }
+
+    private var eiaStateOptions: [StateOption] {
+        EIAResidentialElectricityPrice.stateNameByAbbrev
+            .map { StateOption(id: $0.key, name: $0.value) }
+            .sorted { $0.name < $1.name }
+    }
+
+    /// Fills the gas price from EIA's weekly average for the chosen state. Only runs when tapped; the field stays editable.
+    private var eiaPriceRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Picker("State", selection: $stateAbbrev) {
+                    Text("Choose state").tag("")
+                    ForEach(eiaStateOptions) { Text($0.name).tag($0.id) }
+                }
+                .pickerStyle(.menu)
+
+                Spacer()
+
+                Button {
+                    fetchEIAPrice()
+                } label: {
+                    if eiaStatus == .loading {
+                        ProgressView()
+                    } else {
+                        Text("Use EIA average")
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(stateAbbrev.isEmpty || eiaStatus == .loading)
+            }
+
+            switch eiaStatus {
+            case .loaded(let quote):
+                Text("EIA weekly regular gasoline, \(quote.label), week of \(quote.asOf)."
+                     + (quote.isStateLevel ? "" : " EIA publishes no price for your state, so this is the regional average."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            case .failed(let message):
+                Text(message).font(.footnote).foregroundStyle(.red)
+            case .idle, .loading:
+                Text("Fills the price from the U.S. Energy Information Administration. You can still edit it.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func fetchEIAPrice() {
+        let state = stateAbbrev
+        guard !state.isEmpty else { return }
+        focused = nil
+        eiaStatus = .loading
+        Task { @MainActor in
+            do {
+                let quote = try await EIAGasolinePrice.fetch(stateAbbrev: state)
+                gasPriceInput = Self.formatNumber(quote.usdPerGallon, maxFrac: 3)
+                commitPersistedValues()
+                eiaStatus = .loaded(quote)
+            } catch {
+                eiaStatus = .failed("EIA price unavailable right now. Enter your local price instead.")
+            }
+        }
     }
 
     @ViewBuilder
@@ -308,6 +388,7 @@ struct GasToKWhConverterView: View {
     private func reset() {
         gasPriceInput = ""
         mpgInput = "30"
+        eiaStatus = .idle
         focused = nil
     }
 
