@@ -303,15 +303,15 @@ public struct TeslaEPCPartsSearchView: View {
         guard !t.isEmpty else { return }
 
         // URL paste -> open directly
-        if let url = URL(string: t), url.scheme?.hasPrefix("http") == true {
+        // https only: the page runs JavaScript, and the smart-fill types into it.
+        if let url = URL(string: t), url.scheme?.lowercased() == "https" {
             web.load(url)
             statusText = "Opening link…"
             return
         }
 
         // Ensure we're on EPC first
-        let host = web.currentURL?.host?.lowercased() ?? ""
-        if !host.contains("epc.tesla.com") {
+        if !isTeslaEPCHost(web.currentURL?.host) {
             pendingSmartFill = t
             web.load(homeURL)
             statusText = "Opening EPC…"
