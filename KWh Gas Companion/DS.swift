@@ -3,11 +3,19 @@ import SwiftUI
 
 enum DS {
     enum Color {
-        static let bg       = SwiftUI.Color(white: 0.06)
-        static let surface  = SwiftUI.Color(white: 0.10)
-        static let surface2 = SwiftUI.Color(white: 0.14)
-        static let text     = SwiftUI.Color(white: 0.96)
-        static let subtext  = SwiftUI.Color(white: 0.70)
+        // Adaptive neutrals. These were dark-only, which left MetricCard, TileButton and
+        // SectionHeader as dark slabs (or faint grey text) in Light Mode.
+        static let bg       = adaptive(dark: 0.06, light: 0.96)
+        static let surface  = adaptive(dark: 0.10, light: 1.00)
+        static let surface2 = adaptive(dark: 0.14, light: 0.90)
+        static let text     = adaptive(dark: 0.96, light: 0.09)
+        static let subtext  = adaptive(dark: 0.70, light: 0.40)
+
+        private static func adaptive(dark: CGFloat, light: CGFloat) -> SwiftUI.Color {
+            SwiftUI.Color(UIColor { trait in
+                UIColor(white: trait.userInterfaceStyle == .dark ? dark : light, alpha: 1.0)
+            })
+        }
 
         // Dynamic Tesla-ish accent: slightly brighter in Light Mode, a touch softer in Dark Mode.
         static var accent: SwiftUI.Color {

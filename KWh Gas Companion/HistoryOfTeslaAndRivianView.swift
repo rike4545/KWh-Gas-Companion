@@ -369,34 +369,23 @@ fileprivate struct CardSurface<Content: View>: View {
         self.content = content()
     }
 
+    // Typed up front so `body` is a plain modifier chain (it took ~1.9 s to
+    // type-check with these ternaries inline).
+    private var isDark: Bool { scheme == .dark }
+    private var fillColor: Color { isDark ? Color.white.opacity(0.06) : Color(uiColor: .systemBackground).opacity(0.96) }
+    private var strokeColor: Color { isDark ? Color.white.opacity(0.18) : Color.black.opacity(0.06) }
+    private var shadowColor: Color { Color.black.opacity(isDark ? 0.55 : 0.12) }
+    private var shadowRadius: CGFloat { isDark ? 14 : 8 }
+    private var shadowY: CGFloat { isDark ? 10 : 4 }
+
     var body: some View {
-        content
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        return content
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(
-                        scheme == .dark
-                        ? Color.white.opacity(0.06)
-                        : Color(uiColor: .systemBackground).opacity(0.96)
-                    )
-                    .background(.ultraThinMaterial)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(
-                        scheme == .dark
-                        ? Color.white.opacity(0.18)
-                        : Color.black.opacity(0.06),
-                        lineWidth: 1
-                    )
-            )
-            .shadow(
-                color: Color.black.opacity(scheme == .dark ? 0.55 : 0.12),
-                radius: scheme == .dark ? 14 : 8,
-                x: 0,
-                y: scheme == .dark ? 10 : 4
-            )
+            .background(shape.fill(fillColor).background(.ultraThinMaterial))
+            .overlay(shape.strokeBorder(strokeColor, lineWidth: 1))
+            .shadow(color: shadowColor, radius: shadowRadius, x: 0, y: shadowY)
     }
 }
 

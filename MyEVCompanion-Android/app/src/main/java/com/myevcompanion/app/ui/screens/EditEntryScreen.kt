@@ -89,7 +89,7 @@ fun EditEntryScreen(
 
     AppScreen(
         title = "Expense Editor",
-        subtitle = "Add manual ownership costs, charging expenses, and general ledger entries with a more complete iOS-style form."
+        subtitle = "Log a charging session, an ownership cost, or any other expense."
     ) {
         item {
             SectionCard(
@@ -102,13 +102,13 @@ fun EditEntryScreen(
                 ) {
                     LabelPill(
                         text = "No vehicle",
-                        color = if (selectedVehicleId.isBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        color = if (selectedVehicleId.isBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.clickable { selectedVehicleId = "" }
                     )
                     vehicles.forEach { vehicle ->
                         LabelPill(
                             text = vehicle.name,
-                            color = if (selectedVehicleId == vehicle.id) vehicle.accent else MaterialTheme.colorScheme.outline,
+                            color = if (selectedVehicleId == vehicle.id) vehicle.accent else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.clickable { selectedVehicleId = vehicle.id }
                         )
                     }

@@ -194,7 +194,7 @@ struct LightShowStudioView: View {
     }
 
     private var privacyFootnote: some View {
-        Text("Your audio stays on your device while you build the show.")
+        Text("Light Show Studio is a third-party website that opens inside the app. Its privacy practices are its own, so check pulse-garage.com before importing audio you want to keep private.")
             .font(.footnote)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)

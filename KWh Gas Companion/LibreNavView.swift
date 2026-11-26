@@ -219,6 +219,16 @@ private struct LibreNavWebView: UIViewRepresentable {
     let vehicleSeed: LibreNavVehicleSeed?
     let model: LibreNavWebModel
 
+    /// The only origin this in-app browser may show. Anything else opens in Safari,
+    /// where the user can see the address.
+    static let allowedOrigin = "https://rike4545.github.io"
+
+    static func isLibreNav(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https"
+            && url.host?.lowercased() == "rike4545.github.io"
+            && url.path.hasPrefix("/LibreNav")
+    }
+
     func makeCoordinator() -> Coordinator { Coordinator(model: model) }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -267,8 +277,10 @@ private struct LibreNavWebView: UIViewRepresentable {
               } catch (e) {}
             })();
             """
+            // Only ever run on LibreNav's own origin, even if a page somehow loads elsewhere.
+            let guarded = "if (window.location.origin === '\(LibreNavWebView.allowedOrigin)') {\n\(js)\n}"
             controller.addUserScript(
-                WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+                WKUserScript(source: guarded, injectionTime: .atDocumentStart, forMainFrameOnly: true)
             )
         }
 
@@ -296,6 +308,35 @@ private struct LibreNavWebView: UIViewRepresentable {
         private let model: LibreNavWebModel
 
         init(model: LibreNavWebModel) { self.model = model }
+
+        /// Main-frame navigation is limited to LibreNav itself. Other https links open
+        /// in Safari; anything else (http, javascript:, custom schemes) is blocked.
+        /// Sub-resources such as map tiles are not navigations and are unaffected.
+        @MainActor
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationAction: WKNavigationAction,
+            decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
+        ) {
+            guard let url = navigationAction.request.url else {
+                decisionHandler(.cancel)
+                return
+            }
+            let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? true
+            if !isMainFrame {
+                // Embedded frames: allow secure content only.
+                decisionHandler(url.scheme?.lowercased() == "https" || url.scheme == "about" ? .allow : .cancel)
+                return
+            }
+            if LibreNavWebView.isLibreNav(url) {
+                decisionHandler(.allow)
+                return
+            }
+            if url.scheme?.lowercased() == "https" {
+                UIApplication.shared.open(url)
+            }
+            decisionHandler(.cancel)
+        }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
             Task { @MainActor in

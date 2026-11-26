@@ -27,7 +27,7 @@ struct NativeAdCard: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Label("Sponsored", systemImage: "megaphone.fill")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(theme.accent)
+                        .foregroundStyle(theme.accent.readableTint)
                     NativeAdRepresentable(nativeAd: ad)
                 }
                 .themedCard()

@@ -1,5 +1,13 @@
 package com.myevcompanion.app.ui.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.CarRental
+import androidx.compose.material.icons.filled.ElectricBolt
+import com.myevcompanion.app.ui.components.VehicleAction
+import com.myevcompanion.app.ui.components.VehicleHero
+import com.myevcompanion.app.ui.navigation.TopLevelDestination
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,15 +36,16 @@ import com.myevcompanion.app.core.AppState
 import com.myevcompanion.app.data.EntryCategory
 import com.myevcompanion.app.data.entryDateFormatter
 import com.myevcompanion.app.ui.components.AdBannerCard
-import com.myevcompanion.app.ui.components.DecorativeBadge
 import com.myevcompanion.app.ui.components.HeroCard
-import com.myevcompanion.app.ui.components.ImageShowcaseCard
 import com.myevcompanion.app.ui.components.LabelPill
 import com.myevcompanion.app.ui.components.MetricFlowRow
 import com.myevcompanion.app.ui.components.SectionCard
 
 @Composable
-fun HomeScreen(appState: AppState) {
+fun HomeScreen(
+    appState: AppState,
+    onNavigate: (String) -> Unit = {}
+) {
     val entries by appState.entriesStore.entries.collectAsState()
     val sessions by appState.teslaFiStore.sessions.collectAsState()
     val selectedVehicleId by appState.profileStore.selectedVehicleId.collectAsState()
@@ -49,13 +57,22 @@ fun HomeScreen(appState: AppState) {
     }
     val mlInsight = snapshot.chargingMlInsight
     val now = java.time.LocalDate.now()
-    val chargingEntries = entries.filter { it.category == EntryCategory.Charging }
-    val monthlyChargingSpend = chargingEntries
-        .filter { it.date.year == now.year && it.date.month == now.month }
-        .sumOf { it.amount }
-    val monthlyChargingEnergy = chargingEntries
-        .filter { it.date.year == now.year && it.date.month == now.month }
-        .sumOf { it.energyKWh ?: 0.0 }
+    val chargingEntries = remember(entries) { entries.filter { it.category == EntryCategory.Charging } }
+    // One pass over the entries, redone only when they (or the month) change,
+    // not on every recomposition.
+    val (monthlyChargingSpend, monthlyChargingEnergy) = remember(entries, now.year, now.monthValue) {
+        var spend = 0.0
+        var energy = 0.0
+        for (entry in entries) {
+            if (entry.category == EntryCategory.Charging &&
+                entry.date.year == now.year && entry.date.month == now.month
+            ) {
+                spend += entry.amount
+                energy += entry.energyKWh ?: 0.0
+            }
+        }
+        spend to energy
+    }
     val remainingBudget = budget.monthlyLimit - monthlyChargingSpend
     val daysElapsed = now.dayOfMonth.coerceAtLeast(1)
     val daysInMonth = now.lengthOfMonth()
@@ -84,20 +101,44 @@ fun HomeScreen(appState: AppState) {
         }
     }
 
+    val activeVehicle = snapshot.activeVehicle
+    val latestSession = remember(sessions, activeVehicle) {
+        sessions.filter { activeVehicle == null || it.vehicleId == activeVehicle.id }
+            .maxByOrNull { it.startedAt }
+    }
+
     AppScreen(
         title = "Drive smarter.",
-        subtitle = "Track charging costs, vehicle efficiency, and ownership insights from one dashboard."
+        subtitle = "Track charging costs, vehicle efficiency, and ownership insights from one dashboard.",
+        // With a vehicle, the vehicle name is the page title, as in the Tesla and Rivian apps.
+        showHeader = activeVehicle == null
     ) {
-        item {
+        if (activeVehicle != null) {
+            item {
+                val soc = latestSession?.endSoc
+                VehicleHero(
+                    name = activeVehicle.name.ifBlank { activeVehicle.model },
+                    subtitle = "${activeVehicle.year} ${activeVehicle.make} ${activeVehicle.model}",
+                    artRes = activeVehicle.artworkRes(),
+                    batteryPercent = soc,
+                    rangeMiles = soc?.let { (activeVehicle.estimatedRangeMiles * it / 100.0).toInt() },
+                    status = latestSession?.let { vehicleStatusLine(it.startedAt, it.stationName) }
+                        ?: "No charging sessions yet",
+                    actions = listOf(
+                        VehicleAction("Charging", Icons.Filled.ElectricBolt) { onNavigate(TopLevelDestination.Charging.route) },
+                        VehicleAction("Expenses", Icons.AutoMirrored.Filled.ReceiptLong) { onNavigate(TopLevelDestination.Expenses.route) },
+                        VehicleAction("Garage", Icons.Filled.CarRental) { onNavigate(TopLevelDestination.Vehicles.route) },
+                        VehicleAction("Tools", Icons.Filled.Build) { onNavigate(TopLevelDestination.Tools.route) }
+                    )
+                )
+            }
+        } else item {
             HeroCard(
-                eyebrow = "Android Dashboard",
+                eyebrow = "Dashboard",
                 title = "Your charging life in one glance",
-                subtitle = "Spend, sessions, efficiency, and the next action item all live in a calmer home surface.",
+                subtitle = "Spend, sessions, efficiency, and your next step, all on one screen.",
                 imageRes = homeHeroArtwork
             )
-        }
-        item {
-            DecorativeBadge(text = "Top provider: ${snapshot.topProvider}")
         }
         item {
             DashboardPulseCard(
@@ -110,19 +151,31 @@ fun HomeScreen(appState: AppState) {
         item {
             SectionCard(
                 title = "Action center",
-                subtitle = "Quick next steps inspired by the iOS dashboard"
+                subtitle = "Quick next steps"
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     actionItems.take(3).forEachIndexed { index, itemText ->
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            LabelPill(
-                                text = "Action ${index + 1}",
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "${index + 1}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                             Text(
                                 text = itemText,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(top = 3.dp)
                             )
                         }
                     }
@@ -155,7 +208,7 @@ fun HomeScreen(appState: AppState) {
         item {
             SectionCard(
                 title = "Weekly forecast",
-                subtitle = "A compact forecast layer modeled after the iOS dashboard cards"
+                subtitle = "Where your charging spend is heading"
             ) {
                 MetricFlowRow(
                     items = listOf(
@@ -256,7 +309,7 @@ fun HomeScreen(appState: AppState) {
         item {
             SectionCard(
                 title = "Data sources",
-                subtitle = "The same dashboard idea the iOS app uses to show where current insights come from"
+                subtitle = "Where these insights come from"
             ) {
                 MetricFlowRow(
                     items = listOf(
@@ -265,15 +318,6 @@ fun HomeScreen(appState: AppState) {
                         "Charging sessions" to sessions.size.toString(),
                         "Imported charging rows" to chargingEntries.size.toString()
                     )
-                )
-            }
-        }
-        snapshot.activeVehicle?.let { vehicle ->
-            item {
-                ImageShowcaseCard(
-                    imageRes = vehicle.artworkRes(),
-                    title = "${vehicle.make} ${vehicle.model}",
-                    subtitle = "The Android dashboard now reuses the imported iOS garage artwork for the active vehicle."
                 )
             }
         }
@@ -306,7 +350,7 @@ fun HomeScreen(appState: AppState) {
         item {
             SectionCard(
                 title = "Recent expenses",
-                subtitle = "Charging and ownership costs stay together, like the iOS app"
+                subtitle = "Charging and ownership costs together"
             ) {
                 if (snapshot.recentEntries.isEmpty()) {
                     Text(
@@ -332,7 +376,7 @@ fun HomeScreen(appState: AppState) {
         item {
             SectionCard(
                 title = "Insights",
-                subtitle = "Smart nudges inspired by the original app's recommendations"
+                subtitle = "Suggestions based on your charging and costs"
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     snapshot.insights.forEach { insight ->
@@ -424,21 +468,16 @@ private fun DashboardPulseCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = Color.Transparent
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+        )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.08f)
-                        )
-                    )
-                )
-                .padding(18.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             MetricFlowRow(
@@ -512,4 +551,15 @@ private fun ActivityRow(
             }
         }
     }
+}
+
+/** "Last charged 2d ago · Supercharger Riverhead", the Tesla-app status line. */
+private fun vehicleStatusLine(at: java.time.LocalDateTime, station: String): String {
+    val hours = java.time.Duration.between(at, java.time.LocalDateTime.now()).toHours().coerceAtLeast(0)
+    val ago = when {
+        hours < 1 -> "Just charged"
+        hours < 24 -> "Last charged ${hours}h ago"
+        else -> "Last charged ${hours / 24}d ago"
+    }
+    return if (station.isBlank()) ago else "$ago · $station"
 }

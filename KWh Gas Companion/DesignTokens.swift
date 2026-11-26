@@ -117,23 +117,17 @@ enum DesignTokens {
     // MARK: - Currency / Number formatters
 
     static func money(_ value: Double) -> String {
-        let f = NumberFormatter()
-        f.numberStyle = .currency
-        return f.string(from: NSNumber(value: value)) ?? String(format: "$%.2f", value)
+        FormatterCache.string(value, using: FormatterCache.currency(), fallback: String(format: "$%.2f", value))
     }
 
+    // These two used a NumberFormatter left at .none style (no grouping);
+    // keep that output exactly.
     static func fmt0(_ value: Double) -> String {
-        let f = NumberFormatter()
-        f.minimumFractionDigits = 0
-        f.maximumFractionDigits = 0
-        return f.string(from: NSNumber(value: value)) ?? String(format: "%.0f", value)
+        FormatterCache.string(value, using: FormatterCache.decimal(maxFraction: 0, grouping: false), fallback: String(format: "%.0f", value))
     }
 
     static func fmt1(_ value: Double) -> String {
-        let f = NumberFormatter()
-        f.minimumFractionDigits = 1
-        f.maximumFractionDigits = 1
-        return f.string(from: NSNumber(value: value)) ?? String(format: "%.1f", value)
+        FormatterCache.string(value, using: FormatterCache.decimal(minFraction: 1, maxFraction: 1, grouping: false), fallback: String(format: "%.1f", value))
     }
 }
 

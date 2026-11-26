@@ -393,10 +393,17 @@ public struct SettingsView: View {
 
     private var displaySection: some View {
         Section {
-            Picker("Theme", selection: themeStyleBinding) {
-                ForEach(ThemeStyle.allCases) { style in Text(style.title).tag(style) }
+            // Every theme as a one-tap swatch: canvas, card and accent in its real colours.
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 12) {
+                ForEach(ThemeStyle.allCases) { style in
+                    SettingsStyleSwatch(
+                        title: style.title,
+                        swatch: ThemeSwatch.for(style),
+                        isSelected: cachedThemeStyle == style
+                    ) { applyThemePreset(style) }
+                }
             }
-            .tint(colors.accent)
+            .padding(.vertical, 6)
             .settingsListRow(background: colors.rowBackground, separator: colors.rowSeparator)
 
             Picker("Appearance", selection: appearanceModeBinding) {
@@ -407,6 +414,13 @@ public struct SettingsView: View {
             .pickerStyle(.segmented)
             .tint(colors.accent)
             .settingsListRow(background: colors.rowBackground, separator: colors.rowSeparator)
+
+            if cachedThemeStyle == .roadster {
+                Label("Roadster always uses Dark Mode.", systemImage: "moon.fill")
+                    .font(.footnote)
+                    .foregroundStyle(colors.secondary)
+                    .settingsListRow(background: colors.rowBackground, separator: colors.rowSeparator)
+            }
 
             LabeledContent("Current") {
                 Text(effectiveAppearanceLabel)
@@ -712,9 +726,6 @@ public struct SettingsView: View {
         Binding(get: { appearance.scheme }, set: { appearance.scheme = $0 })
     }
 
-    private var themeStyleBinding: Binding<ThemeStyle> {
-        Binding(get: { cachedThemeStyle }, set: { applyThemePreset($0) })
-    }
 
     private var themePreviewSubtitle: String {
         switch appearance.scheme {
@@ -887,5 +898,72 @@ private struct SettingsListRowModifier: ViewModifier {
 private extension View {
     func settingsListRow(background: Color, separator: Color) -> some View {
         modifier(SettingsListRowModifier(background: background, separator: separator))
+    }
+}
+
+// MARK: - Style swatch
+
+/// Dark-mode preview colours for each theme (from SystemTheme.swift / SproutDesign).
+struct ThemeSwatch {
+    let canvas: Color
+    let card: Color
+    let accent: Color
+    let corner: CGFloat
+
+    static func `for`(_ style: ThemeStyle) -> ThemeSwatch {
+        switch style {
+        case .classic:  return ThemeSwatch(canvas: Color(hex: "#0B0C10"), card: Color(hex: "#212429"), accent: Color(hex: "#FF4D5A"), corner: 6)
+        case .tessie:   return ThemeSwatch(canvas: Color(hex: "#020611"), card: Color(hex: "#141A24"), accent: Color(hex: "#3390FA"), corner: 5)
+        case .tesla:    return ThemeSwatch(canvas: .black,                card: Color(hex: "#1C1C1E"), accent: Color(hex: "#E31937"), corner: 4)
+        case .rivian:   return ThemeSwatch(canvas: Color(hex: "#14171B"), card: Color(hex: "#272C33"), accent: Color(hex: "#F5B400"), corner: 7)
+        case .modern:   return ThemeSwatch(canvas: Color(hex: "#0B0D0F"), card: Color(hex: "#292E36"), accent: Color(hex: "#C9A84F"), corner: 5)
+        case .orange:   return ThemeSwatch(canvas: Color(hex: "#15110F"), card: Color(hex: "#2B2624"), accent: Color(hex: "#F07A45"), corner: 5)
+        case .sprout:   return ThemeSwatch(canvas: Color(hex: "#1F2120"), card: Color(hex: "#282B29"), accent: Color(hex: "#D9774B"), corner: 7)
+        case .roadster: return ThemeSwatch(canvas: Color(hex: "#050000"), card: Color(hex: "#120202"), accent: Color(hex: "#FF1A1A"), corner: 1)
+        }
+    }
+}
+
+/// Miniature preview of a theme used as a one-tap choice.
+private struct SettingsStyleSwatch: View {
+    let title: String
+    let swatch: ThemeSwatch
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                ZStack(alignment: .bottomLeading) {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(swatch.canvas)
+                    VStack(alignment: .leading, spacing: 5) {
+                        RoundedRectangle(cornerRadius: swatch.corner, style: .continuous)
+                            .fill(swatch.card)
+                            .frame(height: 16)
+                        Capsule()
+                            .fill(swatch.accent)
+                            .frame(width: 22, height: 4)
+                    }
+                    .padding(6)
+                }
+                .frame(height: 46)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.secondary.opacity(0.25)),
+                                      lineWidth: isSelected ? 2.5 : 1)
+                )
+
+                Text(title)
+                    .font(.caption.weight(isSelected ? .semibold : .regular))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title) theme")
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }

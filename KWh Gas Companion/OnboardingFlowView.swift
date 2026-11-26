@@ -522,39 +522,47 @@ public struct OnboardingFlowView: View {
     }
 
     private func goalButton(_ goal: OnboardingPrimaryGoal) -> some View {
-        Button {
+        // Colours resolved once, with explicit types; the inline ternaries took
+        // ~1.2 s to type-check.
+        let isSelected: Bool = selectedGoal == goal
+        let isDark: Bool = scheme == .dark
+        let selectedInk: Color = Color(hex: "#07111F")
+        let titleInk: Color = isSelected ? selectedInk : onboardingPrimaryText
+        let subtitleInk: Color = isSelected ? selectedInk.opacity(0.74) : onboardingSecondaryText
+        let checkInk: Color = isSelected ? selectedInk : onboardingTertiaryText
+        let idleFill: Color = isDark ? Color.white.opacity(0.07) : Color.white.opacity(0.9)
+        let fill: Color = isSelected ? previewAccent : idleFill
+        let strokeOpacity: Double = isSelected ? 0 : (isDark ? 0.08 : 0.06)
+        let stroke: Color = (isDark ? Color.white : Color.black).opacity(strokeOpacity)
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+
+        return Button {
             selectedGoal = goal
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: goal.systemImage)
                     .font(.title3)
-                    .foregroundStyle(selectedGoal == goal ? Color(hex: "#07111F") : onboardingPrimaryText)
+                    .foregroundStyle(titleInk)
                     .frame(width: 34)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(goal.title)
                         .font(.headline)
-                        .foregroundStyle(selectedGoal == goal ? Color(hex: "#07111F") : onboardingPrimaryText)
+                        .foregroundStyle(titleInk)
 
                     Text(goal.subtitle)
                         .font(.footnote)
-                        .foregroundStyle(selectedGoal == goal ? Color(hex: "#07111F").opacity(0.74) : onboardingSecondaryText)
+                        .foregroundStyle(subtitleInk)
                 }
 
                 Spacer()
 
-                Image(systemName: selectedGoal == goal ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(selectedGoal == goal ? Color(hex: "#07111F") : onboardingTertiaryText)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(checkInk)
             }
             .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(selectedGoal == goal ? previewAccent : (scheme == .dark ? Color.white.opacity(0.07) : Color.white.opacity(0.9)))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder((scheme == .dark ? Color.white.opacity(selectedGoal == goal ? 0 : 0.08) : Color.black.opacity(selectedGoal == goal ? 0 : 0.06)), lineWidth: 1)
-            )
+            .background(shape.fill(fill))
+            .overlay(shape.strokeBorder(stroke, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityHint(goal.subtitle)

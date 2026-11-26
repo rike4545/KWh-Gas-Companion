@@ -1050,7 +1050,7 @@ public func homeVsSuperchargerSummary(for site: TeslaNearbySite) -> String? {
 
     public func appleMapsURL(for site: TeslaNearbySite) -> URL? {
         let c = site.coordinate
-        return URL(string: "http://maps.apple.com/?ll=\(c.latitude),\(c.longitude)&q=\(site.displayName.urlQueryEncoded)")
+        return URL(string: "https://maps.apple.com/?ll=\(c.latitude),\(c.longitude)&q=\(site.displayName.urlQueryEncoded)")
     }
 
     public func googleMapsURL(for site: TeslaNearbySite) -> URL? {

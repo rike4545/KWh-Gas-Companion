@@ -183,7 +183,7 @@ fun TeslaMateConnectionScreen(appState: AppState) {
         item {
             SectionCard(
                 title = "Import fetched charges",
-                subtitle = "Fetched TeslaMate charges import into the same charging-session history used by Android dashboards."
+                subtitle = "Fetched TeslaMate charges join the same charging history your dashboard uses."
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -286,7 +286,7 @@ fun TeslaMateConnectionScreen(appState: AppState) {
         item {
             SectionCard(
                 title = "Setup checklist",
-                subtitle = "Self-hosted TeslaMate support mirrors the iOS workflow."
+                subtitle = "Works with your self-hosted TeslaMate."
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(

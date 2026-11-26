@@ -225,7 +225,7 @@ struct SessionEfficiencyScatterView: View {
         Calendar.current.date(byAdding: .month, value: months, to: Date()) ?? Date()
     }
     private func monthYear(_ d: Date) -> String {
-        let f = DateFormatter(); f.dateFormat = "MMM yyyy"; return f.string(from: d)
+        return FormatterCache.date(format: "MMM yyyy").string(from: d)
     }
 
     // MARK: - Regression & math

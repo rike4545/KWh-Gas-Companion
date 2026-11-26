@@ -341,12 +341,7 @@ struct CombinedOwnershipView: View {
 
     @ViewBuilder
     private var monthlyTrend: some View {
-        let cal = Calendar.current
-        let monthly = Dictionary(grouping: filteredEntries, by: {
-            cal.dateInterval(of: .month, for: $0.date)?.start ?? $0.date
-        })
-        .map { (month: $0.key, total: $0.value.reduce(0) { $0 + $1.amount }) }
-        .sorted { $0.month < $1.month }
+        let monthly: [MonthlyTotal] = filteredEntries.monthlyTotals()
 
         VStack(alignment: .leading, spacing: 8) {
             Text("Monthly Trend")

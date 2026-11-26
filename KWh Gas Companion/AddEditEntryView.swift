@@ -111,347 +111,14 @@ struct AddEditEntryView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: T.spacing) {
-
-                    // Mode
-                    KGCCard {
-                        KGCSectionHeader("Mode", systemImage: "slider.horizontal.3")
-                        Picker("", selection: $isAdvanced) {
-                            Text("Basic").tag(false)
-                            Text("Advanced").tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(maxWidth: 280)
-                    }
-
-                    // Basics
-                    KGCCard {
-                        KGCSectionHeader("Basics", systemImage: "list.bullet.rectangle")
-
-                        if autoCategorizeEnabled, let suggestion = suggestedCategory, suggestion.rawValue != entry.category {
-                            KGCLabeledRow(label: "Suggested") {
-                                HStack(spacing: 8) {
-                                    Image(systemName: suggestion.icon)
-                                    Text(suggestion.rawValue)
-                                        .font(.subheadline.weight(.semibold))
-                                    Spacer()
-                                    Button("Apply") {
-                                        entry.category = suggestion.rawValue
-                                    }
-                                    .buttonStyle(.bordered)
-                                }
-                            }
-                        }
-
-                        KGCLabeledRow(label: "Vehicle") { vehicleBlock }
-
-                        KGCLabeledRow(label: "Date") {
-                            DatePicker("", selection: $entry.date, displayedComponents: [.date, .hourAndMinute])
-                                .labelsHidden()
-                        }
-
-                        KGCLabeledRow(label: "Amount") {
-                            HStack(spacing: 10) {
-                                TextField("0", value: $entry.amount, format: currencyFormatStyle)
-                                    .keyboardType(.decimalPad)
-                                    .focused($focused, equals: .amount)
-                                    .disabled(isChargingCategory && isFreeSession)
-                                    .opacity(isChargingCategory && isFreeSession ? 0.5 : 1)
-                                    .onChange(of: entry.amount) { _, newValue in
-                                        if newValue > 0.0001 { isFreeSession = false }
-                                    }
-
-                                Spacer(minLength: 4)
-                                KGCChip(text: currencyForFormat)
-                            }
-                            .modifier(KGCInputPillChrome())
-                        }
-
-                        KGCLabeledRow(label: "Currency") {
-                            Button { showCurrencyPicker = true } label: {
-                                KGCCurrencyButtonLabel(display: currencyDisplayString(code: currencyForFormat))
-                            }
-                            .buttonStyle(.plain)
-                        }
-
-                        KGCLabeledRow(label: "Category") {
-                            KGCCategoryPickerRow(
-                                selection: categoryBinding,
-                                badge: KGCCategoryBadge(category: entry.categoryEnum)
-                            )
-                        }
-
-                        KGCLabeledRow(label: "Business") {
-                            Toggle("", isOn: $entry.isBusiness).labelsHidden()
-                        }
-                    }
-
-                    // Energy section (charging categories)
-                    if isChargingCategory {
-                        KGCCard {
-                            KGCSectionHeader("Energy", systemImage: "bolt.fill")
-
-                            KGCLabeledRow(label: "Energy Entry") {
-                                Toggle("", isOn: $entry.isEnergy)
-                                    .labelsHidden()
-                                    .onChange(of: entry.isEnergy) { _, newVal in
-                                        withAnimation(.snappy) {
-                                            showCharging = newVal || entry.charging != nil || entry.isEnergyByCategory
-                                        }
-                                    }
-                            }
-
-                            KGCLabeledRow(label: "kWh") {
-                                HStack(spacing: 10) {
-                                    TextField("Energy Added (kWh)", value: $entry.energyKWh.nilCoalescing(0), format: .number)
-                                        .keyboardType(.decimalPad)
-                                        .focused($focused, equals: .energy)
-
-                                    Spacer(minLength: 4)
-
-                                    if let p = entry.costPerKWh {
-                                        KGCChip(text: "\(currencyFormat(p))/kWh")
-                                    }
-                                }
-                                .modifier(KGCInputPillChrome())
-                            }
-
-                            KGCLabeledRow(label: "Location") {
-                                TextField("Site name or address", text: Binding(
-                                    get: { entry.location ?? "" },
-                                    set: { entry.location = $0.isEmpty ? nil : $0 }
-                                ))
-                                .focused($focused, equals: .location)
-                            }
-
-                            KGCLabeledRow(label: "Notes") {
-                                TextField("Optional notes", text: Binding(
-                                    get: { entry.notes ?? "" },
-                                    set: { entry.notes = $0.isEmpty ? nil : $0 }
-                                ), axis: .vertical)
-                                .lineLimit(2...(isAdvanced ? 6 : 3))
-                                .focused($focused, equals: .notes)
-                            }
-                        }
-                    }
-
-                    // Charging details
-                    if isChargingCategory, showCharging {
-                        KGCCard {
-                            KGCSectionHeader("Charging Details", systemImage: "battery.100")
-
-                            KGCFreeSessionButton(isFree: $isFreeSession) {
-                                applyFreeSession(isFreeSession)
-                            }
-                            .padding(.bottom, 4)
-
-                            if !isAdvanced {
-                                KGCLabeledRow(label: "Start") {
-                                    DatePicker(
-                                        "",
-                                        selection: chargingDateBinding(\.startDate, fallback: entry.date),
-                                        displayedComponents: [.date, .hourAndMinute]
-                                    ).labelsHidden()
-                                }
-                                KGCLabeledRow(label: "End") {
-                                    DatePicker(
-                                        "",
-                                        selection: chargingDateBinding(\.endDate, fallback: entry.date, syncEntryDate: true),
-                                        displayedComponents: [.date, .hourAndMinute]
-                                    ).labelsHidden()
-                                }
-
-                                KGCLabeledRow(label: "Price/kWh") {
-                                    TextField("0.00", value: nestedBinding(\.pricePerKWh, 0.0), format: .number)
-                                        .keyboardType(.decimalPad)
-                                        .disabled(isFreeSession)
-                                        .opacity(isFreeSession ? 0.5 : 1)
-                                        .onChange(of: entry.charging?.pricePerKWh ?? 0) { _, newValue in
-                                            if newValue > 0.0001 { isFreeSession = false }
-                                        }
-                                }
-
-                                KGCLabeledRow(label: "kWh") {
-                                    TextField("Energy Added", value: nestedBinding(\.energyAddedKWh, 0.0), format: .number)
-                                        .keyboardType(.decimalPad)
-                                }
-
-                                KGCLabeledRow(label: "Site") {
-                                    TextField("Site Name", text: nestedBinding(\.siteName, ""))
-                                }
-                            } else {
-                                KGCLabeledRow(label: "Start") {
-                                    DatePicker(
-                                        "",
-                                        selection: chargingDateBinding(\.startDate, fallback: entry.date),
-                                        displayedComponents: [.date, .hourAndMinute]
-                                    ).labelsHidden()
-                                }
-                                KGCLabeledRow(label: "End") {
-                                    DatePicker(
-                                        "",
-                                        selection: chargingDateBinding(\.endDate, fallback: entry.date, syncEntryDate: true),
-                                        displayedComponents: [.date, .hourAndMinute]
-                                    ).labelsHidden()
-                                }
-
-                                HStack(spacing: T.spacing) {
-                                    KGCLabeledRow(label: "SOC % (Start)") {
-                                        TextField("0", value: nestedBinding(\.startSOC, 0.0), format: .number)
-                                            .keyboardType(.decimalPad)
-                                    }
-                                    KGCLabeledRow(label: "SOC % (End)") {
-                                        TextField("0", value: nestedBinding(\.endSOC, 0.0), format: .number)
-                                            .keyboardType(.decimalPad)
-                                    }
-                                }
-
-                                HStack(spacing: T.spacing) {
-                                    KGCLabeledRow(label: "Odo Start") {
-                                        TextField("0", value: nestedBinding(\.odometerStart, 0.0), format: .number)
-                                            .keyboardType(.decimalPad)
-                                    }
-                                    KGCLabeledRow(label: "Odo End") {
-                                        TextField("0", value: nestedBinding(\.odometerEnd, 0.0), format: .number)
-                                            .keyboardType(.decimalPad)
-                                    }
-                                }
-
-                                KGCLabeledRow(label: "Site") {
-                                    TextField("Site Name", text: nestedBinding(\.siteName, ""))
-                                }
-
-                                HStack(spacing: T.spacing) {
-                                    KGCLabeledRow(label: "Lat") {
-                                        TextField("0", value: nestedBinding(\.latitude, 0.0), format: .number)
-                                            .keyboardType(.decimalPad)
-                                    }
-                                    KGCLabeledRow(label: "Lng") {
-                                        TextField("0", value: nestedBinding(\.longitude, 0.0), format: .number)
-                                            .keyboardType(.decimalPad)
-                                    }
-                                }
-
-                                HStack(spacing: T.spacing) {
-                                    KGCLabeledRow(label: "Price/kWh") {
-                                        TextField("0.00", value: nestedBinding(\.pricePerKWh, 0.0), format: .number)
-                                            .keyboardType(.decimalPad)
-                                            .disabled(isFreeSession)
-                                            .opacity(isFreeSession ? 0.5 : 1)
-                                            .onChange(of: entry.charging?.pricePerKWh ?? 0) { _, newValue in
-                                                if newValue > 0.0001 { isFreeSession = false }
-                                            }
-                                    }
-                                    KGCLabeledRow(label: "kWh") {
-                                        TextField("0", value: nestedBinding(\.energyAddedKWh, 0.0), format: .number)
-                                            .keyboardType(.decimalPad)
-                                    }
-                                }
-
-                                HStack(spacing: T.spacing) {
-                                    KGCLabeledRow(label: "Power kW") {
-                                        TextField("0", value: nestedBinding(\.chargerPowerkW, 0.0), format: .number)
-                                            .keyboardType(.decimalPad)
-                                    }
-                                    KGCLabeledRow(label: "Volts") {
-                                        TextField("0", value: nestedBinding(\.chargerVolts, 0.0), format: .number)
-                                            .keyboardType(.decimalPad)
-                                    }
-                                }
-
-                                HStack(spacing: T.spacing) {
-                                    KGCLabeledRow(label: "Amps") {
-                                        TextField("0", value: nestedBinding(\.chargerAmps, 0.0), format: .number)
-                                            .keyboardType(.decimalPad)
-                                    }
-                                    KGCLabeledRow(label: "Phases") {
-                                        TextField("1", value: nestedBinding(\.chargerPhases, 1), format: .number)
-                                            .keyboardType(.numberPad)
-                                    }
-                                }
-
-                                KGCLabeledRow(label: "Supercharger") {
-                                    Toggle("", isOn: nestedBinding(\.isSupercharger, false)).labelsHidden()
-                                }
-                                KGCLabeledRow(label: "Brand") {
-                                    TextField("e.g., Tesla, EVgo, EA", text: nestedBinding(\.fastChargerBrand, ""))
-                                }
-                                KGCLabeledRow(label: "Outside °C") {
-                                    TextField("0", value: nestedBinding(\.outsideTempC, 0.0), format: .number)
-                                        .keyboardType(.decimalPad)
-                                }
-                                KGCLabeledRow(label: "Vehicle") {
-                                    TextField("Vehicle Name", text: nestedBinding(\.vehicleName, ""))
-                                }
-                                KGCLabeledRow(label: "VIN") {
-                                    TextField("Last 6 or full", text: nestedBinding(\.vin, ""))
-                                }
-                                KGCLabeledRow(label: "Session ID") {
-                                    TextField("Charge Session ID", text: nestedBinding(\.chargeId, ""))
-                                }
-                                KGCLabeledRow(label: "Charge Notes") {
-                                    TextField("Notes about the session", text: nestedBinding(\.notes, ""))
-                                }
-                            }
-                        }
-                        .contentTransition(.opacity)
-                        .animation(.snappy, value: showCharging)
-                    }
-
-                    // VAT & Invoice (Advanced)
-                    if isAdvanced {
-                        KGCCard {
-                            KGCSectionHeader("VAT & Invoice", systemImage: "doc.text")
-
-                            KGCLabeledRow(label: "VAT") {
-                                TextField("0.00", value: $entry.vatAmount.nilCoalescing(0), format: currencyFormatStyle)
-                                    .keyboardType(.decimalPad)
-                                    .disabled(isChargingCategory && isFreeSession)
-                                    .opacity(isChargingCategory && isFreeSession ? 0.5 : 1)
-                            }
-
-                            KGCLabeledRow(label: "Invoice #") {
-                                TextField("Reference / Invoice Number", text: $entry.invoiceNumber.nilCoalescing(""))
-                                    .focused($focused, equals: .invoice)
-                            }
-                        }
-                    }
-
-                    // Derived
-                    KGCCard {
-                        KGCSectionHeader("Derived Metrics", systemImage: "gauge.with.dots.needle.bottom.50percent")
-                        VStack(spacing: 8) {
-                            if let net = entry.costPerKWhNet {
-                                KGCMetricRow(title: "Net Cost per kWh", value: "\(currencyFormat(net))/kWh")
-                            }
-                            if let gross = entry.costPerKWh {
-                                KGCMetricRow(title: "Gross Cost per kWh", value: "\(currencyFormat(gross))/kWh")
-                            }
-                            if let d = entry.chargeDurationMinutes {
-                                KGCMetricRow(title: "Charge Duration", value: "\(d) min")
-                            }
-                            if let delta = entry.socDelta {
-                                KGCMetricRow(title: "SOC Δ", value: String(format: "%.0f%%", delta))
-                            }
-                            if let odo = entry.odometerDelta {
-                                KGCMetricRow(title: "Odometer Δ", value: String(format: "%.0f", odo))
-                            }
-                        }
-                    }
-
-                    if !adsStore.hasRemovedAds {
-                        AdBannerCard(adsStore: adsStore)
-                    }
-
-                    // Footer
-                    HStack(spacing: T.spacing) {
-                        Button("Cancel") { handleCancelTapped() }
-                            .buttonStyle(KGCSecondaryButtonStyle())
-                        Spacer()
-                        Button("Save") { handleSaveTapped() }
-                            .buttonStyle(KGCPrimaryButtonStyle(accent: T.accent, onAccent: T.onAccent))
-                            .keyboardShortcut(.defaultAction)
-                    }
-                    .padding(.top, 4)
+                    modeSection
+                    basicsSection
+                    energySection
+                    chargingDetailsSection
+                    advancedSection
+                    derivedSection
+                    adSection
+                    footerSection
                 }
                 .padding()
             }
@@ -1286,5 +953,376 @@ fileprivate struct KGCSecondaryButtonStyle: ButtonStyle {
             .background(.thinMaterial, in: Capsule())
             .overlay(Capsule().stroke(.quaternary, lineWidth: 0.6))
             .opacity(configuration.isPressed ? 0.85 : 1)
+    }
+}
+
+// MARK: - Body sections
+// Split out of `body` so each is type-checked on its own (the single
+// 400-line body took ~0.4 s and was re-checked on every edit of this file).
+
+extension AddEditEntryView {
+    @ViewBuilder
+    private var modeSection: some View {
+        // Mode
+        KGCCard {
+            KGCSectionHeader("Mode", systemImage: "slider.horizontal.3")
+            Picker("", selection: $isAdvanced) {
+                Text("Basic").tag(false)
+                Text("Advanced").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 280)
+        }
+    }
+
+    @ViewBuilder
+    private var basicsSection: some View {
+        // Basics
+        KGCCard {
+            KGCSectionHeader("Basics", systemImage: "list.bullet.rectangle")
+
+            if autoCategorizeEnabled, let suggestion = suggestedCategory, suggestion.rawValue != entry.category {
+                KGCLabeledRow(label: "Suggested") {
+                    HStack(spacing: 8) {
+                        Image(systemName: suggestion.icon)
+                        Text(suggestion.rawValue)
+                            .font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Button("Apply") {
+                            entry.category = suggestion.rawValue
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+            }
+
+            KGCLabeledRow(label: "Vehicle") { vehicleBlock }
+
+            KGCLabeledRow(label: "Date") {
+                DatePicker("", selection: $entry.date, displayedComponents: [.date, .hourAndMinute])
+                    .labelsHidden()
+            }
+
+            KGCLabeledRow(label: "Amount") {
+                HStack(spacing: 10) {
+                    TextField("0", value: $entry.amount, format: currencyFormatStyle)
+                        .keyboardType(.decimalPad)
+                        .focused($focused, equals: .amount)
+                        .disabled(isChargingCategory && isFreeSession)
+                        .opacity(isChargingCategory && isFreeSession ? 0.5 : 1)
+                        .onChange(of: entry.amount) { _, newValue in
+                            if newValue > 0.0001 { isFreeSession = false }
+                        }
+
+                    Spacer(minLength: 4)
+                    KGCChip(text: currencyForFormat)
+                }
+                .modifier(KGCInputPillChrome())
+            }
+
+            KGCLabeledRow(label: "Currency") {
+                Button { showCurrencyPicker = true } label: {
+                    KGCCurrencyButtonLabel(display: currencyDisplayString(code: currencyForFormat))
+                }
+                .buttonStyle(.plain)
+            }
+
+            KGCLabeledRow(label: "Category") {
+                KGCCategoryPickerRow(
+                    selection: categoryBinding,
+                    badge: KGCCategoryBadge(category: entry.categoryEnum)
+                )
+            }
+
+            KGCLabeledRow(label: "Business") {
+                Toggle("", isOn: $entry.isBusiness).labelsHidden()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var energySection: some View {
+        // Energy section (charging categories)
+        if isChargingCategory {
+            KGCCard {
+                KGCSectionHeader("Energy", systemImage: "bolt.fill")
+
+                KGCLabeledRow(label: "Energy Entry") {
+                    Toggle("", isOn: $entry.isEnergy)
+                        .labelsHidden()
+                        .onChange(of: entry.isEnergy) { _, newVal in
+                            withAnimation(.snappy) {
+                                showCharging = newVal || entry.charging != nil || entry.isEnergyByCategory
+                            }
+                        }
+                }
+
+                KGCLabeledRow(label: "kWh") {
+                    HStack(spacing: 10) {
+                        TextField("Energy Added (kWh)", value: $entry.energyKWh.nilCoalescing(0), format: .number)
+                            .keyboardType(.decimalPad)
+                            .focused($focused, equals: .energy)
+
+                        Spacer(minLength: 4)
+
+                        if let p = entry.costPerKWh {
+                            KGCChip(text: "\(currencyFormat(p))/kWh")
+                        }
+                    }
+                    .modifier(KGCInputPillChrome())
+                }
+
+                KGCLabeledRow(label: "Location") {
+                    TextField("Site name or address", text: Binding(
+                        get: { entry.location ?? "" },
+                        set: { entry.location = $0.isEmpty ? nil : $0 }
+                    ))
+                    .focused($focused, equals: .location)
+                }
+
+                KGCLabeledRow(label: "Notes") {
+                    TextField("Optional notes", text: Binding(
+                        get: { entry.notes ?? "" },
+                        set: { entry.notes = $0.isEmpty ? nil : $0 }
+                    ), axis: .vertical)
+                    .lineLimit(2...(isAdvanced ? 6 : 3))
+                    .focused($focused, equals: .notes)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var chargingDetailsSection: some View {
+        // Charging details
+        if isChargingCategory, showCharging {
+            KGCCard {
+                KGCSectionHeader("Charging Details", systemImage: "battery.100")
+
+                KGCFreeSessionButton(isFree: $isFreeSession) {
+                    applyFreeSession(isFreeSession)
+                }
+                .padding(.bottom, 4)
+
+                if !isAdvanced {
+                    KGCLabeledRow(label: "Start") {
+                        DatePicker(
+                            "",
+                            selection: chargingDateBinding(\.startDate, fallback: entry.date),
+                            displayedComponents: [.date, .hourAndMinute]
+                        ).labelsHidden()
+                    }
+                    KGCLabeledRow(label: "End") {
+                        DatePicker(
+                            "",
+                            selection: chargingDateBinding(\.endDate, fallback: entry.date, syncEntryDate: true),
+                            displayedComponents: [.date, .hourAndMinute]
+                        ).labelsHidden()
+                    }
+
+                    KGCLabeledRow(label: "Price/kWh") {
+                        TextField("0.00", value: nestedBinding(\.pricePerKWh, 0.0), format: .number)
+                            .keyboardType(.decimalPad)
+                            .disabled(isFreeSession)
+                            .opacity(isFreeSession ? 0.5 : 1)
+                            .onChange(of: entry.charging?.pricePerKWh ?? 0) { _, newValue in
+                                if newValue > 0.0001 { isFreeSession = false }
+                            }
+                    }
+
+                    KGCLabeledRow(label: "kWh") {
+                        TextField("Energy Added", value: nestedBinding(\.energyAddedKWh, 0.0), format: .number)
+                            .keyboardType(.decimalPad)
+                    }
+
+                    KGCLabeledRow(label: "Site") {
+                        TextField("Site Name", text: nestedBinding(\.siteName, ""))
+                    }
+                } else {
+                    KGCLabeledRow(label: "Start") {
+                        DatePicker(
+                            "",
+                            selection: chargingDateBinding(\.startDate, fallback: entry.date),
+                            displayedComponents: [.date, .hourAndMinute]
+                        ).labelsHidden()
+                    }
+                    KGCLabeledRow(label: "End") {
+                        DatePicker(
+                            "",
+                            selection: chargingDateBinding(\.endDate, fallback: entry.date, syncEntryDate: true),
+                            displayedComponents: [.date, .hourAndMinute]
+                        ).labelsHidden()
+                    }
+
+                    HStack(spacing: T.spacing) {
+                        KGCLabeledRow(label: "SOC % (Start)") {
+                            TextField("0", value: nestedBinding(\.startSOC, 0.0), format: .number)
+                                .keyboardType(.decimalPad)
+                        }
+                        KGCLabeledRow(label: "SOC % (End)") {
+                            TextField("0", value: nestedBinding(\.endSOC, 0.0), format: .number)
+                                .keyboardType(.decimalPad)
+                        }
+                    }
+
+                    HStack(spacing: T.spacing) {
+                        KGCLabeledRow(label: "Odo Start") {
+                            TextField("0", value: nestedBinding(\.odometerStart, 0.0), format: .number)
+                                .keyboardType(.decimalPad)
+                        }
+                        KGCLabeledRow(label: "Odo End") {
+                            TextField("0", value: nestedBinding(\.odometerEnd, 0.0), format: .number)
+                                .keyboardType(.decimalPad)
+                        }
+                    }
+
+                    KGCLabeledRow(label: "Site") {
+                        TextField("Site Name", text: nestedBinding(\.siteName, ""))
+                    }
+
+                    HStack(spacing: T.spacing) {
+                        KGCLabeledRow(label: "Lat") {
+                            TextField("0", value: nestedBinding(\.latitude, 0.0), format: .number)
+                                .keyboardType(.decimalPad)
+                        }
+                        KGCLabeledRow(label: "Lng") {
+                            TextField("0", value: nestedBinding(\.longitude, 0.0), format: .number)
+                                .keyboardType(.decimalPad)
+                        }
+                    }
+
+                    HStack(spacing: T.spacing) {
+                        KGCLabeledRow(label: "Price/kWh") {
+                            TextField("0.00", value: nestedBinding(\.pricePerKWh, 0.0), format: .number)
+                                .keyboardType(.decimalPad)
+                                .disabled(isFreeSession)
+                                .opacity(isFreeSession ? 0.5 : 1)
+                                .onChange(of: entry.charging?.pricePerKWh ?? 0) { _, newValue in
+                                    if newValue > 0.0001 { isFreeSession = false }
+                                }
+                        }
+                        KGCLabeledRow(label: "kWh") {
+                            TextField("0", value: nestedBinding(\.energyAddedKWh, 0.0), format: .number)
+                                .keyboardType(.decimalPad)
+                        }
+                    }
+
+                    HStack(spacing: T.spacing) {
+                        KGCLabeledRow(label: "Power kW") {
+                            TextField("0", value: nestedBinding(\.chargerPowerkW, 0.0), format: .number)
+                                .keyboardType(.decimalPad)
+                        }
+                        KGCLabeledRow(label: "Volts") {
+                            TextField("0", value: nestedBinding(\.chargerVolts, 0.0), format: .number)
+                                .keyboardType(.decimalPad)
+                        }
+                    }
+
+                    HStack(spacing: T.spacing) {
+                        KGCLabeledRow(label: "Amps") {
+                            TextField("0", value: nestedBinding(\.chargerAmps, 0.0), format: .number)
+                                .keyboardType(.decimalPad)
+                        }
+                        KGCLabeledRow(label: "Phases") {
+                            TextField("1", value: nestedBinding(\.chargerPhases, 1), format: .number)
+                                .keyboardType(.numberPad)
+                        }
+                    }
+
+                    KGCLabeledRow(label: "Supercharger") {
+                        Toggle("", isOn: nestedBinding(\.isSupercharger, false)).labelsHidden()
+                    }
+                    KGCLabeledRow(label: "Brand") {
+                        TextField("e.g., Tesla, EVgo, EA", text: nestedBinding(\.fastChargerBrand, ""))
+                    }
+                    KGCLabeledRow(label: "Outside °C") {
+                        TextField("0", value: nestedBinding(\.outsideTempC, 0.0), format: .number)
+                            .keyboardType(.decimalPad)
+                    }
+                    KGCLabeledRow(label: "Vehicle") {
+                        TextField("Vehicle Name", text: nestedBinding(\.vehicleName, ""))
+                    }
+                    KGCLabeledRow(label: "VIN") {
+                        TextField("Last 6 or full", text: nestedBinding(\.vin, ""))
+                    }
+                    KGCLabeledRow(label: "Session ID") {
+                        TextField("Charge Session ID", text: nestedBinding(\.chargeId, ""))
+                    }
+                    KGCLabeledRow(label: "Charge Notes") {
+                        TextField("Notes about the session", text: nestedBinding(\.notes, ""))
+                    }
+                }
+            }
+            .contentTransition(.opacity)
+            .animation(.snappy, value: showCharging)
+        }
+    }
+
+    @ViewBuilder
+    private var advancedSection: some View {
+        // VAT & Invoice (Advanced)
+        if isAdvanced {
+            KGCCard {
+                KGCSectionHeader("VAT & Invoice", systemImage: "doc.text")
+
+                KGCLabeledRow(label: "VAT") {
+                    TextField("0.00", value: $entry.vatAmount.nilCoalescing(0), format: currencyFormatStyle)
+                        .keyboardType(.decimalPad)
+                        .disabled(isChargingCategory && isFreeSession)
+                        .opacity(isChargingCategory && isFreeSession ? 0.5 : 1)
+                }
+
+                KGCLabeledRow(label: "Invoice #") {
+                    TextField("Reference / Invoice Number", text: $entry.invoiceNumber.nilCoalescing(""))
+                        .focused($focused, equals: .invoice)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var derivedSection: some View {
+        // Derived
+        KGCCard {
+            KGCSectionHeader("Derived Metrics", systemImage: "gauge.with.dots.needle.bottom.50percent")
+            VStack(spacing: 8) {
+                if let net = entry.costPerKWhNet {
+                    KGCMetricRow(title: "Net Cost per kWh", value: "\(currencyFormat(net))/kWh")
+                }
+                if let gross = entry.costPerKWh {
+                    KGCMetricRow(title: "Gross Cost per kWh", value: "\(currencyFormat(gross))/kWh")
+                }
+                if let d = entry.chargeDurationMinutes {
+                    KGCMetricRow(title: "Charge Duration", value: "\(d) min")
+                }
+                if let delta = entry.socDelta {
+                    KGCMetricRow(title: "SOC Δ", value: String(format: "%.0f%%", delta))
+                }
+                if let odo = entry.odometerDelta {
+                    KGCMetricRow(title: "Odometer Δ", value: String(format: "%.0f", odo))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var adSection: some View {
+        if !adsStore.hasRemovedAds {
+            AdBannerCard(adsStore: adsStore)
+        }
+    }
+
+    @ViewBuilder
+    private var footerSection: some View {
+        // Footer
+        HStack(spacing: T.spacing) {
+            Button("Cancel") { handleCancelTapped() }
+                .buttonStyle(KGCSecondaryButtonStyle())
+            Spacer()
+            Button("Save") { handleSaveTapped() }
+                .buttonStyle(KGCPrimaryButtonStyle(accent: T.accent, onAccent: T.onAccent))
+                .keyboardShortcut(.defaultAction)
+        }
+        .padding(.top, 4)
     }
 }
