@@ -664,6 +664,7 @@ public struct CalculatorsDashboardView: View {
         case .libreNav: return AnyView(LibreNavView())
         case .routeDiscovery: return AnyView(RouteDiscoveryView())
         case .leaseMileage: return AnyView(LeaseMileageView())
+        case .leaseReturnInspector: return AnyView(LeaseReturnInspectorView())
         case .mpgeCalculator: return AnyView(MPGeCalculatorView())
         case .materialsShift: return AnyView(EVMaterialsShiftView())
         case .nearMe: return AnyView(NearMeView())

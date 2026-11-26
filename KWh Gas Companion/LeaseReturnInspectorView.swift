@@ -2,12 +2,17 @@
 //  LeaseReturnInspectorView.swift
 //  KWh Gas Companion
 //
-//  Lease-return walk-around: tap an area on the car (or pick it from the list), grade it, attach photos
-//  and notes, and see a rough range for what turn-in charges could be.
+//  Lease-return walk-around built on Tesla's Excess Wear and Use Guide.
 //
-//  The dollar ranges are editable placeholders, not Tesla's or any lessor's price list. Every flagged
-//  area has a "My estimate" field so the user can enter the amount from their own lease paperwork.
-//  Photos, notes and numbers stay on the device.
+//  Two separate questions, kept separate on purpose:
+//    1. Is this damage normal wear or excessive? The guide answers that with thresholds (scratch length,
+//       dent size and count, tread depth, wheel damage, glass chips...). `LeaseRules` encodes them.
+//    2. If excessive, what could the charge be? The guide publishes NO prices. The only figures here are
+//       charges real lessees reported (with the source shown), and any item can be overridden with the
+//       amount from the user's own inspection report. Items with no reported figure stay unpriced.
+//
+//  A third-party lessor's own guide can differ: this follows Tesla's published guide. Photos, notes and
+//  numbers stay on the device.
 //
 
 import SwiftUI
@@ -16,22 +21,7 @@ import PhotosUI
 import UIKit
 #endif
 
-// MARK: - Catalog
-
-enum LeaseCondition: String, Codable, CaseIterable, Identifiable, Sendable {
-    case unchecked, ok, minor, major
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .unchecked: return "Not checked"
-        case .ok:        return "Fine"
-        case .minor:     return "Minor"
-        case .major:     return "Major"
-        }
-    }
-}
+// MARK: - Areas
 
 enum LeaseZone: String, CaseIterable, Identifiable {
     case exterior, wheels, glass, interior, handBack
@@ -42,127 +32,342 @@ enum LeaseZone: String, CaseIterable, Identifiable {
         switch self {
         case .exterior: return "Exterior panels"
         case .wheels:   return "Wheels and tires"
-        case .glass:    return "Glass and lights"
+        case .glass:    return "Glass and lenses"
         case .interior: return "Interior"
-        case .handBack: return "Hand back"
+        case .handBack: return "Hand back and mechanical"
         }
     }
 }
 
-struct LeaseCheckDef: Identifiable, Hashable {
+/// Which rule set and form an area uses.
+enum LeaseAreaKind: String {
+    case panel, wheel, tires, glass, interior, equipment, mechanical
+}
+
+struct LeaseArea: Identifiable, Hashable {
     let id: String
     let zone: LeaseZone
+    let kind: LeaseAreaKind
     let title: String
     let detail: String
-    /// Rough charge if graded Minor / Major. Placeholders the user can override per item.
-    let minor: ClosedRange<Double>
-    let major: ClosedRange<Double>
 }
 
 enum LeaseCatalog {
-    static let items: [LeaseCheckDef] = [
-        LeaseCheckDef(id: "front", zone: .exterior, title: "Front bumper and hood",
-                      detail: "Scuffs, stone chips, cracks, paint transfer.", minor: 75...250, major: 250...900),
-        LeaseCheckDef(id: "leftSide", zone: .exterior, title: "Driver side",
-                      detail: "Doors and fenders: dings, door-edge chips, long scratches.", minor: 75...250, major: 250...900),
-        LeaseCheckDef(id: "rightSide", zone: .exterior, title: "Passenger side",
-                      detail: "Doors and fenders: dings, door-edge chips, long scratches.", minor: 75...250, major: 250...900),
-        LeaseCheckDef(id: "rear", zone: .exterior, title: "Rear bumper and trunk",
-                      detail: "Parking scuffs, trunk-edge chips, cracked trim.", minor: 75...250, major: 250...900),
-        LeaseCheckDef(id: "roof", zone: .exterior, title: "Roof and pillars",
-                      detail: "Dents, scratches, chips along the edges.", minor: 75...250, major: 250...900),
+    static let areas: [LeaseArea] = [
+        LeaseArea(id: "front", zone: .exterior, kind: .panel, title: "Front bumper and hood",
+                  detail: "Scratches, dents, chips, rust, earlier repairs."),
+        LeaseArea(id: "leftSide", zone: .exterior, kind: .panel, title: "Driver side",
+                  detail: "Doors and fenders."),
+        LeaseArea(id: "rightSide", zone: .exterior, kind: .panel, title: "Passenger side",
+                  detail: "Doors and fenders."),
+        LeaseArea(id: "leftRocker", zone: .exterior, kind: .panel, title: "Left rocker panel",
+                  detail: "The panel under the doors."),
+        LeaseArea(id: "rightRocker", zone: .exterior, kind: .panel, title: "Right rocker panel",
+                  detail: "The panel under the doors."),
+        LeaseArea(id: "rear", zone: .exterior, kind: .panel, title: "Rear bumper and trunk",
+                  detail: "Scratches, dents, chips, rust, earlier repairs."),
+        LeaseArea(id: "roof", zone: .exterior, kind: .panel, title: "Roof and pillars",
+                  detail: "Scratches, dents, chips."),
 
-        LeaseCheckDef(id: "wheelFL", zone: .wheels, title: "Front left wheel",
-                      detail: "Curb rash, scrapes, bends. Check the outer lip.", minor: 85...150, major: 250...600),
-        LeaseCheckDef(id: "wheelFR", zone: .wheels, title: "Front right wheel",
-                      detail: "Curb rash, scrapes, bends. Check the outer lip.", minor: 85...150, major: 250...600),
-        LeaseCheckDef(id: "wheelRL", zone: .wheels, title: "Rear left wheel",
-                      detail: "Curb rash, scrapes, bends. Check the outer lip.", minor: 85...150, major: 250...600),
-        LeaseCheckDef(id: "wheelRR", zone: .wheels, title: "Rear right wheel",
-                      detail: "Curb rash, scrapes, bends. Check the outer lip.", minor: 85...150, major: 250...600),
-        LeaseCheckDef(id: "tires", zone: .wheels, title: "Tires",
-                      detail: "Tread depth (penny test), cuts, bulges, and matching brand and size on each axle.",
-                      minor: 150...400, major: 600...1400),
+        LeaseArea(id: "wheelFL", zone: .wheels, kind: .wheel, title: "Front left wheel",
+                  detail: "Scratches, gouges, chips, dents, bends."),
+        LeaseArea(id: "wheelFR", zone: .wheels, kind: .wheel, title: "Front right wheel",
+                  detail: "Scratches, gouges, chips, dents, bends."),
+        LeaseArea(id: "wheelRL", zone: .wheels, kind: .wheel, title: "Rear left wheel",
+                  detail: "Scratches, gouges, chips, dents, bends."),
+        LeaseArea(id: "wheelRR", zone: .wheels, kind: .wheel, title: "Rear right wheel",
+                  detail: "Scratches, gouges, chips, dents, bends."),
+        LeaseArea(id: "tires", zone: .wheels, kind: .tires, title: "Tires",
+                  detail: "Tread depth, matching size and rating, damage."),
 
-        LeaseCheckDef(id: "windshield", zone: .glass, title: "Windshield",
-                      detail: "Chips and cracks, especially in the driver's view.", minor: 50...150, major: 400...1500),
-        LeaseCheckDef(id: "glassOther", zone: .glass, title: "Other glass, mirrors and lights",
-                      detail: "Rear glass, side glass, mirror housings, headlight and taillight lenses.", minor: 50...200, major: 200...800),
+        LeaseArea(id: "windshield", zone: .glass, kind: .glass, title: "Windshield",
+                  detail: "Chips, cracks and scratches, and whether they are in the driver's line of sight."),
+        LeaseArea(id: "glassOther", zone: .glass, kind: .glass, title: "Other glass and lenses",
+                  detail: "Side and rear glass, headlight and taillight lenses."),
 
-        LeaseCheckDef(id: "seats", zone: .interior, title: "Seats and upholstery",
-                      detail: "Stains, tears, burns, scuffed bolsters.", minor: 75...250, major: 300...1200),
-        LeaseCheckDef(id: "dash", zone: .interior, title: "Dash, trim and screen",
-                      detail: "Scratches, scuffs, screen marks, loose or cracked trim.", minor: 50...200, major: 200...900),
-        LeaseCheckDef(id: "carpet", zone: .interior, title: "Carpet and mats",
-                      detail: "Stains, burns, salt marks.", minor: 50...150, major: 150...600),
-        LeaseCheckDef(id: "headliner", zone: .interior, title: "Headliner and odors",
-                      detail: "Stains or marks overhead; smoke, pet or food smells.", minor: 100...300, major: 300...1000),
+        LeaseArea(id: "seats", zone: .interior, kind: .interior, title: "Seats and upholstery",
+                  detail: "Stains, tears, burns, odors."),
+        LeaseArea(id: "carpet", zone: .interior, kind: .interior, title: "Carpet and mats",
+                  detail: "Stains, tears, burns, grime."),
+        LeaseArea(id: "cabin", zone: .interior, kind: .interior, title: "Dash, trim, headliner and screen",
+                  detail: "Tears, burns, odors, grime, equipment that does not work."),
 
-        LeaseCheckDef(id: "keys", zone: .handBack, title: "Key cards",
-                      detail: "Every key card that came with the car.", minor: 25...100, major: 50...200),
-        LeaseCheckDef(id: "connector", zone: .handBack, title: "Mobile connector and adapters",
-                      detail: "The charging cable and adapters supplied at delivery.", minor: 100...250, major: 150...350),
-        LeaseCheckDef(id: "mods", zone: .handBack, title: "Aftermarket changes",
-                      detail: "Window tint, wraps, non-factory wheels and similar should be removed or restored.",
-                      minor: 100...500, major: 500...2000)
+        LeaseArea(id: "keys", zone: .handBack, kind: .equipment, title: "Key fobs and cards",
+                  detail: "Everything that came with the car."),
+        LeaseArea(id: "cables", zone: .handBack, kind: .equipment, title: "Charging cables and adapters",
+                  detail: "The mobile connector and adapters supplied at delivery."),
+        LeaseArea(id: "manual", zone: .handBack, kind: .equipment, title: "Owner's manual and accessories",
+                  detail: "Anything that was in the car at lease start, in working order."),
+        LeaseArea(id: "mechanical", zone: .handBack, kind: .mechanical, title: "Warning lights and maintenance",
+                  detail: "Warnings must be diagnosed and repaired; worn maintenance items replaced.")
     ]
 
-    static func item(_ id: String) -> LeaseCheckDef? {
-        items.first { $0.id == id }
+    static func area(_ id: String) -> LeaseArea? {
+        areas.first { $0.id == id }
     }
 
-    static func items(in zone: LeaseZone) -> [LeaseCheckDef] {
-        items.filter { $0.zone == zone }
+    static func areas(in zone: LeaseZone) -> [LeaseArea] {
+        areas.filter { $0.zone == zone }
     }
 }
 
-// MARK: - State and estimates
+// MARK: - Findings
 
-struct LeaseItemState: Codable, Hashable {
-    var condition: LeaseCondition = .unchecked
-    var note: String = ""
+/// What the user measured or saw. Fields are shared across area kinds; each kind reads only its own.
+struct LeaseFindings: Codable, Hashable {
+    // Panels
+    var scratchCount = 0              // scratches that break the paint
+    var longestScratch: Double?       // inches
+    var dentCount = 0
+    var largestDent: Double?          // inches across
+    var dentBreaksPaint = false
+    var chipCount = 0                 // chips smaller than 1/8 in.
+    var rust = false
+    var poorRepair = false            // mismatched paint or parts, bubbles, swirls
+
+    // Wheels
+    var wheelDamageCount = 0          // scratches, gouges, chips or dents
+    var wheelDamageInches: Double?    // cumulative length
+    var wheelBentOrBroken = false
+    var wheelCoverProblem = false     // missing or corroded cover, mismatched wheel
+
+    // Tires
+    var lowestTread: Double?          // in 32nds of an inch
+    var tireMismatch = false          // size, rating, or mismatched tires (brand may differ)
+    var tireDamage = false            // dry rot, cupped, cut, sidewall plug
+
+    // Glass
+    var glassChipCount = 0            // chips up to 1/4 in.
+    var glassLargest: Double?         // inches: largest chip, crack or scratch
+    var glassCrack = false
+    var glassInLineOfSight = false
+
+    // Interior
+    var stainNeedsDeepClean = false
+    var tears = false
+    var burns = false
+    var odor = false
+    var grime = false
+    var equipmentNotWorking = false
+
+    // Equipment and mechanical
+    var missingOrBroken = false
+    var warningLight = false
+    var maintenanceOverdue = false
+}
+
+struct LeaseAreaState: Codable, Hashable {
+    var checked = false
+    var findings = LeaseFindings()
+    var note = ""
     var photoFilenames: [String] = []
-    var myEstimate: Double?
+    /// Amount from the user's own inspection report or a repair quote.
+    var myCharge: Double?
 }
 
-struct LeaseReturnRecord: Codable, Hashable {
-    var states: [String: LeaseItemState] = [:]
-    var allowedMiles: Double?
-    var currentMiles: Double?
-    var overageRate: Double?
+// MARK: - Rules (Tesla Excess Wear and Use Guide)
+
+struct LeaseVerdict: Equatable {
+    enum Level: Equatable { case notChecked, normal, unclear, excessive }
+    var level: Level
+    var reasons: [String]
 }
 
-struct LeaseCounts: Equatable {
+enum LeaseRules {
+
+    static func verdict(for area: LeaseArea, state: LeaseAreaState) -> LeaseVerdict {
+        guard state.checked else { return LeaseVerdict(level: .notChecked, reasons: []) }
+        let f = state.findings
+        var excessive: [String] = []
+        var unclear: [String] = []
+
+        switch area.kind {
+        case .panel:     panel(f, &excessive, &unclear)
+        case .wheel:     wheel(f, &excessive, &unclear)
+        case .tires:     tires(f, &excessive, &unclear)
+        case .glass:     glass(f, &excessive)
+        case .interior:  interior(f, &excessive)
+        case .equipment: equipment(f, &excessive)
+        case .mechanical: mechanical(f, &excessive)
+        }
+
+        if !excessive.isEmpty { return LeaseVerdict(level: .excessive, reasons: excessive) }
+        if !unclear.isEmpty { return LeaseVerdict(level: .unclear, reasons: unclear) }
+        return LeaseVerdict(level: .normal, reasons: [])
+    }
+
+    private static func panel(_ f: LeaseFindings, _ excessive: inout [String], _ unclear: inout [String]) {
+        // Scratches: not breaking the paint is normal. Breaking the paint is normal only under 4 in. and up to three per panel.
+        if f.scratchCount > 0, let longest = f.longestScratch, longest >= 4 {
+            excessive.append("A scratch that breaks the paint is 4 in. or longer.")
+        }
+        if f.scratchCount > 3 {
+            excessive.append("More than three paint-breaking scratches on one panel (the guide allows up to three).")
+        }
+
+        // Dents: normal if the paint is intact, under 2 in., and at most two per panel.
+        if f.dentCount > 0 {
+            if f.dentBreaksPaint {
+                excessive.append("A dent breaks the paint. The guide treats only unbroken-paint dents as normal.")
+            }
+            if let largest = f.largestDent {
+                if largest > 2 {
+                    excessive.append("A dent is wider than 2 in.")
+                } else if largest == 2 {
+                    unclear.append("A dent is exactly 2 in. The guide says under 2 in. is normal and over 2 in. is excessive.")
+                }
+            }
+            if f.dentCount > 3 {
+                excessive.append("More than three dents on one panel.")
+            } else if f.dentCount == 3 {
+                unclear.append("Three dents on one panel. The guide allows two as normal and calls more than three excessive, so three is not covered.")
+            }
+        }
+
+        if f.chipCount >= 11 {
+            excessive.append("11 or more chips smaller than 1/8 in. (10 or fewer is normal).")
+        }
+        if f.rust {
+            excessive.append("Visible rust or corrosion.")
+        }
+        if f.poorRepair {
+            excessive.append("Mismatched paint or parts, or a substandard earlier repair.")
+        }
+    }
+
+    private static func wheel(_ f: LeaseFindings, _ excessive: inout [String], _ unclear: inout [String]) {
+        if let inches = f.wheelDamageInches, inches >= 6 {
+            excessive.append("Scratches, gouges, chips or dents total 6 in. or more on this wheel.")
+        }
+        if f.wheelDamageCount >= 3 {
+            excessive.append("Three or more scratches, gouges or dents on this wheel.")
+        }
+        if f.wheelBentOrBroken {
+            excessive.append("A bent or broken part.")
+        }
+        if f.wheelCoverProblem {
+            excessive.append("A missing or corroded wheel cover, or a mismatched wheel.")
+        }
+        if f.wheelDamageCount > 0 && f.wheelDamageInches == nil {
+            unclear.append("Enter the total length of the damage. Under 6 in. is normal.")
+        }
+    }
+
+    private static func tires(_ f: LeaseFindings, _ excessive: inout [String], _ unclear: inout [String]) {
+        if let tread = f.lowestTread {
+            if tread < 4 { excessive.append("Tread is below 4/32 in.") }
+        } else {
+            unclear.append("Enter the lowest tread depth. It must be 4/32 in. or more.")
+        }
+        if f.tireMismatch {
+            excessive.append("A tire does not meet the size or rating (speed, seasonal) standard, or the tires are mismatched.")
+        }
+        if f.tireDamage {
+            excessive.append("Dry rot, cupping, a cut, or a sidewall plug.")
+        }
+    }
+
+    private static func glass(_ f: LeaseFindings, _ excessive: inout [String]) {
+        let anyDamage = f.glassChipCount > 0 || f.glassCrack || (f.glassLargest ?? 0) > 0
+        if f.glassInLineOfSight && anyDamage {
+            excessive.append("Any chip, crack or scratch in the driver's line of sight.")
+        }
+        if f.glassChipCount >= 2 {
+            excessive.append("Two or more chips. The guide allows one chip up to 1/4 in. outside the driver's view.")
+        }
+        if f.glassCrack {
+            excessive.append("A crack.")
+        }
+        if let largest = f.glassLargest, largest > 0.25 {
+            excessive.append("A chip, crack or scratch larger than 1/4 in.")
+        }
+    }
+
+    private static func interior(_ f: LeaseFindings, _ excessive: inout [String]) {
+        if f.stainNeedsDeepClean { excessive.append("A stain that needs deep cleaning or cannot be removed.") }
+        if f.tears { excessive.append("A cut, tear or rip.") }
+        if f.burns { excessive.append("A burn.") }
+        if f.odor { excessive.append("Cigarette smoke, mold or pet odor.") }
+        if f.grime { excessive.append("Grime a regular car wash would not remove.") }
+        if f.equipmentNotWorking { excessive.append("Equipment that does not work.") }
+    }
+
+    private static func equipment(_ f: LeaseFindings, _ excessive: inout [String]) {
+        if f.missingOrBroken {
+            excessive.append("Missing or broken: the car must come back with everything it had at lease start.")
+        }
+    }
+
+    private static func mechanical(_ f: LeaseFindings, _ excessive: inout [String]) {
+        if f.warningLight {
+            excessive.append("A warning light that has not been diagnosed and repaired.")
+        }
+        if f.maintenanceOverdue {
+            excessive.append("A maintenance item that is dirty, low or worn.")
+        }
+    }
+}
+
+// MARK: - Reported charges (not Tesla's price list)
+
+struct LeaseReportedCharge: Identifiable, Hashable {
+    let id = UUID()
+    /// What the charge was for, as reported (shown in the list).
+    let label: String
+    /// Areas this reference point is used for. A report that names one wheel or side applies to its siblings.
+    let areaIDs: [String]
+    let amount: Double
+    let source: String
+}
+
+/// Real charges people reported. The guide itself lists no prices, so these are reference points only:
+/// the amount depends on the lessor, the car and the repair estimate behind each item.
+enum LeaseReportedCharges {
+    static let owner = "Tesla Photo Inspection screenshot (a Model 3 lease return)"
+    static let lessee = "Individual lessee report, unverified"
+    static let press = "InsideEVs report of a Las Vegas lease return"
+
+    private static let wheels = ["wheelFL", "wheelFR", "wheelRL", "wheelRR"]
+
+    static let all: [LeaseReportedCharge] = [
+        LeaseReportedCharge(label: "Front bumper: scratch", areaIDs: ["front"], amount: 764, source: owner),
+        LeaseReportedCharge(label: "Front bumper replaced for a barely visible dent (about)", areaIDs: ["front"], amount: 1000, source: lessee),
+        LeaseReportedCharge(label: "Front bumper replaced", areaIDs: ["front"], amount: 1145, source: lessee),
+        LeaseReportedCharge(label: "Right rocker panel: dent", areaIDs: ["rightRocker", "leftRocker"], amount: 2606, source: owner),
+        LeaseReportedCharge(label: "Fender: dent", areaIDs: ["leftSide", "rightSide"], amount: 691, source: lessee),
+        LeaseReportedCharge(label: "Rear right wheel: scratch", areaIDs: wheels, amount: 85, source: owner),
+        LeaseReportedCharge(label: "Rims: curb rash (two rims, each)", areaIDs: wheels, amount: 85, source: press)
+    ]
+
+    static func reference(for area: LeaseArea) -> [LeaseReportedCharge] {
+        all.filter { $0.areaIDs.contains(area.id) }
+    }
+
+    static func range(for area: LeaseArea) -> ClosedRange<Double>? {
+        let amounts = reference(for: area).map(\.amount)
+        guard let low = amounts.min(), let high = amounts.max() else { return nil }
+        return low...high
+    }
+}
+
+// MARK: - Estimate
+
+struct LeaseSummary: Equatable {
     var checked = 0
-    var fine = 0
-    var minor = 0
-    var major = 0
+    var normal = 0
+    var unclear = 0
+    var excessive = 0
+    /// Total of the amounts we can price: your own amounts, else reported ranges.
+    var priced: ClosedRange<Double> = 0...0
+    var unpriced = 0
 }
 
 enum LeaseEstimator {
 
-    static func range(for def: LeaseCheckDef, state: LeaseItemState) -> ClosedRange<Double> {
-        switch state.condition {
-        case .unchecked, .ok:
-            return 0...0
-        case .minor:
-            if let mine = state.myEstimate { return max(0, mine)...max(0, mine) }
-            return def.minor
-        case .major:
-            if let mine = state.myEstimate { return max(0, mine)...max(0, mine) }
-            return def.major
-        }
-    }
-
-    static func damageRange(_ record: LeaseReturnRecord) -> ClosedRange<Double> {
-        var low = 0.0
-        var high = 0.0
-        for def in LeaseCatalog.items {
-            let r = range(for: def, state: record.states[def.id] ?? LeaseItemState())
-            low += r.lowerBound
-            high += r.upperBound
-        }
-        return low...high
+    static func charge(for area: LeaseArea, state: LeaseAreaState, verdict: LeaseVerdict) -> ClosedRange<Double>? {
+        guard verdict.level == .excessive else { return nil }
+        if let mine = state.myCharge { return max(0, mine)...max(0, mine) }
+        return LeaseReportedCharges.range(for: area)
     }
 
     static func milesOver(_ record: LeaseReturnRecord) -> Double {
@@ -174,23 +379,31 @@ enum LeaseEstimator {
         milesOver(record) * max(0, record.overageRate ?? 0)
     }
 
-    static func totalRange(_ record: LeaseReturnRecord) -> ClosedRange<Double> {
-        let damage = damageRange(record)
-        let mileage = mileageCharge(record)
-        return (damage.lowerBound + mileage)...(damage.upperBound + mileage)
-    }
-
-    static func counts(_ record: LeaseReturnRecord) -> LeaseCounts {
-        var counts = LeaseCounts()
-        for def in LeaseCatalog.items {
-            switch (record.states[def.id] ?? LeaseItemState()).condition {
-            case .unchecked: break
-            case .ok:        counts.checked += 1; counts.fine += 1
-            case .minor:     counts.checked += 1; counts.minor += 1
-            case .major:     counts.checked += 1; counts.major += 1
+    static func summary(_ record: LeaseReturnRecord) -> LeaseSummary {
+        var s = LeaseSummary()
+        var low = 0.0
+        var high = 0.0
+        for area in LeaseCatalog.areas {
+            let state = record.states[area.id] ?? LeaseAreaState()
+            let verdict = LeaseRules.verdict(for: area, state: state)
+            switch verdict.level {
+            case .notChecked: break
+            case .normal:     s.checked += 1; s.normal += 1
+            case .unclear:    s.checked += 1; s.unclear += 1
+            case .excessive:
+                s.checked += 1
+                s.excessive += 1
+                if let range = charge(for: area, state: state, verdict: verdict) {
+                    low += range.lowerBound
+                    high += range.upperBound
+                } else {
+                    s.unpriced += 1
+                }
             }
         }
-        return counts
+        let mileage = mileageCharge(record)
+        s.priced = (low + mileage)...(high + mileage)
+        return s
     }
 
     static func money(_ value: Double) -> String {
@@ -203,33 +416,50 @@ enum LeaseEstimator {
         return "\(money(range.lowerBound)) – \(money(range.upperBound))"
     }
 
-    /// Plain-text summary for the share sheet.
     static func reportText(_ record: LeaseReturnRecord) -> String {
-        var lines: [String] = ["Lease return walk-around", ""]
+        var lines: [String] = ["Lease return walk-around (Tesla Excess Wear and Use Guide)", ""]
         for zone in LeaseZone.allCases {
             lines.append(zone.title)
-            for def in LeaseCatalog.items(in: zone) {
-                let state = record.states[def.id] ?? LeaseItemState()
-                var line = "- \(def.title): \(state.condition.title)"
-                if state.condition == .minor || state.condition == .major {
-                    line += " (est. \(rangeText(range(for: def, state: state))))"
+            for area in LeaseCatalog.areas(in: zone) {
+                let state = record.states[area.id] ?? LeaseAreaState()
+                let verdict = LeaseRules.verdict(for: area, state: state)
+                var line = "- \(area.title): \(verdict.level.label)"
+                if let range = charge(for: area, state: state, verdict: verdict) {
+                    line += " (\(state.myCharge == nil ? "reported" : "my") \(rangeText(range)))"
                 }
-                if !state.note.isEmpty { line += " — \(state.note)" }
                 lines.append(line)
+                for reason in verdict.reasons { lines.append("    \(reason)") }
+                if !state.note.isEmpty { lines.append("    Note: \(state.note)") }
             }
             lines.append("")
         }
-        let over = milesOver(record)
-        if over > 0 {
-            lines.append("Miles over allowance: \(Int(over)) (est. \(money(mileageCharge(record))))")
-        }
-        lines.append("Possible charges at turn-in (estimate): \(rangeText(totalRange(record)))")
-        lines.append("Rough placeholders, not Tesla's or your lessor's prices. Check your lease paperwork.")
+        let s = summary(record)
+        lines.append("Likely excess wear: \(s.excessive) areas; could go either way: \(s.unclear)")
+        lines.append("Priced from reported charges or my amounts: \(rangeText(s.priced)); \(s.unpriced) with no price on file.")
+        lines.append("The guide lists no prices. Check your lease and your inspection report.")
         return lines.joined(separator: "\n")
     }
 }
 
-// MARK: - Store
+extension LeaseVerdict.Level {
+    var label: String {
+        switch self {
+        case .notChecked: return "Not checked"
+        case .normal:     return "Normal wear"
+        case .unclear:    return "Could go either way"
+        case .excessive:  return "Excess wear"
+        }
+    }
+}
+
+// MARK: - Record and store
+
+struct LeaseReturnRecord: Codable, Hashable {
+    var states: [String: LeaseAreaState] = [:]
+    var allowedMiles: Double?
+    var currentMiles: Double?
+    var overageRate: Double?
+}
 
 @MainActor
 final class LeaseReturnStore: ObservableObject {
@@ -238,7 +468,7 @@ final class LeaseReturnStore: ObservableObject {
         didSet { persist() }
     }
 
-    private let filename = "lease_return_inspection.json"
+    private let filename = "lease_return_inspection_v2.json"
     private var isHydrating = true
     private var hasPendingSave = false
 
@@ -247,26 +477,14 @@ final class LeaseReturnStore: ObservableObject {
         isHydrating = false
     }
 
-    func state(for id: String) -> LeaseItemState {
-        record.states[id] ?? LeaseItemState()
+    func state(for id: String) -> LeaseAreaState {
+        record.states[id] ?? LeaseAreaState()
     }
 
-    private func mutate(_ id: String, _ body: (inout LeaseItemState) -> Void) {
+    func update(_ id: String, _ body: (inout LeaseAreaState) -> Void) {
         var state = state(for: id)
         body(&state)
         record.states[id] = state
-    }
-
-    func setCondition(_ condition: LeaseCondition, id: String) {
-        mutate(id) { $0.condition = condition }
-    }
-
-    func setNote(_ note: String, id: String) {
-        mutate(id) { $0.note = note }
-    }
-
-    func setEstimate(_ value: Double?, id: String) {
-        mutate(id) { $0.myEstimate = value }
     }
 
     func setAllowedMiles(_ value: Double?) { record.allowedMiles = value }
@@ -275,12 +493,12 @@ final class LeaseReturnStore: ObservableObject {
 
     func addPhoto(_ data: Data, id: String) {
         guard let filename = savePhoto(data) else { return }
-        mutate(id) { $0.photoFilenames.append(filename) }
+        update(id) { $0.photoFilenames.append(filename) }
     }
 
     func removePhoto(_ filename: String, id: String) {
         try? FileManager.default.removeItem(at: photoURL(filename))
-        mutate(id) { $0.photoFilenames.removeAll { $0 == filename } }
+        update(id) { $0.photoFilenames.removeAll { $0 == filename } }
     }
 
     func reset() {
@@ -370,7 +588,9 @@ struct LeaseReturnInspectorView: View {
                         zoneSection(zone)
                     }
                     mileageCard
-                    tipsCard
+                    avoidChargesCard
+                    reportedChargesCard
+                    checkYourChargesCard
                     disclaimerCard
                 }
                 .padding(.horizontal, 16)
@@ -397,7 +617,7 @@ struct LeaseReturnInspectorView: View {
             }
         }
         .confirmationDialog("Start over?", isPresented: $confirmingReset, titleVisibility: .visible) {
-            Button("Clear all grades, notes and photos", role: .destructive) {
+            Button("Clear all answers, notes and photos", role: .destructive) {
                 expandedID = nil
                 store.reset()
             }
@@ -407,22 +627,23 @@ struct LeaseReturnInspectorView: View {
 
     // MARK: Colors
 
-    private func color(for condition: LeaseCondition) -> Color {
-        switch condition {
-        case .unchecked: return Color.secondary
-        case .ok:        return brandTheme.tokens.success
-        case .minor:     return brandTheme.tokens.warning
-        case .major:     return brandTheme.tokens.danger
+    private func color(for level: LeaseVerdict.Level) -> Color {
+        switch level {
+        case .notChecked: return Color.secondary
+        case .normal:     return brandTheme.tokens.success
+        case .unclear:    return brandTheme.tokens.warning
+        case .excessive:  return brandTheme.tokens.danger
         }
+    }
+
+    private func verdict(_ area: LeaseArea) -> LeaseVerdict {
+        LeaseRules.verdict(for: area, state: store.state(for: area.id))
     }
 
     // MARK: Summary
 
     private var summaryCard: some View {
-        let record = store.record
-        let counts = LeaseEstimator.counts(record)
-        let total = LeaseEstimator.totalRange(record)
-        let progress = Double(counts.checked) / Double(max(1, LeaseCatalog.items.count))
+        let s = LeaseEstimator.summary(store.record)
 
         return VStack(alignment: .leading, spacing: 8) {
             Text("POSSIBLE CHARGES AT TURN-IN")
@@ -430,28 +651,28 @@ struct LeaseReturnInspectorView: View {
                 .tracking(1.2)
                 .foregroundStyle(.secondary)
 
-            Text(LeaseEstimator.rangeText(total))
+            Text(s.excessive == 0 ? "No excess wear flagged" : LeaseEstimator.rangeText(s.priced))
                 .font(.system(size: 34, weight: .semibold))
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
 
-            Text(summaryLine(counts))
+            Text(summaryLine(s))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 14) {
-                countChip(counts.fine, "Fine", .ok)
-                countChip(counts.minor, "Minor", .minor)
-                countChip(counts.major, "Major", .major)
+                countChip(s.normal, "Normal", .normal)
+                countChip(s.unclear, "Unclear", .unclear)
+                countChip(s.excessive, "Excess", .excessive)
             }
             .padding(.top, 2)
 
-            ProgressView(value: progress)
+            ProgressView(value: Double(s.checked), total: Double(max(1, LeaseCatalog.areas.count)))
                 .tint(theme.accent)
                 .padding(.top, 4)
-            Text("\(counts.checked) of \(LeaseCatalog.items.count) areas checked")
+            Text("\(s.checked) of \(LeaseCatalog.areas.count) areas checked")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -459,20 +680,24 @@ struct LeaseReturnInspectorView: View {
         .themedCard()
     }
 
-    private func summaryLine(_ counts: LeaseCounts) -> String {
-        if counts.checked == 0 {
-            return "Walk around the car and grade each area to see a rough estimate."
+    private func summaryLine(_ s: LeaseSummary) -> String {
+        if s.checked == 0 {
+            return "Walk around the car and check each area against Tesla's guide."
         }
-        if counts.minor + counts.major == 0 {
-            return "Nothing flagged so far. Keep going until every area is checked."
+        if s.excessive == 0 {
+            return "Nothing over the guide's limits so far. Normal wear is not charged."
         }
-        return "Rough estimate from what you flagged. Edit any amount with My estimate."
+        var line = "Priced from your own amounts and charges others reported."
+        if s.unpriced > 0 {
+            line += " \(s.unpriced) flagged area(s) have no price on file; enter the amount from your report or a body-shop quote."
+        }
+        return line
     }
 
-    private func countChip(_ value: Int, _ label: String, _ condition: LeaseCondition) -> some View {
+    private func countChip(_ value: Int, _ label: String, _ level: LeaseVerdict.Level) -> some View {
         HStack(spacing: 5) {
             Circle()
-                .fill(color(for: condition))
+                .fill(color(for: level))
                 .frame(width: 8, height: 8)
             Text("\(value) \(label)")
                 .font(.footnote.weight(.medium))
@@ -490,7 +715,10 @@ struct LeaseReturnInspectorView: View {
                 .foregroundStyle(.secondary)
 
             LeaseCarDiagram(
-                tint: { id in color(for: store.state(for: id).condition) },
+                tint: { id in
+                    guard let area = LeaseCatalog.area(id) else { return Color.secondary }
+                    return color(for: verdict(area).level)
+                },
                 outline: theme.separator,
                 onSelect: { id in
                     expandedID = id
@@ -499,7 +727,7 @@ struct LeaseReturnInspectorView: View {
             )
             .frame(maxWidth: .infinity)
 
-            Text("Front of the car is at the top. Green is fine, amber minor, red major, grey not checked yet.")
+            Text("Front of the car is at the top. Green is normal wear, amber could go either way, red is excess wear, grey is not checked yet.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -513,17 +741,17 @@ struct LeaseReturnInspectorView: View {
     private func zoneSection(_ zone: LeaseZone) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             TeslaSectionLabel(zone.title)
-            ForEach(LeaseCatalog.items(in: zone)) { def in
-                LeaseItemRow(
-                    def: def,
-                    state: store.state(for: def.id),
+            ForEach(LeaseCatalog.areas(in: zone)) { area in
+                LeaseAreaRow(
+                    area: area,
+                    state: store.state(for: area.id),
                     store: store,
                     theme: theme,
-                    conditionColor: { color(for: $0) },
-                    isExpanded: expandedID == def.id,
-                    onToggle: { expandedID = (expandedID == def.id) ? nil : def.id }
+                    levelColor: { color(for: $0) },
+                    isExpanded: expandedID == area.id,
+                    onToggle: { expandedID = (expandedID == area.id) ? nil : area.id }
                 )
-                .id(def.id)
+                .id(area.id)
             }
         }
     }
@@ -537,9 +765,13 @@ struct LeaseReturnInspectorView: View {
         return VStack(alignment: .leading, spacing: 10) {
             TeslaSectionLabel("Mileage")
 
+            Text("Your allowance and the per-mile fee are in your lease agreement.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
             numberField("Miles allowed on the lease", value: record.allowedMiles) { store.setAllowedMiles($0) }
             numberField("Miles on the car now", value: record.currentMiles) { store.setCurrentMiles($0) }
-            numberField("Charge per extra mile (from your lease)", value: record.overageRate) { store.setOverageRate($0) }
+            numberField("Fee per extra mile (from your lease)", value: record.overageRate) { store.setOverageRate($0) }
 
             if over > 0 {
                 Text("\(Int(over)) miles over: about \(LeaseEstimator.money(LeaseEstimator.mileageCharge(record)))")
@@ -567,22 +799,62 @@ struct LeaseReturnInspectorView: View {
         }
     }
 
-    // MARK: Tips and notes
+    // MARK: Guidance
 
-    private var tipsCard: some View {
+    private var avoidChargesCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TeslaSectionLabel("Before you hand it in")
-            tip("Tesla's lease-end process includes a self-inspection before the lease ends, so there is time to fix problems.")
-            tip("Repairing damage first, and keeping the receipts, can avoid or reduce charges. Ask your lessor what proof they accept.")
-            tip("Check tire tread with a penny, make sure each axle's tires match, and remove aftermarket changes such as tint, wraps or non-factory wheels.")
-            tip("Return every key card and the mobile connector that came with the car.")
-            tip("Photograph each area with good light before the final inspection.")
+            TeslaSectionLabel("Avoid excess charges")
+            bullet("The self-inspection happens before your lease ends, so there may be time to repair damage first.")
+            bullet("Check whether your insurance covers any of it. You can have Tesla or a Tesla Certified Collision Center repair it, and ask your End of Lease Specialist whether the manufacturer's warranty covers an issue.")
+            bullet("After repairs, tell Tesla. You may need to send receipts and proof before the excess wear charges are removed.")
+            bullet("Normal wear includes a few small door dings, chips or scratches. These are not charged.")
+            bullet("If a third-party lessor holds your lease, their lease-end rules can differ. Ask them.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .themedCard()
     }
 
-    private func tip(_ text: String) -> some View {
+    private var reportedChargesCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TeslaSectionLabel("Charges people have reported")
+            Text("Tesla's guide lists no prices. These are real charges, shown only as reference points. Your amounts depend on your lessor, car and repair estimate.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(LeaseReportedCharges.all) { item in
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(item.label)
+                            .font(.subheadline)
+                        Text(item.source)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    Text(LeaseEstimator.money(item.amount))
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .themedCard()
+    }
+
+    private var checkYourChargesCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TeslaSectionLabel("If you were charged")
+            bullet("Check each charge against the guide's limits above: scratch length and whether the paint is broken, dent size and count per panel, wheel damage total, tread depth. Measure from the inspection photos.")
+            bullet("Charges only apply to excess wear. A charge for damage inside the normal limits is worth questioning.")
+            bullet("The guide is not all-inclusive, and it is unclear in places (three dents on one panel, for example). Ask Tesla to show which rule an item broke.")
+            bullet("Ask for the itemized report with photos, and get a body-shop quote to compare. Dispute in writing and keep copies.")
+            bullet("The Federal Reserve's leasing guidance says wear standards in a lease must be reasonable, and state law may limit what a lessor can charge. Check your state's rules.")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .themedCard()
+    }
+
+    private func bullet(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Text("•").foregroundStyle(.secondary)
             Text(text)
@@ -593,7 +865,7 @@ struct LeaseReturnInspectorView: View {
     }
 
     private var disclaimerCard: some View {
-        Text("The dollar ranges are rough placeholders, not Tesla's or your lessor's price list. Charges vary by lessor, country and contract. Use your lease's wear-and-tear guide, and enter your own amount for any flagged area. Photos, notes and numbers stay on this device.")
+        Text("This follows Tesla's published Excess Wear and Use Guide. Your lessor's guide and your lease control what you are charged, and the final call is theirs. Verdicts and amounts here are estimates, not legal or financial advice. Photos, notes and numbers stay on this device.")
             .font(.footnote)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -601,16 +873,16 @@ struct LeaseReturnInspectorView: View {
     }
 }
 
-// MARK: - Item row
+// MARK: - Area row
 
 @MainActor
-private struct LeaseItemRow: View {
+private struct LeaseAreaRow: View {
 
-    let def: LeaseCheckDef
-    let state: LeaseItemState
+    let area: LeaseArea
+    let state: LeaseAreaState
     @ObservedObject var store: LeaseReturnStore
     let theme: any AppThemeSpec
-    let conditionColor: (LeaseCondition) -> Color
+    let levelColor: (LeaseVerdict.Level) -> Color
     let isExpanded: Bool
     let onToggle: () -> Void
 
@@ -618,10 +890,11 @@ private struct LeaseItemRow: View {
     @State private var pickerItem: PhotosPickerItem?
     @State private var showingCamera = false
 
+    private var verdict: LeaseVerdict { LeaseRules.verdict(for: area, state: state) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
-            conditionButtons
             if isExpanded { details }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -631,7 +904,7 @@ private struct LeaseItemRow: View {
             guard let newValue else { return }
             Task {
                 if let data = try? await newValue.loadTransferable(type: Data.self) {
-                    store.addPhoto(data, id: def.id)
+                    store.addPhoto(data, id: area.id)
                 }
                 pickerItem = nil
             }
@@ -639,35 +912,33 @@ private struct LeaseItemRow: View {
         #if canImport(UIKit)
         .fullScreenCover(isPresented: $showingCamera) {
             DeliveryPhotoCamera { data in
-                store.addPhoto(data, id: def.id)
+                store.addPhoto(data, id: area.id)
             }
             .ignoresSafeArea()
         }
         #endif
     }
 
+    // MARK: Header
+
     private var header: some View {
         Button(action: onToggle) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(def.title)
+                    Text(area.title)
                         .font(.system(.body, weight: .semibold))
                         .foregroundStyle(.primary)
                         .multilineTextAlignment(.leading)
-                    Text(def.detail)
+                    Text(area.detail)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    if !state.photoFilenames.isEmpty && !isExpanded {
-                        Label("\(state.photoFilenames.count) photo(s)", systemImage: "photo")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
-                    costLabel
+                    verdictBadge
+                    chargeLabel
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.tertiary)
@@ -678,54 +949,229 @@ private struct LeaseItemRow: View {
         .buttonStyle(.plain)
     }
 
+    private var verdictBadge: some View {
+        Text(verdict.level.label)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(levelColor(verdict.level))
+    }
+
     @ViewBuilder
-    private var costLabel: some View {
-        if state.condition == .minor || state.condition == .major {
-            let text = LeaseEstimator.rangeText(LeaseEstimator.range(for: def, state: state))
-            Text(state.myEstimate == nil ? "est. \(text)" : text)
-                .font(.footnote.weight(.semibold))
+    private var chargeLabel: some View {
+        if let range = LeaseEstimator.charge(for: area, state: state, verdict: verdict) {
+            Text(state.myCharge == nil ? "reported \(LeaseEstimator.rangeText(range))" : LeaseEstimator.rangeText(range))
+                .font(.caption.weight(.semibold))
                 .monospacedDigit()
-                .foregroundStyle(conditionColor(state.condition))
+                .foregroundStyle(.secondary)
+        } else if verdict.level == .excessive {
+            Text("no price on file")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
-    private var conditionButtons: some View {
-        HStack(spacing: 8) {
-            conditionButton(.ok)
-            conditionButton(.minor)
-            conditionButton(.major)
-        }
-    }
-
-    private func conditionButton(_ condition: LeaseCondition) -> some View {
-        let selected = state.condition == condition
-        let tint = conditionColor(condition)
-        return Button {
-            store.setCondition(selected ? .unchecked : condition, id: def.id)
-        } label: {
-            Text(condition.title)
-                .font(.footnote.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
-        }
-        .buttonStyle(.bordered)
-        .tint(selected ? tint : Color.secondary)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
+    // MARK: Details
 
     private var details: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             Divider()
+
+            Toggle("I checked this area", isOn: checkedBinding)
+                .font(.subheadline.weight(.semibold))
+
+            if state.checked {
+                form
+                reasons
+                chargeField
+            }
 
             TextField("Note: what you saw and where", text: $noteDraft, axis: .vertical)
                 .font(.footnote)
                 .lineLimit(2...6)
                 .onChange(of: noteDraft) { _, newValue in
-                    store.setNote(newValue, id: def.id)
+                    store.update(area.id) { $0.note = newValue }
                 }
 
-            estimateField
+            photos
+        }
+    }
 
+    @ViewBuilder
+    private var reasons: some View {
+        if !verdict.reasons.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(verdict.reasons, id: \.self) { reason in
+                    Text("• \(reason)")
+                        .font(.footnote)
+                        .foregroundStyle(levelColor(verdict.level))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } else if verdict.level == .normal {
+            Text("Within the guide's normal wear. Not charged.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: Forms by kind
+
+    @ViewBuilder
+    private var form: some View {
+        switch area.kind {
+        case .panel:
+            panelForm
+        case .wheel:
+            wheelForm
+        case .tires:
+            tiresForm
+        case .glass:
+            glassForm
+        case .interior:
+            interiorForm
+        case .equipment:
+            toggle("Something is missing or broken", \.missingOrBroken)
+        case .mechanical:
+            VStack(alignment: .leading, spacing: 8) {
+                toggle("A warning light is on or was never diagnosed", \.warningLight)
+                toggle("A maintenance item is dirty, low or worn", \.maintenanceOverdue)
+            }
+        }
+    }
+
+    private var panelForm: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Count only damage that breaks the paint for scratches. Dents and dings count even if the paint is intact.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            stepper("Scratches that break the paint", \.scratchCount)
+            if state.findings.scratchCount > 0 {
+                number("Longest scratch (inches)", \.longestScratch)
+            }
+            stepper("Dents or dings on this panel", \.dentCount)
+            if state.findings.dentCount > 0 {
+                number("Widest dent (inches)", \.largestDent)
+                toggle("A dent breaks the paint", \.dentBreaksPaint)
+            }
+            stepper("Chips smaller than 1/8 in.", \.chipCount)
+            toggle("Visible rust or corrosion", \.rust)
+            toggle("Mismatched paint or parts, or a poor earlier repair", \.poorRepair)
+        }
+    }
+
+    private var wheelForm: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            stepper("Scratches, gouges or dents", \.wheelDamageCount)
+            if state.findings.wheelDamageCount > 0 {
+                number("Total length of damage (inches)", \.wheelDamageInches)
+            }
+            toggle("A bent or broken part", \.wheelBentOrBroken)
+            toggle("Missing or corroded wheel cover, or mismatched wheel", \.wheelCoverProblem)
+        }
+    }
+
+    private var tiresForm: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Penny test: put a penny upside down in the shallowest groove. If the tread covers part of Lincoln's head it is about 4/32 in. or more.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            number("Lowest tread depth (32nds of an inch)", \.lowestTread)
+            toggle("Wrong size or rating, or mismatched tires (brand may differ)", \.tireMismatch)
+            toggle("Dry rot, cupping, a cut, or a sidewall plug", \.tireDamage)
+        }
+    }
+
+    private var glassForm: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            stepper("Chips up to 1/4 in.", \.glassChipCount)
+            number("Largest chip, crack or scratch (inches)", \.glassLargest)
+            toggle("A crack", \.glassCrack)
+            toggle("Any damage is in the driver's line of sight", \.glassInLineOfSight)
+        }
+    }
+
+    private var interiorForm: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            toggle("A stain that needs deep cleaning or will not come out", \.stainNeedsDeepClean)
+            toggle("A cut, tear or rip", \.tears)
+            toggle("A burn", \.burns)
+            toggle("Smoke, mold or pet odor", \.odor)
+            toggle("Grime a regular car wash would not remove", \.grime)
+            toggle("Equipment that does not work", \.equipmentNotWorking)
+        }
+    }
+
+    // MARK: Field helpers
+
+    private func bindFinding<T>(_ keyPath: WritableKeyPath<LeaseFindings, T>) -> Binding<T> {
+        Binding(
+            get: { state.findings[keyPath: keyPath] },
+            set: { value in store.update(area.id) { $0.findings[keyPath: keyPath] = value } }
+        )
+    }
+
+    private var checkedBinding: Binding<Bool> {
+        Binding(
+            get: { state.checked },
+            set: { value in store.update(area.id) { $0.checked = value } }
+        )
+    }
+
+    private func toggle(_ title: String, _ keyPath: WritableKeyPath<LeaseFindings, Bool>) -> some View {
+        Toggle(title, isOn: bindFinding(keyPath))
+            .font(.subheadline)
+    }
+
+    private func stepper(_ title: String, _ keyPath: WritableKeyPath<LeaseFindings, Int>) -> some View {
+        Stepper(value: bindFinding(keyPath), in: 0...50) {
+            HStack {
+                Text(title).font(.subheadline)
+                Spacer()
+                Text("\(state.findings[keyPath: keyPath])")
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+            }
+        }
+    }
+
+    private func number(_ title: String, _ keyPath: WritableKeyPath<LeaseFindings, Double?>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            TextField("0", value: bindFinding(keyPath), format: .number)
+                .keyboardType(.decimalPad)
+                .textFieldStyle(.roundedBorder)
+        }
+    }
+
+    @ViewBuilder
+    private var chargeField: some View {
+        if verdict.level == .excessive {
+            let binding = Binding<Double?>(
+                get: { state.myCharge },
+                set: { value in store.update(area.id) { $0.myCharge = value } }
+            )
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Charge on your report, or a repair quote")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                HStack {
+                    TextField("Enter an amount", value: binding, format: .number)
+                        .keyboardType(.decimalPad)
+                        .textFieldStyle(.roundedBorder)
+                    if state.myCharge != nil {
+                        Button("Clear") { store.update(area.id) { $0.myCharge = nil } }
+                            .font(.footnote)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Photos
+
+    private var photos: some View {
+        VStack(alignment: .leading, spacing: 8) {
             if !state.photoFilenames.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -758,27 +1204,6 @@ private struct LeaseItemRow: View {
         }
     }
 
-    private var estimateField: some View {
-        let binding = Binding<Double?>(
-            get: { state.myEstimate },
-            set: { store.setEstimate($0, id: def.id) }
-        )
-        return VStack(alignment: .leading, spacing: 4) {
-            Text("My estimate (from your lease paperwork)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            HStack {
-                TextField("Use the rough range", value: binding, format: .number)
-                    .keyboardType(.decimalPad)
-                    .textFieldStyle(.roundedBorder)
-                if state.myEstimate != nil {
-                    Button("Clear") { store.setEstimate(nil, id: def.id) }
-                        .font(.footnote)
-                }
-            }
-        }
-    }
-
     private func photoThumb(_ filename: String) -> some View {
         let url = store.photoURL(filename)
         return Group {
@@ -791,7 +1216,7 @@ private struct LeaseItemRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .overlay(alignment: .topTrailing) {
                         Button {
-                            store.removePhoto(filename, id: def.id)
+                            store.removePhoto(filename, id: area.id)
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.caption)
@@ -817,7 +1242,7 @@ private struct LeaseItemRow: View {
 
 // MARK: - Car diagram
 
-/// Top-down schematic. Each shape is a tappable area tinted by its grade; front is at the top.
+/// Top-down schematic. Each shape is a tappable area tinted by its verdict; front is at the top.
 private struct LeaseCarDiagram: View {
 
     let tint: (String) -> Color
@@ -835,12 +1260,14 @@ private struct LeaseCarDiagram: View {
             zone("roof", width: 62, height: 50, corner: 10, x: 0, y: -4)
             zone("glassOther", width: 62, height: 24, corner: 8, x: 0, y: 40)
             zone("rear", width: 80, height: 40, corner: 16, x: 0, y: 92)
-            zone("leftSide", width: 16, height: 120, corner: 8, x: -40, y: 0)
-            zone("rightSide", width: 16, height: 120, corner: 8, x: 40, y: 0)
-            zone("wheelFL", width: 14, height: 38, corner: 7, x: -64, y: -64)
-            zone("wheelFR", width: 14, height: 38, corner: 7, x: 64, y: -64)
-            zone("wheelRL", width: 14, height: 38, corner: 7, x: -64, y: 64)
-            zone("wheelRR", width: 14, height: 38, corner: 7, x: 64, y: 64)
+            zone("leftSide", width: 16, height: 84, corner: 8, x: -40, y: -14)
+            zone("rightSide", width: 16, height: 84, corner: 8, x: 40, y: -14)
+            zone("leftRocker", width: 10, height: 44, corner: 5, x: -50, y: 56)
+            zone("rightRocker", width: 10, height: 44, corner: 5, x: 50, y: 56)
+            zone("wheelFL", width: 14, height: 38, corner: 7, x: -68, y: -64)
+            zone("wheelFR", width: 14, height: 38, corner: 7, x: 68, y: -64)
+            zone("wheelRL", width: 14, height: 38, corner: 7, x: -68, y: 64)
+            zone("wheelRR", width: 14, height: 38, corner: 7, x: 68, y: 64)
         }
         .frame(width: 180, height: 264)
     }
@@ -858,6 +1285,6 @@ private struct LeaseCarDiagram: View {
         }
         .buttonStyle(.plain)
         .offset(x: x, y: y)
-        .accessibilityLabel(LeaseCatalog.item(id)?.title ?? id)
+        .accessibilityLabel(LeaseCatalog.area(id)?.title ?? id)
     }
 }

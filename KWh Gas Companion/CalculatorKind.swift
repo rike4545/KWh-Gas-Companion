@@ -81,6 +81,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
 
     // L
     case leaseMileage
+    case leaseReturnInspector
     case lemonLawGuide
 
     // M
@@ -241,6 +242,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
         case .kWhRates:                    return "Energy Rates"
 
         case .leaseMileage:                return "Lease Mileage Overage"
+        case .leaseReturnInspector:        return "Lease Return Inspector"
         case .lemonLawGuide:              return "Lemon Law Guide"
 
         case .maintenanceGuides:           return "DIY & Maintenance Guides"
@@ -396,6 +398,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
         case .kWhRates:                    return "bolt"
 
         case .leaseMileage:                return "gauge"
+        case .leaseReturnInspector:        return "car.side.fill"
         case .lemonLawGuide:              return "car.badge.exclamationmark"
 
         case .maintenanceGuides:           return "wrench.and.screwdriver.fill"
@@ -529,6 +532,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
         case .insuranceFinanceTracker:     return "Monthly payments + reminders"
         case .tripBudgetPlanner:           return "Route + lodging + charging cost"
         case .leaseVsBuyAnalyzer:          return "All-in cost comparison"
+        case .leaseReturnInspector:        return "Check wear against Tesla's guide before turn-in"
         case .roadTaxEstimator:            return "EV fee vs gas tax"
         case .stationQualityScore:         return "Crowd-rated reliability"
         case .chargeSpeedProfiler:         return "Speed vs SOC trend"
