@@ -81,7 +81,7 @@ extension CalculatorKind {
             return .maps
 
         // Community
-        case .teslaOwnersClub, .teslaOffer, .doGoodDonationShift:
+        case .teslaOwnersClub, .teslaOffer, .doGoodDonationShift, .lightShowStudio:
             return .community
 
         // News & History

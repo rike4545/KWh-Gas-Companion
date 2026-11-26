@@ -147,6 +147,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
     case taxTreatment
     case teslaOffer
     case teslaOwnersClub
+    case lightShowStudio
     case teslaVINDecoder
     case teslaServiceAlerts
     case teslaEPCPartsCatalog
@@ -299,6 +300,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
         case .taxTreatment:                return "Tax Treatment"
         case .teslaOffer:                  return "Tesla Offers"
         case .teslaOwnersClub:             return "Tesla Owners Club"
+        case .lightShowStudio:             return "Light Show Studio"
         case .teslaVINDecoder:             return "Tesla VIN Decoder"
         case .teslaServiceAlerts:          return "Tesla Service Alerts"
         case .teslaEPCPartsCatalog:        return "Tesla EPC Parts Catalog"
@@ -455,6 +457,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
         case .taxTreatment:                return "scalemass"
         case .teslaOffer:                  return "gift"
         case .teslaOwnersClub:             return "person.3.fill"
+        case .lightShowStudio:             return "music.note.list"
         case .teslaServiceAlerts:          return "exclamationmark.bubble"
         case .teslaEPCPartsCatalog:        return "wrench.adjustable"
         case .altitudeCockpit:             return "mountain.2"
