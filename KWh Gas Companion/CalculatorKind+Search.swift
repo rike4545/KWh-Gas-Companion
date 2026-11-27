@@ -179,6 +179,10 @@ extension CalculatorKind {
             extra = "trip budget planner lodging nights charging total cost"
         case .leaseVsBuyAnalyzer:
             extra = "lease vs buy analyzer comparison resale apr payment"
+        case .leaseMileage:
+            extra = "lease mileage overage miles allowance allowed over limit excess mileage per mile fee charge end of lease turn in odometer"
+        case .leaseReturnInspector:
+            extra = "lease return end of lease lease end turn in turn-in wear and tear excess wear excessive damage damages inspection inspect walk around photos photo scratch scratches dent dents ding dings chip chips paint bumper rocker panel wheel wheels rim rims curb rash tire tires tread penny glass windshield interior stain stains tear tears burn odor key fob key card charging cable mobile connector manual mileage overage charges fees cost estimate dispute guide normal wear tesla finance lessor"
         case .roadTaxEstimator:
             extra = "ev road tax gas tax fee state"
         case .stationQualityScore:

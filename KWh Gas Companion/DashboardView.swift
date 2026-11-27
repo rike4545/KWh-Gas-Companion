@@ -349,6 +349,9 @@ struct DashboardView: View {
             teslaRowLink("Garage", profileStore.selectedVehicle?.displayName ?? "Add or switch vehicles", "car.2.fill") {
                 VehicleProfileListView()
             }
+            teslaRowLink("Lease Return", "Check wear against Tesla's guide", "car.side.fill") {
+                LeaseReturnInspectorView()
+            }
         }
     }
 
@@ -1069,6 +1072,7 @@ struct DashboardView: View {
             quickActionTile("Import",   "square.and.arrow.down",     tint: .purple)                { ChargingImportHubView() }
             quickActionTile("Forecast", "chart.line.uptrend.xyaxis", tint: .orange)                { WeeklyChargingForecastView() }
             quickActionTile("Charging Hub", "bolt.fill", tint: .red) { ChargingCommandCenterView() }
+            quickActionTile("Lease Return", "car.side.fill", tint: .pink) { LeaseReturnInspectorView() }
         }
     }
 
