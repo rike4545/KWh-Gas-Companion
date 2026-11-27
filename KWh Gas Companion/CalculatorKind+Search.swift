@@ -81,7 +81,7 @@ extension CalculatorKind {
             return .maps
 
         // Community
-        case .teslaOwnersClub, .teslaOffer, .doGoodDonationShift, .lightShowStudio:
+        case .teslaOwnersClub, .teslaOffer, .doGoodDonationShift, .lightShowStudio, .teslaCoilCalculator:
             return .community
 
         // News & History
@@ -181,6 +181,8 @@ extension CalculatorKind {
             extra = "lease vs buy analyzer comparison resale apr payment"
         case .leaseMileage:
             extra = "lease mileage overage miles allowance allowed over limit excess mileage per mile fee charge end of lease turn in odometer"
+        case .teslaCoilCalculator:
+            extra = "tesla coil secondary resonator topload toroid sphere inductance capacitance resonant frequency resonance primary tank capacitor turns winding wire javatc medhurst wheeler physics electronics hobby high voltage"
         case .leaseReturnInspector:
             extra = "lease return end of lease lease end turn in turn-in wear and tear excess wear excessive damage damages inspection inspect walk around photos photo scratch scratches dent dents ding dings chip chips paint bumper rocker panel wheel wheels rim rims curb rash tire tires tread penny glass windshield interior stain stains tear tears burn odor key fob key card charging cable mobile connector manual mileage overage charges fees cost estimate dispute guide normal wear tesla finance lessor"
         case .roadTaxEstimator:

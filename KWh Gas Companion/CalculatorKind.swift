@@ -149,6 +149,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
     case teslaOffer
     case teslaOwnersClub
     case lightShowStudio
+    case teslaCoilCalculator
     case teslaVINDecoder
     case teslaServiceAlerts
     case teslaEPCPartsCatalog
@@ -303,6 +304,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
         case .teslaOffer:                  return "Tesla Offers"
         case .teslaOwnersClub:             return "Tesla Owners Club"
         case .lightShowStudio:             return "Light Show Studio"
+        case .teslaCoilCalculator:         return "Tesla Coil Calculator"
         case .teslaVINDecoder:             return "Tesla VIN Decoder"
         case .teslaServiceAlerts:          return "Tesla Service Alerts"
         case .teslaEPCPartsCatalog:        return "Tesla EPC Parts Catalog"
@@ -461,6 +463,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
         case .teslaOffer:                  return "gift"
         case .teslaOwnersClub:             return "person.3.fill"
         case .lightShowStudio:             return "music.note.list"
+        case .teslaCoilCalculator:         return "bolt.circle"
         case .teslaServiceAlerts:          return "exclamationmark.bubble"
         case .teslaEPCPartsCatalog:        return "wrench.adjustable"
         case .altitudeCockpit:             return "mountain.2"
@@ -533,6 +536,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
         case .tripBudgetPlanner:           return "Route + lodging + charging cost"
         case .leaseVsBuyAnalyzer:          return "All-in cost comparison"
         case .leaseReturnInspector:        return "Check wear against Tesla's guide before turn-in"
+        case .teslaCoilCalculator:         return "Coil inductance, topload and resonant frequency"
         case .roadTaxEstimator:            return "EV fee vs gas tax"
         case .stationQualityScore:         return "Crowd-rated reliability"
         case .chargeSpeedProfiler:         return "Speed vs SOC trend"
