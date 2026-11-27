@@ -22,7 +22,7 @@ extension CalculatorKind {
         // Save Money & Manage Costs
         case .chargingBudgetGuard, .costBreakdownDetail, .costOfOwnershipAnalysis,
              .gasTax, .incentives, .publicIncentiveFinder, .reimbursementGenerator,
-             .taxTreatment, .leaseMileage, .quarterlyTaxSummary,
+             .taxTreatment, .leaseMileage, .leaseReturnInspector, .quarterlyTaxSummary,
              .superChargerSessionCostCalculator, .businessDeductionReport,
              .evLoanLeaseOptimizer, .finance, .energyCoach,
              .resaleMarketplace, .annualCostSimulator, .homeVsPublicSplit,
