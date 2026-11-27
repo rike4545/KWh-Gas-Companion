@@ -564,7 +564,7 @@ struct MainTabView: View {
                     .padding(.top, 10)
                     .padding(.bottom, 6)
             }
-            .background(.ultraThinMaterial)
+            .background(theme.cardBackground)
         }
     }
 

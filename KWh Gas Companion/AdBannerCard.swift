@@ -87,16 +87,13 @@ private struct AdBannerOverlayCompactContent: View {
         if adsStore.hasRemovedAds {
             EmptyView()
         } else {
-            VStack(spacing: 6) {
-                HStack(spacing: 8) {
-                    Text("Sponsored")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text("Ad-supported")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(theme.accent)
-                }
+            VStack(spacing: 4) {
+                // One quiet label; the banner itself is Google's creative and keeps its own AdChoices mark.
+                Text("SPONSORED")
+                    .font(.caption2.weight(.semibold))
+                    .tracking(1.2)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                 ZStack {
                     AdMobBannerView(adUnitID: AdsConfig.bannerAdUnitID, adSize: AdBannerSizes.banner)
