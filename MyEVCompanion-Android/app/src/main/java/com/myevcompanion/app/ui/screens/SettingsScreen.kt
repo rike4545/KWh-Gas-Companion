@@ -1,10 +1,12 @@
 package com.myevcompanion.app.ui.screens
 
 import android.app.Activity
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.myevcompanion.app.ads.GoogleMobileAdsConsentManager
+import com.myevcompanion.app.adsupport.RemoveAdsBilling
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -233,6 +235,31 @@ fun SettingsScreen(appState: AppState) {
                     val context = LocalContext.current
                     val scope = rememberCoroutineScope()
                     val activity = context as? Activity
+                    if (activity != null) {
+                        val isAdFree by RemoveAdsBilling.isAdFree.collectAsState()
+                        val price by RemoveAdsBilling.price.collectAsState()
+                        val isPurchasing by RemoveAdsBilling.isPurchasing.collectAsState()
+                        if (isAdFree) {
+                            Text(
+                                text = "Ads removed. Thanks for supporting development!",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        } else {
+                            Button(
+                                onClick = { RemoveAdsBilling.purchase(activity) },
+                                enabled = price != null && !isPurchasing,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(price?.let { "Remove Ads – $it" } ?: "Remove Ads")
+                            }
+                            OutlinedButton(
+                                onClick = { RemoveAdsBilling.restore() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Restore purchase")
+                            }
+                        }
+                    }
                     if (activity != null && GoogleMobileAdsConsentManager.isPrivacyOptionsRequired(context)) {
                         OutlinedButton(
                             onClick = {
