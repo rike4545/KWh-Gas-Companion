@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		93B468252F37A25100FE3B6A /* SwiftSoup in Frameworks */ = {isa = PBXBuildFile; productRef = 93BBDA522E11725E0095B5A4 /* SwiftSoup */; };
 		93B4682C2F37A25100FE3B6A /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 934A1F842F339FD700571D94 /* GoogleMobileAds */; };
+		4B12ECA43F9D14179ADC4DF6 /* UnityAdapterTarget in Frameworks */ = {isa = PBXBuildFile; productRef = B4520653FCC8DC4E41AEB9E9 /* UnityAdapterTarget */; };
 		93B4682D2F37A25100FE3B6A /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 934A1F862F339FD700571D94 /* GoogleUserMessagingPlatform */; };
 /* End PBXBuildFile section */
 
@@ -72,6 +73,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				93B4682C2F37A25100FE3B6A /* GoogleMobileAds in Frameworks */,
+				4B12ECA43F9D14179ADC4DF6 /* UnityAdapterTarget in Frameworks */,
 				93B4682D2F37A25100FE3B6A /* GoogleUserMessagingPlatform in Frameworks */,
 				93B468252F37A25100FE3B6A /* SwiftSoup in Frameworks */,
 			);
@@ -136,6 +138,7 @@
 			packageProductDependencies = (
 				93BBDA522E11725E0095B5A4 /* SwiftSoup */,
 				934A1F842F339FD700571D94 /* GoogleMobileAds */,
+				B4520653FCC8DC4E41AEB9E9 /* UnityAdapterTarget */,
 				934A1F862F339FD700571D94 /* GoogleUserMessagingPlatform */,
 			);
 			productName = "KWh Gas Companion";
@@ -238,6 +241,7 @@
 			packageReferences = (
 				93BBDA512E11725E0095B5A4 /* XCRemoteSwiftPackageReference "SwiftSoup" */,
 				934A1F832F339FD700571D94 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+				FC326AF4894A74860AFAD312 /* XCRemoteSwiftPackageReference "googleads-mobile-ios-mediation-unity" */,
 				934A1F852F339FD700571D94 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -699,7 +703,7 @@
 			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 12.14.0;
+				minimumVersion = 13.3.0;
 			};
 		};
 		934A1F852F339FD700571D94 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */ = {
@@ -716,6 +720,14 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 2.8.8;
+			};
+		};
+		FC326AF4894A74860AFAD312 /* XCRemoteSwiftPackageReference "googleads-mobile-ios-mediation-unity" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/googleads-mobile-ios-mediation-unity.git";
+			requirement = {
+				branch = main;
+				kind = branch;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -735,6 +747,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 93BBDA512E11725E0095B5A4 /* XCRemoteSwiftPackageReference "SwiftSoup" */;
 			productName = SwiftSoup;
+		};
+		B4520653FCC8DC4E41AEB9E9 /* UnityAdapterTarget */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FC326AF4894A74860AFAD312 /* XCRemoteSwiftPackageReference "googleads-mobile-ios-mediation-unity" */;
+			productName = UnityAdapterTarget;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

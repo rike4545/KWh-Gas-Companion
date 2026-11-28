@@ -66,7 +66,11 @@ dependencies {
 
     implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.1")
-    implementation("com.google.android.gms:play-services-ads:24.9.0")
+    implementation("com.google.android.gms:play-services-ads:25.5.0")
+    // Unity Ads bidding through Google mediation. The adapter does not bundle the
+    // Unity Ads SDK, so both are listed; keep their versions in step.
+    implementation("com.unity3d.ads:unity-ads:4.21.0")
+    implementation("com.google.ads.mediation:unity:4.21.0.0")
     implementation("com.google.android.ump:user-messaging-platform:3.1.0")
     implementation("com.android.billingclient:billing:8.3.0")
     implementation("com.google.firebase:firebase-analytics")
