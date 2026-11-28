@@ -399,7 +399,7 @@ struct ChargingDataStudioView: View {
         .autocorrectionDisabled(true)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Reset") { vm.reset() }
+                Button("Reset", systemImage: "arrow.counterclockwise") { vm.reset() }
             }
         }
         .background(backgroundView.ignoresSafeArea())

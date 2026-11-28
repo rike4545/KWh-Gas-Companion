@@ -177,7 +177,7 @@ struct PaymentMethodView: View {
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Charging Cost Compare")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done", systemImage: "checkmark") { dismiss() } } }
         }
     }
 

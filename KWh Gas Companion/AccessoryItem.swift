@@ -76,8 +76,8 @@ public struct AccessoryForm: View {
         }
         .navigationTitle("Accessory")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } }
-            ToolbarItem(placement: .topBarTrailing) { Button("Save") { onSave(item); dismiss() }.bold() }
+            ToolbarItem(placement: .topBarLeading) { Button("Cancel", systemImage: "xmark") { dismiss() } }
+            ToolbarItem(placement: .topBarTrailing) { Button("Save", systemImage: "checkmark") { onSave(item); dismiss() }.bold() }
         }
     }
 }

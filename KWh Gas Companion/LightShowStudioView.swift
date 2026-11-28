@@ -219,7 +219,7 @@ private struct LightShowWebContainer: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("Done", action: onClose)
+                        Button("Done", systemImage: "checkmark", action: onClose)
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Link(destination: url) {

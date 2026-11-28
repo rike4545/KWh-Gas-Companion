@@ -216,10 +216,10 @@ struct MaintenanceEditorView: View {
             .navigationTitle("New Record")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save") {
+                    Button("Save", systemImage: "checkmark") {
                         let record = MaintenanceRecord(
                             id: UUID(),
                             title: title.trimmingCharacters(in: .whitespacesAndNewlines),

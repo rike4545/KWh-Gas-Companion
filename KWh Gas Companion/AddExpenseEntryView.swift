@@ -119,10 +119,10 @@ public struct AddExpenseEntryView: View {
             .navigationTitle("Add Expense")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { cancel() }
+                    Button("Cancel", systemImage: "xmark") { cancel() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }
+                    Button("Save", systemImage: "checkmark") { save() }
                         .disabled(!isValid)
                 }
             }

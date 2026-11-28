@@ -174,10 +174,10 @@ struct PriceWatchlistEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save") {
+                    Button("Save", systemImage: "checkmark") {
                         let price = Double(priceText.replacingOccurrences(of: ",", with: "."))
                         var item = existing ?? PriceWatchlistItem(
                             name: name.trimmingCharacters(in: .whitespacesAndNewlines),

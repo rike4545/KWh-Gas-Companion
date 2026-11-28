@@ -223,10 +223,10 @@ struct ChargeSpeedSessionEditorForm: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Cancel") { dismiss() }
+                Button("Cancel", systemImage: "xmark") { dismiss() }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Save") {
+                Button("Save", systemImage: "checkmark") {
                     let session = ChargeSpeedSession(
                         id: UUID(),
                         location: location.trimmingCharacters(in: .whitespacesAndNewlines),

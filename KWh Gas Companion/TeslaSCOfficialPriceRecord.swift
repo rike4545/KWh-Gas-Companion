@@ -1051,7 +1051,7 @@ public struct TeslaOfficialSuperchargerPricingShiftView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Done") { showStatePicker = false }
+                        Button("Done", systemImage: "checkmark") { showStatePicker = false }
                     }
                 }
             }

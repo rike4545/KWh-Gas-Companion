@@ -482,10 +482,10 @@ struct GasTaxView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") { focusedField = nil }
+                Button("Done", systemImage: "checkmark") { focusedField = nil }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("Reset") { resetDefaults() }
+                Button("Reset", systemImage: "arrow.counterclockwise") { resetDefaults() }
                     .accessibilityLabel("Reset inputs to defaults")
             }
         }
@@ -526,7 +526,7 @@ struct GasTaxView: View {
                 .navigationTitle("State Presets")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { showingPresetSheet = false }
+                        Button("Close", systemImage: "xmark") { showingPresetSheet = false }
                     }
                 }
             }

@@ -104,10 +104,10 @@ struct GasToKWhConverterView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") { focused = nil }
+                Button("Done", systemImage: "checkmark") { focused = nil }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Reset") { reset() }
+                Button("Reset", systemImage: "arrow.counterclockwise") { reset() }
             }
         }
         .onAppear {

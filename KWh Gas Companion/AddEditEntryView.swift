@@ -870,7 +870,7 @@ fileprivate struct KGCCurrencyPickerSheet: View {
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search code, name, or symbol")
             .navigationTitle("Choose Currency")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark", action: onCancel) }
             }
         }
     }

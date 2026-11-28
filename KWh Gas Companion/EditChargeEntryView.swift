@@ -128,10 +128,10 @@ struct EditChargeEntryView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button("Save", systemImage: "checkmark") {
                         draft.category = draft.category.isEmpty ? "Charging" : draft.category
                         draft.isEnergy = true
                         onSave(draft)

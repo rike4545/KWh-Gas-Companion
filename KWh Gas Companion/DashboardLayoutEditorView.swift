@@ -69,7 +69,7 @@ struct DashboardLayoutEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Done") { dismiss() }
+                    Button("Done", systemImage: "checkmark") { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     EditButton()

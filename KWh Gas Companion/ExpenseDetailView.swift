@@ -71,7 +71,7 @@ struct ExpenseDetailView: View {
             .toolbar { toolbarContent }
             .preferredColorScheme(appColorScheme)
             .alert("Delete this entry?", isPresented: $showDeleteConfirm) {
-                Button("Delete", role: .destructive) {
+                Button("Delete", systemImage: "trash", role: .destructive) {
                     // If your store exposes a remove/update API, it will handle persistence
                     entriesStore.remove(id: entry.id)
                     dismiss()

@@ -81,7 +81,7 @@ struct ChartsBudgetView: View {
 
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Done") { focus = nil }
+                    Button("Done", systemImage: "checkmark") { focus = nil }
                 }
             }
         }

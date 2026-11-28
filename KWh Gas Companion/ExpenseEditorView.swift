@@ -94,7 +94,7 @@ struct ExpenseEditorView: View {
         .navigationTitle(entry.category.isEmpty ? "Expense" : entry.category)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { dismiss() }
+                Button("Done", systemImage: "checkmark") { dismiss() }
             }
         }
     }

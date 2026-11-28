@@ -171,10 +171,10 @@ struct StationQualityEditorView: View {
             .navigationTitle("New Rating")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save") {
+                    Button("Save", systemImage: "checkmark") {
                         let entry = StationQualityEntry(
                             id: UUID(),
                             name: name.trimmingCharacters(in: .whitespacesAndNewlines),

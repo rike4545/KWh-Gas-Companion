@@ -617,10 +617,10 @@ fileprivate struct QuickEditSheet: View {
             .navigationTitle("Edit Expense")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button("Save", systemImage: "checkmark") {
                         onSave(DisplayOverride(
                             titleString: title.trimmingCharacters(in: .whitespacesAndNewlines),
                             categoryString: category.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -686,7 +686,7 @@ fileprivate struct MoveCategorySheet: View {
             .navigationTitle("Move to Category")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    Button("Close", systemImage: "xmark") { dismiss() }
                 }
             }
         }

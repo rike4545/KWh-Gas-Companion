@@ -214,7 +214,7 @@ struct TeslaInvoiceScanView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("Cancel") { showingEntryPicker = false }
+                        Button("Cancel", systemImage: "xmark") { showingEntryPicker = false }
                     }
                 }
             }

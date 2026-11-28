@@ -84,7 +84,7 @@ struct VehicleProfileView: View {
         .tint(appearance.accentColor)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") { save() }
+                Button("Save", systemImage: "checkmark") { save() }
                     .disabled(!canSave)
             }
         }
