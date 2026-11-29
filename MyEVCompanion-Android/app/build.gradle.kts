@@ -75,6 +75,10 @@ dependencies {
     // the InMobi SDK, listed here so its version is visible.
     implementation("com.inmobi.monetization:inmobi-ads-kotlin:11.5.1")
     implementation("com.google.ads.mediation:inmobi:11.5.1.0")
+    // Liftoff Monetize (Vungle) bidding through Google mediation; the adapter
+    // also pulls in the Vungle SDK, listed here so its version is visible.
+    implementation("com.vungle:vungle-ads:7.8.0")
+    implementation("com.google.ads.mediation:vungle:7.8.0.0")
     implementation("com.google.android.ump:user-messaging-platform:3.1.0")
     implementation("com.android.billingclient:billing:8.3.0")
     implementation("com.google.firebase:firebase-analytics")
