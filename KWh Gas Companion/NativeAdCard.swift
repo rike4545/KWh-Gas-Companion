@@ -34,7 +34,11 @@ struct NativeAdCard: View {
     private var shouldLoad: Bool { !adsStore.hasRemovedAds && consent.canRequestAds }
 
     var body: some View {
-        Group {
+        ZStack {
+            // A real, zero-height view, so `.task(id:)` below always runs. An empty
+            // Group is no view at all: when consent finished after the dashboard
+            // appeared, the load never started and the card never showed.
+            Color.clear.frame(height: 0)
             if shouldLoad, let ad = model.nativeAd {
                 // Same small section label as "This month" and "Quick actions"; the ad itself also carries
                 // the "Ad" badge, so it stays clearly marked as advertising.
@@ -200,8 +204,12 @@ final class NativeAdCardUIView: NativeAdView {
         bodyLabel.textColor = .secondaryLabel
         bodyLabel.numberOfLines = 3
 
-        mediaContainer.contentMode = .scaleAspectFill
+        // Fit, not fill: with the height cap below, filling would crop the creative.
+        mediaContainer.contentMode = .scaleAspectFit
         mediaContainer.clipsToBounds = true
+        // Caps the media so a square creative can't push the other assets outside
+        // the ad view, which AdMob's native ad validator flags as an integration error.
+        mediaContainer.heightAnchor.constraint(lessThanOrEqualToConstant: 220).isActive = true
         mediaContainer.layer.cornerRadius = 10
 
         var config = UIButton.Configuration.filled()
@@ -263,7 +271,8 @@ final class NativeAdCardUIView: NativeAdView {
         let aspect = ratio > 0 ? min(max(ratio, 1.0), 2.0) : 1.91
         mediaAspect?.isActive = false
         let constraint = mediaContainer.widthAnchor.constraint(equalTo: mediaContainer.heightAnchor, multiplier: aspect)
-        constraint.priority = .required
+        // Below the 220-point height cap (set in init), which wins for square creatives on wide screens.
+        constraint.priority = .defaultHigh
         constraint.isActive = true
         mediaAspect = constraint
         mediaContainer.isHidden = !ad.mediaContent.hasVideoContent && ad.mediaContent.mainImage == nil
