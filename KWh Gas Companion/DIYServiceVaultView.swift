@@ -210,14 +210,17 @@ struct DIYServiceVaultView: View {
 struct DIYServiceEntryEditor: View {
     @Environment(\.dismiss) private var dismiss
 
-    @State private var title: String = ""
+    // title, notes and tagsText have no inline default: init sets them, and
+    // with Xcode 27 an inline @State default wins over init (TN3211), which
+    // dropped the prefill.
+    @State private var title: String
     @State private var date: Date = Date()
     @State private var cost: Double = 0
-    @State private var notes: String = ""
+    @State private var notes: String
     @State private var pickerItem: PhotosPickerItem?
     @State private var imageData: Data?
     @State private var partNumbersText: String = ""
-    @State private var tagsText: String = ""
+    @State private var tagsText: String
 
     let onSave: (DIYServiceEntry) -> Void
 

@@ -226,7 +226,9 @@ private struct DecimalTextField: View {
     var step: Double = 0.1
     var range: ClosedRange<Double> = -Double.greatestFiniteMagnitude...Double.greatestFiniteMagnitude
 
-    @State private var draft: String = ""
+    // No inline default: init sets it, and with Xcode 27 an inline @State
+    // default wins over init (TN3211), so the field opened empty.
+    @State private var draft: String
 
     init(value: Binding<Double>, suffix: String = "", step: Double = 0.1,
          range: ClosedRange<Double> = -Double.greatestFiniteMagnitude...Double.greatestFiniteMagnitude) {

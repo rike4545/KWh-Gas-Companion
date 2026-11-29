@@ -206,7 +206,9 @@ struct GasTaxView: View {
         .init(name: "Wyoming (WY)",              rate: 0.240,   description: "WY: $0.240/gal"),
     ]
 
-    @State private var presets: [GasStatePreset] = []
+    // No inline default: init loads the presets, and with Xcode 27 an inline
+    // @State default wins over init (TN3211), which left the list empty.
+    @State private var presets: [GasStatePreset]
 
     // Inputs
     @State private var gallons: Double = 10
