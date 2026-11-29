@@ -254,7 +254,7 @@ struct LeaseMileageView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Done") { focusField = nil }
+                    Button("Done", systemImage: "checkmark") { focusField = nil }
                 }
             }
         }

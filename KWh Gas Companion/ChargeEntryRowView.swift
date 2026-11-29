@@ -80,10 +80,10 @@ struct ChargeEntryRowView: View {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") { showEdit = false }
+                            Button("Cancel", systemImage: "xmark") { showEdit = false }
                         }
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("Save") { saveEdit() }
+                            Button("Save", systemImage: "checkmark") { saveEdit() }
                                 .disabled(!canSave)
                         }
                     }

@@ -279,7 +279,7 @@ struct FinanceView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Done") { focusedField = nil }
+                    Button("Done", systemImage: "checkmark") { focusedField = nil }
                 }
             }
         }

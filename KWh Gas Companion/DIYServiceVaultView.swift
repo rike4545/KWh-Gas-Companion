@@ -280,10 +280,10 @@ struct DIYServiceEntryEditor: View {
             .navigationTitle("New Entry")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save") {
+                    Button("Save", systemImage: "checkmark") {
                         let id = UUID()
                         var filename: String? = nil
                         if let data = imageData {

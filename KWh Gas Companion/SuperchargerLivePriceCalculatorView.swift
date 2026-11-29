@@ -639,13 +639,13 @@ fileprivate struct SuperchargerPresetEditorSheet: View {
             .tint(accent)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    Button("Cancel", systemImage: "xmark") {
                         onCancel()
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button("Save", systemImage: "checkmark") {
                         var updated = initial
                         updated.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
                         updated.totalStalls = max(1, totalStalls)

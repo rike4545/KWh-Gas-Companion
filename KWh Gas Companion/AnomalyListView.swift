@@ -463,7 +463,7 @@ public struct AnomalyListView: View {
                 .navigationTitle("Fix Entry")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Done") { fixing = nil }
+                        Button("Done", systemImage: "checkmark") { fixing = nil }
                     }
                 }
             }

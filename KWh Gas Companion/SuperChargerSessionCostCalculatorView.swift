@@ -321,7 +321,7 @@ public struct SuperChargerSessionCostCalculatorView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") { dismissKeyboard() }
+                Button("Done", systemImage: "checkmark") { dismissKeyboard() }
             }
         }
     }

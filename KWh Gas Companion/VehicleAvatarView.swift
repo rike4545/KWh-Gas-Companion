@@ -31,6 +31,9 @@ struct VehicleAvatarView: View {
     var size: CGFloat = 44
 
     @State private var uiImage: UIImage?
+    // The scale of the display this view is on (iPhone Duo's inner and outer
+    // displays, iPhone Mirroring), rather than UIScreen.main.
+    @Environment(\.displayScale) private var displayScale
 
     // Stable task identity: changes whenever any photo-relevant field changes.
     private var imageTaskID: String {
@@ -64,7 +67,7 @@ struct VehicleAvatarView: View {
     private func load() async {
         // 🔧 FIX 1 & 2: Use preferredAvatarImage which cascades:
         // gallery cover → first gallery photo → legacy custom photo → automatic Tesla/Rivian image
-        let targetPixel = max(128, size * UIScreen.main.scale)
+        let targetPixel = max(128, size * displayScale)
         uiImage = await VehicleImageStore.preferredAvatarImage(for: vehicle, maxPixel: targetPixel)
     }
 }

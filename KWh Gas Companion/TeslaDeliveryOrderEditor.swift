@@ -214,10 +214,10 @@ struct TeslaDeliveryOrderEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }
+                    Button("Save", systemImage: "checkmark") { save() }
                 }
             }
             .sheet(isPresented: $showingImport) {
@@ -322,10 +322,10 @@ struct TeslaOrderJSONImportSheet: View {
             .background(Rectangle().fill(theme.screenBackground).ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Apply") {
+                    Button("Apply", systemImage: "checkmark") {
                         if let result {
                             onApply(result.order)
                             dismiss()

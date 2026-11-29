@@ -109,10 +109,10 @@ struct ExpenseLoggerView: View {
             .navigationTitle(entryToEdit == nil ? "New Expense" : "Edit Expense")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
+                    Button("Save", systemImage: "checkmark", action: save)
                         .disabled(!isValid)
                 }
             }

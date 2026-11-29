@@ -526,13 +526,13 @@ fileprivate struct OwnershipDateRangeSheet: View {
             .navigationTitle("Date Range")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .destructiveAction) {
-                    Button("Clear") { dateRange = nil; dismiss() }
+                    Button("Clear", systemImage: "xmark.circle") { dateRange = nil; dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Apply") {
+                    Button("Apply", systemImage: "checkmark") {
                         dateRange = min(localStart, localEnd)...max(localStart, localEnd)
                         dismiss()
                     }

@@ -347,7 +347,8 @@ fun AdBannerCard(
     // Consent gate: render nothing (and send no ad request) until UMP allows ads.
     LaunchedEffect(Unit) { GoogleMobileAdsConsentManager.refresh(context) }
     val canRequestAds by GoogleMobileAdsConsentManager.canRequestAdsState.collectAsState()
-    if (!canRequestAds) return
+    val isAdFree by com.myevcompanion.app.adsupport.RemoveAdsBilling.isAdFree.collectAsState()
+    if (!canRequestAds || isAdFree) return
 
     val cardShape = RoundedCornerShape(LocalBrandTokens.current.cardCorner)
     Card(

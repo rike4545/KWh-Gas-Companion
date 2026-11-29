@@ -183,21 +183,13 @@ struct MainTabView: View {
         }
     }
 
-    private var isPad: Bool {
-        #if targetEnvironment(simulator)
-        false
-        #elseif canImport(UIKit)
-        UIDevice.current.userInterfaceIdiom == .pad
-        #else
-        false
-        #endif
-    }
-
     private var usesSplitLayout: Bool {
         #if targetEnvironment(simulator)
         false
         #else
-        isPad && horizontalSizeClass == .regular
+        // Size class, not device type: the split layout also suits iPhone
+        // Duo's inner display and large iPhones in landscape.
+        horizontalSizeClass == .regular
         #endif
     }
 
@@ -319,7 +311,7 @@ struct MainTabView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Done") { showingSettings = false }
+                    Button("Done", systemImage: "checkmark") { showingSettings = false }
                 }
             }
             .toolbarBackground(barConfig.settingsBackground, for: .navigationBar)

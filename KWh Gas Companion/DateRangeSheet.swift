@@ -54,9 +54,9 @@ struct DateRangeSheet: View {
             }
             .navigationTitle("Select Range")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Apply") {
+                    Button("Apply", systemImage: "checkmark") {
                         switch mode {
                         case .preset:
                             dateRange = preset.range()

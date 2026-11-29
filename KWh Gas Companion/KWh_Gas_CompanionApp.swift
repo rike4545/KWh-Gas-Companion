@@ -56,6 +56,7 @@ struct KWh_Gas_CompanionApp: App {
     private let deepDepthProvider: DeepDepthDataProvider
 
     init() {
+        FirebaseBootstrap.configureIfAvailable()
         ThemeMigration.runIfNeeded()
 
         let profile = ProfileStore()
@@ -97,6 +98,7 @@ struct KWh_Gas_CompanionApp: App {
             ) {
                 MainTabView()
             }
+            .entitlementAdSupportPrompts()
             .appPolish()
             .bindAppTheme(using: appearance)
             .modifier(BrandThemeModifier())
@@ -200,6 +202,11 @@ private final class AdsStartupCoordinator: ObservableObject {
 
     func handleForegroundActivation() async {
         await prepareAndStartIfConfigured()
+        // Consent and tracking are settled. The Remove Ads offer and 30-day
+        // reminder wait until onboarding is done so they never stack on it.
+        if UserDefaults.standard.bool(forKey: "onboarding.v2.completed") {
+            AdSupportCenter.shared.consentFlowDidFinish()
+        }
     }
 
     private func requestTrackingAuthorizationIfNeeded() async {
