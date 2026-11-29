@@ -56,6 +56,7 @@ struct KWh_Gas_CompanionApp: App {
     private let deepDepthProvider: DeepDepthDataProvider
 
     init() {
+        FirebaseBootstrap.configureIfAvailable()
         ThemeMigration.runIfNeeded()
 
         let profile = ProfileStore()
