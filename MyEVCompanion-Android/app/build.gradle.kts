@@ -71,6 +71,10 @@ dependencies {
     // Unity Ads SDK, so both are listed; keep their versions in step.
     implementation("com.unity3d.ads:unity-ads:4.21.0")
     implementation("com.google.ads.mediation:unity:4.21.0.0")
+    // InMobi bidding through Google mediation; the adapter also pulls in
+    // the InMobi SDK, listed here so its version is visible.
+    implementation("com.inmobi.monetization:inmobi-ads-kotlin:11.5.1")
+    implementation("com.google.ads.mediation:inmobi:11.5.1.0")
     implementation("com.google.android.ump:user-messaging-platform:3.1.0")
     implementation("com.android.billingclient:billing:8.3.0")
     implementation("com.google.firebase:firebase-analytics")
