@@ -64,13 +64,13 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    implementation("androidx.navigation:navigation-compose:2.7.7")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.1")
     implementation("com.google.android.gms:play-services-ads:25.5.0")
     // Unity Ads bidding through Google mediation. The adapter does not bundle the
     // Unity Ads SDK, so both are listed; keep their versions in step.
-    implementation("com.unity3d.ads:unity-ads:4.21.0")
-    implementation("com.google.ads.mediation:unity:4.21.0.0")
+    implementation("com.unity3d.ads:unity-ads:4.22.0")
+    implementation("com.google.ads.mediation:unity:4.22.0.0")
     // InMobi bidding through Google mediation; the adapter also pulls in
     // the InMobi SDK, listed here so its version is visible.
     implementation("com.inmobi.monetization:inmobi-ads-kotlin:11.5.1")
