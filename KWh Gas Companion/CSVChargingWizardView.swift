@@ -956,13 +956,13 @@ private struct StepIndicator: View {
                                 .foregroundStyle(.white)
                         } else {
                             Text("\(index + 1)")
-                                .font(.system(size: 9, weight: .bold))
+                                .font(.system(.caption2, weight: .bold))
                                 .foregroundStyle(isCurrent ? .white : .secondary)
                         }
                     }
                     if isCurrent {
                         Text(labels[index])
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(.caption2, weight: .semibold))
                             .foregroundStyle(.primary)
                     }
                 }

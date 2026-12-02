@@ -262,7 +262,7 @@ struct SelectCSVStepWithDrop: View {
                     .foregroundStyle(accentColor)
             }
             Text(label)
-                .font(.system(size: 9, weight: .medium))
+                .font(.system(.caption2, weight: .medium))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 70)

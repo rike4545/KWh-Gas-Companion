@@ -102,7 +102,7 @@ struct ChargeTimeView: View {
                     .accessibilityHidden(true)
 
                 Text(estimated)
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .font(.system(.title, design: .rounded, weight: .bold))
                     .accessibilityLabel("Estimated charging time")
                     .accessibilityValue(estimated)
                     .accessibilityHint("Calculated from total energy and charging rate")

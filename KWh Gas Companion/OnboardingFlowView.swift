@@ -495,7 +495,7 @@ public struct OnboardingFlowView: View {
                             .foregroundStyle(onboardingTertiaryText)
 
                         Text(title)
-                            .font(.system(size: 34, weight: .bold, design: .rounded))
+                            .font(.system(.largeTitle, design: .rounded, weight: .bold))
                             .foregroundStyle(onboardingPrimaryText)
                             .fixedSize(horizontal: false, vertical: true)
                     }

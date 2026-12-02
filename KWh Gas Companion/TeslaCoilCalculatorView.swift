@@ -242,7 +242,7 @@ struct TeslaCoilCalculatorView: View {
                 .foregroundStyle(.secondary)
 
             Text("\(Self.kilohertz(r.resonantHzFree)) kHz")
-                .font(.system(size: 34, weight: .semibold))
+                .font(.system(.largeTitle, weight: .semibold))
                 .monospacedDigit()
             Text("Topload in free space")
                 .font(.subheadline)
@@ -250,7 +250,7 @@ struct TeslaCoilCalculatorView: View {
 
             if let ground = r.resonantHzOverGround {
                 Text("\(Self.kilohertz(ground)) kHz")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.system(.title2, weight: .semibold))
                     .monospacedDigit()
                     .padding(.top, 4)
                 Text("With a ground plane at floor level")
