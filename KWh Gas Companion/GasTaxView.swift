@@ -157,7 +157,7 @@ struct GasTaxView: View {
         .init(name: "Alaska (AK)",               rate: 0.0895,  description: "AK: $0.0895/gal"),
         .init(name: "Arizona (AZ)",              rate: 0.180,   description: "AZ: $0.180/gal"),
         .init(name: "Arkansas (AR)",             rate: 0.247,   description: "AR: $0.247/gal"),
-        .init(name: "California (CA)",           rate: 0.612,   description: "CA: $0.612/gal (July 2025–June 2026)"),
+        .init(name: "California (CA)",           rate: 0.634,   description: "CA: $0.634/gal (July 2026–June 2027)"),
         .init(name: "Colorado (CO)",             rate: 0.220,   description: "CO: $0.220/gal"),
         .init(name: "Connecticut (CT)",          rate: 0.250,   description: "CT: $0.250/gal"),
         .init(name: "Delaware (DE)",             rate: 0.230,   description: "DE: $0.230/gal"),

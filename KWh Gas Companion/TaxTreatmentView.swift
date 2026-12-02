@@ -125,7 +125,7 @@ struct TaxTreatmentView: View {
     private var resourcesSection: some View {
         Section(header: Text("Tax Info & Resources")) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("• Deduct business car expenses via actual costs or IRS standard mileage (2025: $0.70/mi).")
+                Text("• Deduct business car expenses via actual costs or IRS standard mileage (2026: $0.725/mi through June 30, $0.76/mi from July 1).")
                 Link("IRS Standard Mileage Rates", destination: URL(string: "https://www.irs.gov/tax-professionals/standard-mileage-rates")!)
                     .font(.caption)
                 Text("• Depreciate business-use portion (straight-line).")

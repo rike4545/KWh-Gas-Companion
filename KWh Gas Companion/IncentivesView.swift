@@ -330,19 +330,20 @@ private struct TeslaIncentiveSnapshot: Hashable {
     let ongoingNotes: [IncentiveNote]
     let referenceLinks: [IncentiveReferenceLink]
 
+    /// Shown until the live feed loads, and if it can't. It carries no rates
+    /// or end dates: a bundled copy of dated offers goes stale (the last one
+    /// still showed March 31, 2026 deals months after they ended).
     static let fallback = TeslaIncentiveSnapshot(
-        heroSummary: "Latest tracked U.S. Tesla finance, lease, and ownership perks, with the biggest model offers clustered around late-March deadlines.",
-        primaryDeadline: "3/31/26",
+        heroSummary: "Current U.S. Tesla finance, lease and ownership offers load from the incentives feed. Until they do, these links open Tesla's own offer pages.",
+        primaryDeadline: "Check Tesla",
         vehicleOffers: [
-            .init(id: "model3", model: "Model 3", financing: "2.99% APR for up to 72 months on Premium RWD, AWD, and Performance trims.", lease: "$399/mo with $4,094 down for 36 months and 10,000 annual miles.", deadline: "March 31, 2026", url: URL(string: "https://www.tesla.com/model3/design?redirect=no#overview")),
-            .init(id: "modely", model: "Model Y", financing: "0% APR on Standard RWD/AWD, 0.99% APR on Premium RWD/AWD, and 5.29% APR on Performance.", lease: "$459/mo with $4,155 down for 36 months and 10,000 annual miles.", deadline: "March 31, 2026", url: URL(string: "https://www.tesla.com/modely/design?redirect=no#overview")),
-            .init(id: "models", model: "Model S", financing: "3.99% APR for up to 72 months.", lease: "$1,617/mo with $7,500 down, or $1,769/mo with $2,465 down for 36 months.", deadline: "March 31, 2026", url: URL(string: "https://www.tesla.com/models/design?redirect=no#overview")),
-            .init(id: "modelx", model: "Model X", financing: "3.99% APR for up to 72 months.", lease: "$1,773/mo with $7,500 down, or $1,924/mo with $2,620 down for 36 months.", deadline: "March 31, 2026", url: URL(string: "https://www.tesla.com/modelx/design?redirect=no#overview")),
-            .init(id: "cybertruck", model: "Cybertruck", financing: "5.29% APR for Dual Motor AWD, 3.99% APR for Premium AWD and Cyberbeast.", lease: "$699/mo with $6,395 down for 36 months and 10,000 annual miles.", deadline: "March 31, 2026", url: URL(string: "https://www.tesla.com/cybertruck/design?redirect=no#overview"))
+            .init(id: "model3", model: "Model 3", financing: nil, lease: "See Tesla for today's financing and lease offers.", deadline: "Check Tesla", url: URL(string: "https://www.tesla.com/model3/design?redirect=no#overview")),
+            .init(id: "modely", model: "Model Y", financing: nil, lease: "See Tesla for today's financing and lease offers.", deadline: "Check Tesla", url: URL(string: "https://www.tesla.com/modely/design?redirect=no#overview")),
+            .init(id: "models", model: "Model S", financing: nil, lease: "See Tesla for today's financing and lease offers.", deadline: "Check Tesla", url: URL(string: "https://www.tesla.com/models/design?redirect=no#overview")),
+            .init(id: "modelx", model: "Model X", financing: nil, lease: "See Tesla for today's financing and lease offers.", deadline: "Check Tesla", url: URL(string: "https://www.tesla.com/modelx/design?redirect=no#overview")),
+            .init(id: "cybertruck", model: "Cybertruck", financing: nil, lease: "See Tesla for today's financing and lease offers.", deadline: "Check Tesla", url: URL(string: "https://www.tesla.com/cybertruck/design?redirect=no#overview"))
         ],
         featuredPerks: [
-            .init(id: "powerwall", title: "Powerwall 3 rebate", detail: "Up to $1,000 back in the U.S. at $500 per Powerwall 3, max two units. Order by March 31, 2026 and install by September 30, 2026.", badge: "Home Energy", url: URL(string: "https://www.tesla.com/support/energy/powerwall/order/rebate?redirect=no")),
-            .init(id: "fsd-transfer", title: "Free FSD transfer", detail: "Existing owners can transfer FSD (Supervised) to a new vehicle, with exclusions on leased and certain business-related cases.", badge: "Ends 3/31", url: URL(string: "https://www.tesla.com/support/fsd-transfer")),
             .init(id: "heroes", title: "Everyday Heroes", detail: "$500 off in the U.S. for military, first responders, medical providers, nurses, students, and teachers.", badge: "Ongoing", url: URL(string: "https://www.tesla.com/american-heroes")),
             .init(id: "loan-interest", title: "Loan interest deduction", detail: "Up to $10,000 per tax year in deductible qualifying auto loan interest for eligible new U.S.-assembled vehicles through December 31, 2028.", badge: "Federal", url: URL(string: "https://www.irs.gov/newsroom/one-big-beautiful-bill-act-tax-deductions-for-working-americans-and-seniors"))
         ],
@@ -356,8 +357,7 @@ private struct TeslaIncentiveSnapshot: Hashable {
         ],
         referenceLinks: [
             .init(id: "state-local-link", title: "State & Local Incentives", subtitle: "Open Tesla’s location-specific rebates and credits page.", url: URL(string: "https://www.tesla.com/support/incentives")!),
-            .init(id: "fsd-transfer-link", title: "FSD Transfer", subtitle: "Open Tesla’s transfer terms page.", url: URL(string: "https://www.tesla.com/support/fsd-transfer")!),
-            .init(id: "powerwall-link", title: "Powerwall Rebate", subtitle: "Open Tesla’s Powerwall rebate terms.", url: URL(string: "https://www.tesla.com/support/energy/powerwall/order/rebate?redirect=no")!)
+            .init(id: "current-offers-link", title: "Current Offers", subtitle: "Open Tesla’s current offers page.", url: URL(string: "https://www.tesla.com/current-offers")!)
         ]
     )
 }
