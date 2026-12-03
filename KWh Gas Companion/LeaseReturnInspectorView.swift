@@ -652,7 +652,7 @@ struct LeaseReturnInspectorView: View {
                 .foregroundStyle(.secondary)
 
             Text(s.excessive == 0 ? "No excess wear flagged" : LeaseEstimator.rangeText(s.priced))
-                .font(.system(size: 34, weight: .semibold))
+                .font(.system(.largeTitle, weight: .semibold))
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)

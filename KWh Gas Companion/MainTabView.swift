@@ -931,7 +931,7 @@ fileprivate struct MainTabChargingCenterScreen: View {
                         }
 
                         Text(snapshot.primaryValue)
-                            .font(.system(size: 38, weight: .semibold))
+                            .font(.system(.largeTitle, weight: .semibold))
                             .monospacedDigit()
                             .minimumScaleFactor(0.7)
                             .lineLimit(1)

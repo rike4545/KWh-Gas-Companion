@@ -182,7 +182,7 @@ private struct TileView: View {
                 .lineLimit(1)
 
             Text(tile.value)
-                .font(.system(size: 22, weight: .semibold, design: .rounded))
+                .font(.system(.title2, design: .rounded, weight: .semibold))
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
 

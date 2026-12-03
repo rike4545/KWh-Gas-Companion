@@ -318,7 +318,7 @@ struct DashboardView: View {
         let soc = latestCharge?.endSOC ?? 0
         return VStack(alignment: .leading, spacing: 8) {
             Text(vehicle?.displayName ?? "My EV Companion")
-                .font(.system(size: 34, weight: .semibold))
+                .font(.system(.largeTitle, weight: .semibold))
             if vehicle != nil, soc > 0 {
                 TeslaBatteryPill(percent: Int(soc.rounded()))
             }
@@ -758,7 +758,7 @@ struct DashboardView: View {
         } else if let cost = latestCharge?.cost {
             VStack(alignment: .leading, spacing: 6) {
                 Text(formatCurrency(cost, currency: defaultCurrencyCode))
-                    .font(.system(size: 28, weight: .semibold))
+                    .font(.system(.title, weight: .semibold))
                     .monospacedDigit()
                 Text("Last session cost")
                     .font(.caption)

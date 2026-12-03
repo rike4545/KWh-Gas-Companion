@@ -38,7 +38,7 @@ struct SitePinView: View {
                         .fill(.ultraThinMaterial)
                         .overlay(Circle().stroke(.white.opacity(0.9), lineWidth: 1))
                     Text("\(countBadge)")
-                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .font(.system(.caption2, design: .rounded, weight: .bold))
                         .minimumScaleFactor(0.7)
                 }
                 .frame(width: 16, height: 16)
