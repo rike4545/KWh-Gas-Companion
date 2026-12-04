@@ -388,7 +388,7 @@ fun AdBannerCard(
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val adWidth = maxWidth.value.toInt().coerceAtLeast(320)
                 val adSize = remember(adWidth) {
-                    AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, adWidth)
+                    AdSize.BANNER
                 }
                 val adHeight = remember(adSize) { adSize.heightDpOrFallback() }
 
@@ -410,7 +410,9 @@ fun AdBannerCard(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(adHeight)
+                            // The ad's height plus the 10 dp padding above and below,
+                            // so the padding doesn't cut the banner off.
+                            .height(adHeight + 20.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f))
                             .padding(horizontal = 8.dp, vertical = 10.dp),
