@@ -19,7 +19,7 @@ object GoogleMobileAdsConsentManager {
     /**
      * Live consent state for UI. Ad views must not load until this is true, so no ad
      * request is ever sent before the UMP consent decision (matches iOS, where every
-     * banner and native ad checks `canRequestAds`).
+     * banner checks `canRequestAds`).
      */
     val canRequestAdsState: StateFlow<Boolean> = _canRequestAdsState
 

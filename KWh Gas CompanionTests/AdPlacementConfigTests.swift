@@ -18,7 +18,6 @@ struct AdPlacementConfigTests {
 
     @Test func debugBuildsUseGoogleTestUnits() {
         #expect(AdsConfig.bannerAdUnitID.hasPrefix(googleTestUnit))
-        #expect(AdsConfig.nativeAdUnitID.hasPrefix(googleTestUnit))
     }
 
     @Test func infoPlistAppIDIsThisPublishersIOSApp() {
