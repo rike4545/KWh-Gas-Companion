@@ -51,5 +51,5 @@ before changing any UI.
 
 - Themes: `BrandThemeEngine.swift` (`BrandTokens`), `SystemTheme.swift` and `ThemeCoordinator.swift`
   (`AppThemeSpec`), `TeslaAppStyle.swift` (Tesla-look components), `DashboardView.swift`.
-- Ads: `AdMobBannerView.swift` (`AdsConfig`), `NativeAdCard.swift`, `AdBannerCard.swift`.
+- Ads: `AdMobBannerView.swift` (`AdsConfig`), `AdBannerCard.swift`. Banner ads only.
 - Settings: `SettingsView.swift`. Auth: `TeslaAuthManager.swift`, `TeslaMateStore.swift`.

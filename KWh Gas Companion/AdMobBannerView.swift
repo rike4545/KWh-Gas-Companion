@@ -199,12 +199,4 @@ enum AdsConfig {
     #else
     static let bannerAdUnitID = "ca-app-pub-9917450718827221/8551932804"
     #endif
-
-    /// NativeB3 (native advanced). Debug builds use Google's sample native unit so developer
-    /// taps and impressions never hit the live unit, which AdMob policy forbids.
-    #if DEBUG
-    static let nativeAdUnitID = "ca-app-pub-3940256099942544/3986624511"
-    #else
-    static let nativeAdUnitID = "ca-app-pub-9917450718827221/2318933699"
-    #endif
 }
