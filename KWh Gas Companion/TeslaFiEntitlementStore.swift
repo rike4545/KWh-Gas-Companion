@@ -43,6 +43,6 @@ final class TeslaFiEntitlementStore: ObservableObject {
     }
 
     var displayPrice: String {
-        "Free"
+        "Unlock"
     }
 }

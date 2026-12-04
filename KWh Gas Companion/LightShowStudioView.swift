@@ -92,7 +92,7 @@ struct LightShowStudioView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Light Show Studio")
                         .font(.title3.weight(.semibold))
-                    Text("Build a Tesla light show that moves to your music. Free to use.")
+                    Text("Build a Tesla light show that moves to your music.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

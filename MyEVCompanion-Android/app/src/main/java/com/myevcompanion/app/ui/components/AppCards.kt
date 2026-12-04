@@ -381,7 +381,7 @@ fun AdBannerCard(
                 )
             }
             Text(
-                text = "Ads help keep KWh Gas Companion free.",
+                text = "Ads help support KWh Gas Companion.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
