@@ -12,6 +12,15 @@ public enum AdBannerSizes {
     static let banner: AdBannerSize = AdSizeBanner
     static let mediumRectangle: AdBannerSize = AdSizeMediumRectangle
     static let fullBanner: AdBannerSize = AdSizeFullBanner
+
+    /// Google's large anchored adaptive banner for this width.
+    static func largeAnchored(width: CGFloat) -> AdBannerSize {
+        largeAnchoredAdaptiveBanner(width: max(width, 1))
+    }
+
+    static func height(of size: AdBannerSize) -> CGFloat {
+        size.size.height
+    }
 }
 
 struct AdMobBannerView: View {
@@ -181,6 +190,8 @@ public enum AdBannerSizes {
     static let banner: AdBannerSize = 0
     static let mediumRectangle: AdBannerSize = 0
     static let fullBanner: AdBannerSize = 0
+    static func largeAnchored(width: CGFloat) -> AdBannerSize { 0 }
+    static func height(of size: AdBannerSize) -> CGFloat { 0 }
 }
 
 struct AdMobBannerView: View {

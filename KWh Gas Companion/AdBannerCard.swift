@@ -81,7 +81,11 @@ private struct AdBannerOverlayCompactContent: View {
     @Environment(\.appThemeBox) private var themeBox
 
     private var theme: any AppThemeSpec { themeBox.base }
-    private let bannerHeight: CGFloat = 50
+    @State private var bannerWidth: CGFloat = 0
+
+    /// Large adaptive banner: Google picks the height for this width, and the
+    /// slot is exactly that tall so the ad is never cut off.
+    private var bannerSize: AdBannerSize { AdBannerSizes.largeAnchored(width: bannerWidth) }
 
     var body: some View {
         if adsStore.hasRemovedAds {
@@ -95,11 +99,16 @@ private struct AdBannerOverlayCompactContent: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                ZStack {
-                    AdMobBannerView(adUnitID: AdsConfig.bannerAdUnitID, adSize: AdBannerSizes.banner)
-                        .frame(height: bannerHeight)
-                        .frame(maxWidth: .infinity)
-                }
+                Color.clear
+                    .frame(height: bannerWidth > 0 ? AdBannerSizes.height(of: bannerSize) : 0)
+                    .frame(maxWidth: .infinity)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { bannerWidth = $0 }
+                    .overlay {
+                        if bannerWidth > 0 {
+                            AdMobBannerView(adUnitID: AdsConfig.bannerAdUnitID, adSize: bannerSize)
+                                .frame(height: AdBannerSizes.height(of: bannerSize))
+                        }
+                    }
             }
             .task {
                 await adsStore.load()

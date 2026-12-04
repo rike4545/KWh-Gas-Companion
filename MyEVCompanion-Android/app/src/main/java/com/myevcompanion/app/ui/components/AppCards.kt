@@ -388,7 +388,7 @@ fun AdBannerCard(
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val adWidth = maxWidth.value.toInt().coerceAtLeast(320)
                 val adSize = remember(adWidth) {
-                    AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, adWidth)
+                    AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, adWidth)
                 }
                 val adHeight = remember(adSize) { adSize.heightDpOrFallback() }
 
