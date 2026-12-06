@@ -31,6 +31,6 @@ Expected: `** BUILD SUCCEEDED **` and `** TEST SUCCEEDED **`. UI tests are not p
 - Open dependency PRs: #55 (actions), #56 (Gradle).
 
 ## Pick up here
-Review and merge the Aikido Android security PRs (#63, #64).
+Review the Aikido Android security PRs (#63, #64) and get them ready for the owner to merge.
 
 _Last updated: 2026-12-06_
