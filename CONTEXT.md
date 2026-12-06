@@ -1,0 +1,36 @@
+# CONTEXT
+
+Short working state for the next session (person or AI). Read this first, then `README.md`.
+Keep it under ~40 lines. Update it at the end of every working session. This repo is public: keep this file technical — no credentials, business plans or private notes.
+
+## Current focus
+- My EV Companion: on-device EV cost tracking for iPhone/iPad, with an Android port in `MyEVCompanion-Android/`.
+
+## Decisions locked
+- Banner ads only, fixed 320x50, iOS and Android (PRs #61, #62).
+- Never described as free (PR #60).
+- Stale offers, tax rates and dates removed (PR #54).
+
+## Verify (run before calling anything done)
+```bash
+# Build (no signing)
+xcodebuild -project "KWh Gas Companion.xcodeproj" -scheme "KWh Gas Companion" \
+  -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
+  CODE_SIGNING_ALLOWED=NO build
+# Unit tests — pick a simulator id from: xcrun simctl list devices available | grep iPhone
+xcodebuild -project "KWh Gas Companion.xcodeproj" -scheme "KWh Gas Companion" \
+  -destination "platform=iOS Simulator,id=<UDID>" \
+  CODE_SIGNING_ALLOWED=NO -only-testing:"KWh Gas CompanionTests" test
+# Android (MyEVCompanion-Android/)
+cd MyEVCompanion-Android && ./gradlew testDebugUnitTest assembleDebug   # needs JDK 17 + Android SDK
+```
+Expected: `** BUILD SUCCEEDED **` and `** TEST SUCCEEDED **`. UI tests are not part of this check — say so rather than implying they passed. Simulator ads are Google test ads; production serving needs a release-like device build checked with Ad Inspector. Expected: `BUILD SUCCESSFUL`. CI (`ios.yml`) runs the iOS tests on macos-latest.
+
+## Open questions / deferred
+- Open Aikido Android fixes: #63 (backup config), #64 (exported components).
+- Open dependency PRs: #55 (actions), #56 (Gradle).
+
+## Pick up here
+Review and merge the Aikido Android security PRs (#63, #64).
+
+_Last updated: 2026-12-06_
