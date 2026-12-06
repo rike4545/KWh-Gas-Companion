@@ -24,7 +24,7 @@ xcodebuild -project "KWh Gas Companion.xcodeproj" -scheme "KWh Gas Companion" \
 # Android (MyEVCompanion-Android/)
 cd MyEVCompanion-Android && ./gradlew testDebugUnitTest assembleDebug   # needs JDK 17 + Android SDK
 ```
-Expected: `** BUILD SUCCEEDED **` and `** TEST SUCCEEDED **`. UI tests are not part of this check — say so rather than implying they passed. Simulator ads are Google test ads; production serving needs a release-like device build checked with Ad Inspector. Expected: `BUILD SUCCESSFUL`. CI (`ios.yml`) runs the iOS tests on macos-latest.
+Expected: `** BUILD SUCCEEDED **` and `** TEST SUCCEEDED **`. UI tests are not part of this check — say so rather than implying they passed. Simulator ads are Google test ads; production serving needs a release-like device build checked with Ad Inspector. Expected: `BUILD SUCCESSFUL`. `ios.yml` would run the iOS tests on macos-latest, but it is currently disabled in the repo's Actions settings (check with `gh workflow list --all`), so a PR shows no iOS check.
 
 ## Open questions / deferred
 - Open Aikido Android fixes: #63 (backup config), #64 (exported components).
