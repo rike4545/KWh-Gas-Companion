@@ -32,6 +32,10 @@ public protocol AppThemeSpec: Sendable {
 
     // Screen background (as a ShapeStyle)
     var screenBackground: AnyShapeStyle { get }
+
+    // Text tones for dark (true) and light (false) appearance. Defaults live in ThemeReadability.swift.
+    func primaryText(dark: Bool) -> Color
+    func secondaryText(dark: Bool) -> Color
 }
 
 // MARK: - Environment Container
