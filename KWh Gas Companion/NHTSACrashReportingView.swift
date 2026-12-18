@@ -137,16 +137,10 @@ private struct NHTSASafariSheet: UIViewControllerRepresentable {
 }
 
 private struct NHTSABackground: View {
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appThemeBox) private var themeBox
 
     var body: some View {
-        LinearGradient(
-            colors: colorScheme == .dark
-                ? [Color.black, Color(red: 0.06, green: 0.08, blue: 0.13)]
-                : [Color(red: 0.97, green: 0.98, blue: 1.0), Color(red: 0.91, green: 0.95, blue: 0.99)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
+        Rectangle().fill(themeBox.base.screenBackground)
     }
 }
 

@@ -376,17 +376,12 @@ private struct GridEmissionBullet: View {
 }
 
 private struct GridEmissionBackground: View {
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.appThemeBox) private var themeBox
 
     var body: some View {
-        LinearGradient(
-            colors: scheme == .dark
-                ? [Color.black, Color(red: 0.04, green: 0.12, blue: 0.10)]
-                : [Color(red: 0.96, green: 0.99, blue: 0.97), Color(red: 0.91, green: 0.96, blue: 0.99)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        .ignoresSafeArea()
+        Rectangle()
+            .fill(themeBox.base.screenBackground)
+            .ignoresSafeArea()
     }
 }
 

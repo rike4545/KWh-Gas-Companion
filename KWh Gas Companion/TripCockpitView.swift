@@ -172,15 +172,9 @@ private struct TripCockpitSlider: View {
 }
 
 private struct TripCockpitBackground: View {
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appThemeBox) private var themeBox
 
     var body: some View {
-        LinearGradient(
-            colors: colorScheme == .dark
-                ? [Color.black, Color(red: 0.04, green: 0.08, blue: 0.10)]
-                : [Color(red: 0.96, green: 0.99, blue: 1.0), Color(red: 0.92, green: 0.96, blue: 0.99)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        Rectangle().fill(themeBox.base.screenBackground)
     }
 }

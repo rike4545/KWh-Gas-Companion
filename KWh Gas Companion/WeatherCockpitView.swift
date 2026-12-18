@@ -157,15 +157,9 @@ private struct WeatherSlider: View {
 }
 
 private struct WeatherCockpitBackground: View {
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appThemeBox) private var themeBox
 
     var body: some View {
-        LinearGradient(
-            colors: colorScheme == .dark
-                ? [Color.black, Color(red: 0.04, green: 0.07, blue: 0.13)]
-                : [Color(red: 0.97, green: 0.99, blue: 1.0), Color(red: 0.91, green: 0.96, blue: 0.98)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        Rectangle().fill(themeBox.base.screenBackground)
     }
 }
