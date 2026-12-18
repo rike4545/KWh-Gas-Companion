@@ -446,25 +446,7 @@ public struct CalculatorsDashboardView: View {
         .navigationTitle("Tools")
         .navigationBarTitleDisplayMode(.inline)
         .modifier(CalcDashNavigationBarBehavior())
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showAgentPanel = true
-                } label: {
-                    Label("Ask Sparky", systemImage: "sparkles")
-                }
-                .accessibilityHint("Ask about your charging and EV costs")
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                if !query.isEmpty {
-                    Button {
-                        query = ""
-                    } label: {
-                        Label("Clear search", systemImage: "xmark.circle")
-                    }
-                }
-            }
-        }
+        .toolbar { dashboardToolbar }
         .tint(accent)
         .searchable(
             text: $query,
@@ -475,48 +457,7 @@ public struct CalculatorsDashboardView: View {
         .onAppear { if grouped.isEmpty { updateSearch(newQuery: "") } }
         .onDisappear { searchTask?.cancel(); searchTask = nil }
         .task { await adsStore.load() }
-        .searchSuggestions {
-            if query.isEmpty, !recentSearches.isEmpty {
-                Section("Recent searches") {
-                    ForEach(recentSearches, id: \.self) { term in
-                        Button {
-                            query = term
-                        } label: {
-                            Label(term, systemImage: "clock.arrow.circlepath")
-                        }
-                    }
-                    Button("Clear recent searches", systemImage: "trash") {
-                        recentSearchesData = Data()
-                    }
-                }
-            }
-            Section("Quick launch") {
-                ForEach(calcDashEverydayKinds.prefix(8), id: \.self) { kind in
-                    Button { open(kind) } label: {
-                        Label(kind.title, systemImage: kind.systemImage)
-                    }
-                }
-            }
-            if isSearching {
-                if matchesRanked.isEmpty {
-                    Section("Tips") {
-                        Label(
-                            "Try fewer words (e.g. \"vin\", \"rate\", \"budget\", \"lemon\", \"repair\", \"forecast\", \"epc\", \"parts\", \"live price\")",
-                            systemImage: "lightbulb"
-                        )
-                        .foregroundStyle(.secondary)
-                    }
-                } else {
-                    Section("Top matches") {
-                        ForEach(topMatches.prefix(8), id: \.self) { kind in
-                            Button { open(kind) } label: {
-                                Label(kind.title, systemImage: kind.systemImage)
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        .searchSuggestions { searchSuggestionsContent }
         .onSubmit(of: .search) {
             rememberSearch()
             if isSearching, matchesRanked.count == 1, let only = matchesRanked.first?.kind {
@@ -539,6 +480,71 @@ public struct CalculatorsDashboardView: View {
         }
         .sheet(isPresented: $showAgentPanel) {
             AgentPanelView()
+        }
+    }
+
+    @ViewBuilder
+    private var searchSuggestionsContent: some View {
+        if query.isEmpty, !recentSearches.isEmpty {
+            Section("Recent searches") {
+                ForEach(recentSearches, id: \.self) { term in
+                    Button {
+                        query = term
+                    } label: {
+                        Label(term, systemImage: "clock.arrow.circlepath")
+                    }
+                }
+                Button("Clear recent searches", systemImage: "trash") {
+                    recentSearchesData = Data()
+                }
+            }
+        }
+        Section("Quick launch") {
+            ForEach(calcDashEverydayKinds.prefix(8), id: \.self) { kind in
+                Button { open(kind) } label: {
+                    Label(kind.title, systemImage: kind.systemImage)
+                }
+            }
+        }
+        if isSearching {
+            if matchesRanked.isEmpty {
+                Section("Tips") {
+                    Label(
+                        "Try fewer words (e.g. \"vin\", \"rate\", \"budget\", \"lemon\", \"repair\", \"forecast\", \"epc\", \"parts\", \"live price\")",
+                        systemImage: "lightbulb"
+                    )
+                    .foregroundStyle(.secondary)
+                }
+            } else {
+                Section("Top matches") {
+                    ForEach(topMatches.prefix(8), id: \.self) { kind in
+                        Button { open(kind) } label: {
+                            Label(kind.title, systemImage: kind.systemImage)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var dashboardToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                showAgentPanel = true
+            } label: {
+                Label("Ask Sparky", systemImage: "sparkles")
+            }
+            .accessibilityHint("Ask about your charging and EV costs")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Label("Clear search", systemImage: "xmark.circle")
+                }
+            }
         }
     }
 
@@ -669,6 +675,14 @@ public struct CalculatorsDashboardView: View {
         case .materialsShift: return AnyView(EVMaterialsShiftView())
         case .nearMe: return AnyView(NearMeView())
         case .nhtsaCrashReporting: return AnyView(NHTSACrashReportingView())
+        default: return secondaryDestination(for: kind)
+        }
+    }
+
+    /// Second half of the destination switch, split out to keep each switch cheap
+    /// to type-check. Cases not listed here are handled by `defaultDestination`.
+    private func secondaryDestination(for kind: CalculatorKind) -> AnyView {
+        switch kind {
         case .superchargeInfoNearMe:
             return AnyView(
                 MEVSuperchargeNearMeView()
@@ -771,6 +785,7 @@ public struct CalculatorsDashboardView: View {
         case .weeklyHealthReport: return AnyView(WeeklyHealthReportView())
         case .winterDrivingTechniques: return AnyView(WinterDrivingTechniquesView())
         case .whatIfForecast: return AnyView(WhatIfForecastView())
+        default: return AnyView(EmptyView()) // Unreachable: defaultDestination handles the rest.
         }
     }
 }

@@ -420,6 +420,32 @@ struct MaintenanceGuideDetailView: View {
         }
     }
 
+    private func stepTitle(_ step: MaintenanceGuideStep, isDone: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Step \(step.number)")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Text(step.title)
+                .font(.headline)
+                .foregroundStyle(.primary)
+                .strikethrough(isDone, color: .secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func cautionRow(_ caution: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.caption)
+                .foregroundStyle(.orange)
+            Text(caution)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.leading, 32)
+    }
+
     private func stepRow(_ step: MaintenanceGuideStep) -> some View {
         let isDone = progress.isDone(step.id)
 
@@ -432,16 +458,7 @@ struct MaintenanceGuideDetailView: View {
                         .font(.title3)
                         .foregroundStyle(isDone ? Color.green : Color.secondary)
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Step \(step.number)")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        Text(step.title)
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                            .strikethrough(isDone, color: .secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    stepTitle(step, isDone: isDone)
 
                     Spacer(minLength: 0)
                 }
@@ -453,16 +470,7 @@ struct MaintenanceGuideDetailView: View {
                     .padding(.leading, 32)
 
                 if let caution = step.caution {
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.orange)
-                        Text(caution)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.leading, 32)
+                    cautionRow(caution)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
