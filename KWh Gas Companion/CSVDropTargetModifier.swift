@@ -117,6 +117,51 @@ struct SelectCSVStepWithDrop: View {
         return isDragTargeted ? (dark ? 0.35 : 0.25) : (dark ? 0.14 : 0.09)
     }
 
+    private var selectButton: some View {
+        Button(action: selectAction) {
+            HStack(spacing: 8) {
+                Image(systemName: "folder.badge.plus")
+                Text(selectedFileName == nil ? "Select CSV" : "Choose Different File")
+            }
+            .frame(maxWidth: 220)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(accentColor)
+        .padding(.top, 4)
+        .accessibilityLabel("Select CSV file")
+        .opacity(isDragTargeted ? 0.4 : 1)
+    }
+
+    private var stepsAndHint: some View {
+        VStack(spacing: 10) {
+            // Steps
+            HStack(spacing: 0) {
+                stepBadge("1", "Download from Tesla app")
+                stepConnector
+                stepBadge("2", "Tap Select CSV or drag here")
+                stepConnector
+                stepBadge("3", "Match columns & import")
+            }
+            .padding(.horizontal, 8)
+
+            // Drag hint chip
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.down.to.line.compact")
+                    .font(.caption)
+                Text("Or drag & drop a CSV anywhere on this card")
+                    .font(.caption)
+            }
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(
+                Capsule()
+                    .fill(Color.secondary.opacity(scheme == .dark ? 0.15 : 0.10))
+            )
+        }
+        .transition(.opacity)
+    }
+
     var body: some View {
         RoundedRectangle(cornerRadius: 20)
             .fill(
@@ -175,47 +220,10 @@ struct SelectCSVStepWithDrop: View {
                     }
 
                     if !isDragTargeted {
-                        VStack(spacing: 10) {
-                            // Steps
-                            HStack(spacing: 0) {
-                                stepBadge("1", "Download from Tesla app")
-                                stepConnector
-                                stepBadge("2", "Tap Select CSV or drag here")
-                                stepConnector
-                                stepBadge("3", "Match columns & import")
-                            }
-                            .padding(.horizontal, 8)
-
-                            // Drag hint chip
-                            HStack(spacing: 6) {
-                                Image(systemName: "arrow.down.to.line.compact")
-                                    .font(.caption)
-                                Text("Or drag & drop a CSV anywhere on this card")
-                                    .font(.caption)
-                            }
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(
-                                Capsule()
-                                    .fill(Color.secondary.opacity(scheme == .dark ? 0.15 : 0.10))
-                            )
-                        }
-                        .transition(.opacity)
+                        stepsAndHint
                     }
 
-                    Button(action: selectAction) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "folder.badge.plus")
-                            Text(selectedFileName == nil ? "Select CSV" : "Choose Different File")
-                        }
-                        .frame(maxWidth: 220)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(accentColor)
-                    .padding(.top, 4)
-                    .accessibilityLabel("Select CSV file")
-                    .opacity(isDragTargeted ? 0.4 : 1)
+                    selectButton
                 }
                 .padding(28)
                 .animation(.spring(response: 0.3, dampingFraction: 0.8), value: isDragTargeted)
