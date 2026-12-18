@@ -39,6 +39,9 @@ struct DashboardView: View {
 
     private var theme: any AppThemeSpec { themeBox.base }
 
+    /// Hero range figure. Scales with Dynamic Type, starting at 40 pt.
+    @ScaledMetric(relativeTo: .largeTitle) private var rangeFigureSize: CGFloat = 40
+
     // MARK: Persistent storage
 
     @AppStorage("defaultCurrencyCode")       private var defaultCurrencyCode =
@@ -717,8 +720,10 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(range.map { "\($0)" } ?? "—")
-                        .font(.system(size: 40, weight: .semibold))
+                        .font(.system(size: rangeFigureSize, weight: .semibold))
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                         .contentTransition(.numericText())
                     if range != nil {
                         Text("mi")

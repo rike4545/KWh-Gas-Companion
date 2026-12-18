@@ -60,7 +60,7 @@ System font (SF Pro) only; no custom typefaces. Use Dynamic Type text styles so 
 | Row / status subtitle | `.subheadline`, secondary color |
 | Section label | `.caption` semibold, uppercase, tracking 1.2 |
 | Quick-action label | `.caption` medium (bare) / `.footnote` medium (outlined) |
-| Big figures (range, cost) | 28 pt semibold, `.monospacedDigit()` |
+| Big figures (hero range) | 40 pt semibold, `.monospacedDigit()`, scaled with `@ScaledMetric(relativeTo: .largeTitle)` and capped by `minimumScaleFactor(0.5)` |
 | Footnotes and sources | `.footnote`, secondary |
 
 All money, kWh and percentage figures use `.monospacedDigit()` so columns do not jitter.
