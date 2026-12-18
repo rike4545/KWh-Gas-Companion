@@ -35,6 +35,21 @@ extension Color {
     }
 }
 
+// MARK: - Text roles
+
+extension AppThemeSpec {
+    /// Default text tones, shared by every preset. These match the values Settings
+    /// used before text roles existed, so no theme changes appearance. A preset can
+    /// override either method to set its own tones.
+    func primaryText(dark: Bool) -> Color {
+        dark ? Color(hex: "#F4F5F8") : Color(hex: "#15171B")
+    }
+
+    func secondaryText(dark: Bool) -> Color {
+        dark ? Color(hex: "#A2A8B5") : Color(hex: "#616A78")
+    }
+}
+
 // MARK: - Vehicle floor light
 
 extension AppThemeSpec {

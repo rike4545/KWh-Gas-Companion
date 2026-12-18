@@ -31,8 +31,8 @@ private struct SettingsColors: Equatable {
     static func make(theme: any AppThemeSpec, effectiveScheme: ColorScheme) -> SettingsColors {
         let isDark = Self.computeIsDark(cardBackground: theme.cardBackground, scheme: effectiveScheme)
         return SettingsColors(
-            primary:      isDark ? Color(hex: "#F4F5F8") : Color(hex: "#15171B"),
-            secondary:    isDark ? Color(hex: "#A2A8B5") : Color(hex: "#616A78"),
+            primary:      theme.primaryText(dark: isDark),
+            secondary:    theme.secondaryText(dark: isDark),
             rowBackground: theme.cardBackground,
             rowSeparator:  theme.separator,
             accent:        theme.accent
