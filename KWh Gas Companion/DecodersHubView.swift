@@ -28,6 +28,24 @@ struct DecodersHubView: View {
 
             Section {
                 NavigationLink {
+                    RivianOrderTrackerView()
+                } label: {
+                    Label("Rivian Order Tracker", systemImage: "shippingbox")
+                }
+
+                NavigationLink {
+                    RivianTireLogView()
+                } label: {
+                    Label("Tire Efficiency Log", systemImage: "circle.circle")
+                }
+            } header: {
+                Text("Rivian Owner Tools")
+            } footer: {
+                Text("Entered by hand and stored on this device. No Rivian account needed.")
+            }
+
+            Section {
+                NavigationLink {
                     TeslaServiceAlertScannerView()
                 } label: {
                     Label("Tesla Service Alerts", systemImage: "exclamationmark.bubble")
