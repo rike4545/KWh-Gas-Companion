@@ -27,6 +27,8 @@ enum AdSupportPolicy {
     enum Prompt: String, Identifiable, Sendable {
         case declinedConsent
         case monthlyReminder
+        /// The person tapped "Remove Ads" beside the banner.
+        case userRequested
         var id: String { rawValue }
     }
 
@@ -140,6 +142,14 @@ final class AdSupportCenter {
         activePrompt = prompt
     }
 
+    /// Opens the offer because the person asked for it. This also restarts the
+    /// 30-day reminder clock, so a reminder doesn't follow right after.
+    func presentRemoveAds(now: Date = .now) {
+        guard !isAdFree, activePrompt == nil else { return }
+        defaults.set(now, forKey: Key.lastPromptDate)
+        activePrompt = .userRequested
+    }
+
     func dismiss() {
         activePrompt = nil
     }
@@ -168,6 +178,7 @@ struct SupportDevelopmentSheet: View {
         switch prompt {
         case .declinedConsent: "Prefer no ads at all?"
         case .monthlyReminder: "Enjoying \(AdSupportConfig.appName)?"
+        case .userRequested: "Remove Ads"
         }
     }
 
@@ -179,7 +190,7 @@ struct SupportDevelopmentSheet: View {
             return subscription
                 ? "No problem. \(app) keeps working with basic, non-personalized ads. If you'd rather see none, an ad-free subscription removes them and helps keep the app going."
                 : "No problem. \(app) keeps working with basic, non-personalized ads. If you'd rather see none, a one-time purchase removes them for good and helps keep the app going."
-        case .monthlyReminder:
+        case .monthlyReminder, .userRequested:
             return subscription
                 ? "\(app) is built and maintained by an independent developer. Supporting development pays for updates and new features. An ad-free subscription removes every ad."
                 : "\(app) is built and maintained by an independent developer. Supporting development pays for updates and new features. A one-time purchase removes every ad."

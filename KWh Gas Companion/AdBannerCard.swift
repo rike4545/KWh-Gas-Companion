@@ -31,6 +31,7 @@ private struct AdBannerCardContent: View {
     @ObservedObject var adsStore: AdsEntitlementStore
     @Environment(\.appThemeBox) private var themeBox
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var loadState: BannerLoadState = .loading
 
     private var theme: any AppThemeSpec { themeBox.base }
     private var bannerHeight: CGFloat { horizontalSizeClass == .regular ? 60 : 250 }
@@ -62,7 +63,7 @@ private struct AdBannerCardContent: View {
                         )
                         .frame(height: bannerHeight)
 
-                    AdMobBannerView(adUnitID: AdsConfig.bannerAdUnitID, adSize: bannerSize)
+                    AdMobBannerView(adUnitID: AdsConfig.bannerAdUnitID, adSize: bannerSize, loadState: $loadState)
                         .frame(height: bannerHeight)
                         .frame(maxWidth: .infinity)
                 }
@@ -75,35 +76,89 @@ private struct AdBannerCardContent: View {
     }
 }
 
+/// The ad dock at the bottom of Home. It is hidden until an ad may be requested,
+/// and shrinks to its header row when no ad is available.
 @MainActor
 private struct AdBannerOverlayCompactContent: View {
     @ObservedObject var adsStore: AdsEntitlementStore
+    @ObservedObject private var consent = GoogleMobileAdsConsentManager.shared
     @Environment(\.appThemeBox) private var themeBox
+    @State private var loadState: BannerLoadState = .loading
+    @State private var availableWidth: CGFloat = 0
 
     private var theme: any AppThemeSpec { themeBox.base }
-    private let bannerHeight: CGFloat = 50
 
     var body: some View {
-        if adsStore.hasRemovedAds {
-            EmptyView()
-        } else {
-            VStack(spacing: 4) {
-                // One quiet label; the banner itself is Google's creative and keeps its own AdChoices mark.
-                Text("SPONSORED")
-                    .font(.caption2.weight(.semibold))
-                    .tracking(1.2)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                ZStack {
-                    AdMobBannerView(adUnitID: AdsConfig.bannerAdUnitID, adSize: AdBannerSizes.banner)
-                        .frame(height: bannerHeight)
-                        .frame(maxWidth: .infinity)
-                }
+        if !adsStore.hasRemovedAds && AdsConfig.isConfigured && consent.isReadyForAdRequests {
+            VStack(spacing: 0) {
+                Divider()
+                    .opacity(0.3)
+                header
+                    .padding(.horizontal, 12)
+                banner
+                    .padding(.bottom, loadState == .failed ? 0 : 6)
             }
+            .background(theme.cardBackground)
             .task {
                 await adsStore.load()
             }
         }
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            // One quiet label; the banner itself is Google's creative and keeps its own AdChoices mark.
+            if loadState == .failed {
+                Text("Ads help fund this app")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("SPONSORED")
+                    .font(.caption2.weight(.semibold))
+                    .tracking(1.2)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 0)
+
+            Button {
+                AdSupportCenter.shared.presentRemoveAds()
+            } label: {
+                Text("Remove Ads")
+                    .font(.caption.weight(.semibold))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityHint("Shows the option to remove ads")
+        }
+    }
+
+    // The ad sits in an overlay so its fixed width can't hold the dock at the
+    // old width when the device rotates. It stays in place after a failure so
+    // it can keep retrying.
+    private var banner: some View {
+        let adSize = AdBannerSizes.anchored(width: max(availableWidth, 320))
+        let adHeight = AdBannerSizes.height(of: adSize)
+
+        return Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: loadState == .failed ? 0 : adHeight)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.width.rounded(.down)
+            } action: { width in
+                availableWidth = width
+            }
+            .overlay(alignment: .top) {
+                if availableWidth > 0 {
+                    AdMobBannerView(
+                        adUnitID: AdsConfig.bannerAdUnitID,
+                        adSize: adSize,
+                        loadState: $loadState
+                    )
+                    .frame(width: max(availableWidth, 320), height: adHeight)
+                }
+            }
+            .clipped()
+            .accessibilityHidden(loadState == .failed)
     }
 }

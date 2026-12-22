@@ -12,24 +12,34 @@ public enum AdBannerSizes {
     static let banner: AdBannerSize = AdSizeBanner
     static let mediumRectangle: AdBannerSize = AdSizeMediumRectangle
     static let fullBanner: AdBannerSize = AdSizeFullBanner
+
+    /// Google's large anchored adaptive size: full width, 50-150 pt tall and
+    /// never more than 20% of the screen height.
+    @MainActor static func anchored(width: CGFloat) -> AdBannerSize {
+        largeAnchoredAdaptiveBanner(width: width)
+    }
+
+    static func height(of size: AdBannerSize) -> CGFloat { cgSize(for: size).height }
 }
 
 struct AdMobBannerView: View {
     let adUnitID: String
     let adSize: AdBannerSize
-    @State private var loadState: BannerLoadState = .loading
+    @Binding var loadState: BannerLoadState
     @ObservedObject private var consent = GoogleMobileAdsConsentManager.shared
 
     var body: some View {
-        if isConfigured {
+        if AdsConfig.isConfigured && consent.isReadyForAdRequests {
             ZStack {
                 if loadState != .loaded {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(.secondary.opacity(0.12))
                         .overlay {
                             HStack(spacing: 8) {
-                                ProgressView()
-                                    .scaleEffect(0.75)
+                                if loadState == .loading {
+                                    ProgressView()
+                                        .scaleEffect(0.75)
+                                }
                                 Text(loadState == .failed ? "Ad unavailable" : "Loading ad…")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.secondary)
@@ -43,16 +53,11 @@ struct AdMobBannerView: View {
                     loadState: $loadState
                 )
                 .opacity(loadState == .loaded ? 1 : 0.02)
+                .allowsHitTesting(loadState == .loaded)
             }
         } else {
             EmptyView()
         }
-    }
-
-    private var isConfigured: Bool {
-        guard adUnitID.contains("ca-app-pub-") else { return false }
-        let appId = Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String
-        return (appId?.isEmpty == false) && consent.canRequestAds
     }
 }
 
@@ -94,9 +99,10 @@ private struct BannerRepresentable: UIViewRepresentable {
         @Binding var loadState: BannerLoadState
         private var lastLoadedAdUnitID: String?
         private var lastLoadedSize: AdBannerSize?
+        /// True while the banner is showing an ad, including during an auto-refresh.
+        private var hasLoadedAd = false
         private var retryAttempt = 0
         private var retryTask: Task<Void, Never>?
-        private static let maxRetries = 4
 
         init(loadState: Binding<BannerLoadState>) {
             _loadState = loadState
@@ -126,6 +132,9 @@ private struct BannerRepresentable: UIViewRepresentable {
 
             guard shouldLoad else { return }
 
+            retryTask?.cancel()
+            retryAttempt = 0
+            hasLoadedAd = false
             publish(.loading)
             lastLoadedAdUnitID = adUnitID
             lastLoadedSize = adSize
@@ -141,23 +150,25 @@ private struct BannerRepresentable: UIViewRepresentable {
         }
 
         func bannerViewDidReceiveAd(_ bannerView: BannerView) {
+            hasLoadedAd = true
             retryAttempt = 0
             retryTask?.cancel()
             publish(.loaded)
         }
 
         func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
-            publish(.failed)
-            lastLoadedAdUnitID = nil
-            lastLoadedSize = nil
-
             // No fill, a network blip or a not-yet-ready consent state all surface here, in any country.
-            // Without a retry the banner stayed on "Ad unavailable" until the view was rebuilt.
             let code = (error as NSError).code
             print("Banner failed to load (code \(code), attempt \(retryAttempt + 1)): \(error.localizedDescription)")
-            guard retryAttempt < Self.maxRetries else { return }
+
+            // A failed auto-refresh leaves the previous ad on screen, and the SDK refreshes again by itself.
+            guard !hasLoadedAd else { return }
+
+            // Keep lastLoadedAdUnitID and lastLoadedSize: clearing them made the view update that
+            // follows `.failed` request another ad at once, which skipped the wait below.
+            publish(.failed)
             retryAttempt += 1
-            let delay = 20.0 * Double(1 << (retryAttempt - 1))   // 20s, 40s, 80s, 160s
+            let delay = AdBannerRetryPolicy.delay(afterFailures: retryAttempt)
             retryTask?.cancel()
             retryTask = Task { @MainActor [weak bannerView] in
                 try? await Task.sleep(for: .seconds(delay))
@@ -168,12 +179,6 @@ private struct BannerRepresentable: UIViewRepresentable {
     }
 }
 
-private enum BannerLoadState: Equatable, Sendable {
-    case loading
-    case loaded
-    case failed
-}
-
 #else
 
 public typealias AdBannerSize = Any
@@ -181,17 +186,41 @@ public enum AdBannerSizes {
     static let banner: AdBannerSize = 0
     static let mediumRectangle: AdBannerSize = 0
     static let fullBanner: AdBannerSize = 0
+    @MainActor static func anchored(width: CGFloat) -> AdBannerSize { 0 }
+    static func height(of size: AdBannerSize) -> CGFloat { 50 }
 }
 
 struct AdMobBannerView: View {
     let adUnitID: String
     let adSize: AdBannerSize
+    @Binding var loadState: BannerLoadState
     var body: some View { EmptyView() }
 }
 
 #endif
 
+enum BannerLoadState: Equatable, Sendable {
+    case loading
+    case loaded
+    case failed
+}
+
+/// Seconds to wait before asking for another ad after consecutive failures:
+/// 20, 40, 80, 160, then every 5 minutes for as long as the banner is on screen.
+enum AdBannerRetryPolicy {
+    static func delay(afterFailures failures: Int) -> Double {
+        guard failures <= 4 else { return 300 }
+        return 20 * Double(1 << max(0, failures - 1))
+    }
+}
+
 enum AdsConfig {
+    /// True when the app has an AdMob app ID and a banner unit to request.
+    static var isConfigured: Bool {
+        let appID = Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String
+        return appID?.isEmpty == false && bannerAdUnitID.contains("ca-app-pub-")
+    }
+
     /// Banner. Debug builds use Google's sample adaptive-banner unit so developer
     /// taps and impressions never hit the live unit, which AdMob policy forbids.
     #if DEBUG

@@ -82,7 +82,9 @@ All money, kWh and percentage figures use `.monospacedDigit()` so columns do not
 - **Stat tile.** Label (caption), value (title3 semibold, monospaced digits), sub-line, optional trend
   line with an icon; card surface with a 0.5 pt, low-opacity separator border.
 - **Section label (`TeslaSectionLabel`).** Small, uppercase, widely tracked, secondary color.
-- **Ads.** Banner ads only, at the fixed 320×50 size. Never show ad unit IDs in the UI.
+- **Ads.** Banner ads only, at Google's large anchored adaptive size (full width, 50-150 pt tall, at most
+  20% of the screen height). A header row above the ad holds the "SPONSORED" label and a "Remove Ads"
+  button; when no ad loads, the dock shrinks to that row. Never show ad unit IDs in the UI.
 
 ## 5. Layout
 

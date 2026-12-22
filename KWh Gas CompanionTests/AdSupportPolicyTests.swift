@@ -41,6 +41,22 @@ struct AdSupportPolicyTests {
                                            now: late, state: state()) == nil)
     }
 
+    @Test func removeAdsButtonOpensOfferUnlessAdFree() throws {
+        let suite = "AdSupportPolicyTests.removeAds"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let center = AdSupportCenter(defaults: defaults)
+        center.presentRemoveAds(now: install)
+        #expect(center.activePrompt == .userRequested)
+
+        center.update(isAdFree: true, productAvailable: true)
+        #expect(center.activePrompt == nil)
+        center.presentRemoveAds(now: install)
+        #expect(center.activePrompt == nil)
+    }
+
     @Test func consentFormDeclineReadsPurposeOne() throws {
         let defaults = try #require(UserDefaults(suiteName: "AdSupportPolicyTests"))
         defaults.removePersistentDomain(forName: "AdSupportPolicyTests")

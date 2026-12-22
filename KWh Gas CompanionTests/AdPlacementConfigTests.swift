@@ -23,4 +23,9 @@ struct AdPlacementConfigTests {
     @Test func infoPlistAppIDIsThisPublishersIOSApp() {
         #expect(infoPlistAppID() == "ca-app-pub-9917450718827221~5801754188")
     }
+
+    @Test func bannerRetriesBackOffThenSettleAtFiveMinutes() {
+        let delays = (1...6).map { AdBannerRetryPolicy.delay(afterFailures: $0) }
+        #expect(delays == [20, 40, 80, 160, 300, 300])
+    }
 }

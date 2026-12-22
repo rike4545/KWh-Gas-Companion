@@ -195,6 +195,7 @@ private final class AdsStartupCoordinator: ObservableObject {
         guard GoogleMobileAdsConsentManager.shared.canRequestAds else { return }
 
         await requestTrackingAuthorizationIfNeeded()
+        GoogleMobileAdsConsentManager.shared.trackingPromptDidFinish()
         _ = await MobileAds.shared.start()
         started = true
         #endif

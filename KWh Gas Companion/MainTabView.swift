@@ -548,15 +548,7 @@ struct MainTabView: View {
             && !adsStore.hasRemovedAds
             && tabValue == .home
         {
-            VStack(spacing: 0) {
-                Divider()
-                    .opacity(0.3)
-                AdBannerOverlayCard(adsStore: adsStore)
-                    .padding(.horizontal, 12)
-                    .padding(.top, 10)
-                    .padding(.bottom, 6)
-            }
-            .background(theme.cardBackground)
+            AdBannerOverlayCard(adsStore: adsStore)
         }
     }
 

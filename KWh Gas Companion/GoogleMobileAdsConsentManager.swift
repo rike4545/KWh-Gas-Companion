@@ -1,3 +1,4 @@
+import AppTrackingTransparency
 import Foundation
 import Combine
 
@@ -11,14 +12,31 @@ final class GoogleMobileAdsConsentManager: ObservableObject {
 
     @Published private(set) var canRequestAds: Bool
 
+    /// False until Apple's tracking prompt has been answered or skipped.
+    @Published private(set) var trackingPromptSettled: Bool
+
+    /// Banners wait for this, so the first ad request already reflects the
+    /// person's answer to the tracking prompt.
+    var isReadyForAdRequests: Bool { canRequestAds && trackingPromptSettled }
+
     private static let maxConsentAttempts = 3
 
     private init() {
+        #if targetEnvironment(simulator)
+        trackingPromptSettled = true   // The prompt is never shown in the simulator.
+        #else
+        trackingPromptSettled = ATTrackingManager.trackingAuthorizationStatus != .notDetermined
+        #endif
         #if canImport(UserMessagingPlatform)
         canRequestAds = ConsentInformation.shared.canRequestAds
         #else
         canRequestAds = true
         #endif
+    }
+
+    /// Call once the tracking prompt was answered, or did not need to be shown.
+    func trackingPromptDidFinish() {
+        trackingPromptSettled = true
     }
 
     private func refreshAdRequestEligibility() {
