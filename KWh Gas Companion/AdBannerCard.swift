@@ -30,14 +30,9 @@ struct AdBannerOverlayCard: View {
 private struct AdBannerCardContent: View {
     @ObservedObject var adsStore: AdsEntitlementStore
     @Environment(\.appThemeBox) private var themeBox
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var loadState: BannerLoadState = .loading
 
     private var theme: any AppThemeSpec { themeBox.base }
-    private var bannerHeight: CGFloat { horizontalSizeClass == .regular ? 60 : 250 }
-    private var bannerSize: AdBannerSize {
-        horizontalSizeClass == .regular ? AdBannerSizes.fullBanner : AdBannerSizes.mediumRectangle
-    }
 
     var body: some View {
         if adsStore.hasRemovedAds {
@@ -61,10 +56,10 @@ private struct AdBannerCardContent: View {
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 .strokeBorder(theme.separator.opacity(0.6), lineWidth: 1)
                         )
-                        .frame(height: bannerHeight)
+                        .frame(height: AdBannerSizes.height)
 
-                    AdMobBannerView(adUnitID: AdsConfig.bannerAdUnitID, adSize: bannerSize, loadState: $loadState)
-                        .frame(height: bannerHeight)
+                    AdMobBannerView(adUnitID: AdsConfig.bannerAdUnitID, adSize: AdBannerSizes.banner, loadState: $loadState)
+                        .frame(width: AdBannerSizes.width, height: AdBannerSizes.height)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -84,7 +79,6 @@ private struct AdBannerOverlayCompactContent: View {
     @ObservedObject private var consent = GoogleMobileAdsConsentManager.shared
     @Environment(\.appThemeBox) private var themeBox
     @State private var loadState: BannerLoadState = .loading
-    @State private var availableWidth: CGFloat = 0
 
     private var theme: any AppThemeSpec { themeBox.base }
 
@@ -133,32 +127,18 @@ private struct AdBannerOverlayCompactContent: View {
         }
     }
 
-    // The ad sits in an overlay so its fixed width can't hold the dock at the
-    // old width when the device rotates. It stays in place after a failure so
-    // it can keep retrying.
+    // A fixed 320x50 banner, centered. It stays in place after a failure so it
+    // can keep retrying, and collapses to zero height while no ad is loaded.
     private var banner: some View {
-        let adSize = AdBannerSizes.anchored(width: max(availableWidth, 320))
-        let adHeight = AdBannerSizes.height(of: adSize)
-
-        return Color.clear
-            .frame(maxWidth: .infinity)
-            .frame(height: loadState == .failed ? 0 : adHeight)
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.width.rounded(.down)
-            } action: { width in
-                availableWidth = width
-            }
-            .overlay(alignment: .top) {
-                if availableWidth > 0 {
-                    AdMobBannerView(
-                        adUnitID: AdsConfig.bannerAdUnitID,
-                        adSize: adSize,
-                        loadState: $loadState
-                    )
-                    .frame(width: max(availableWidth, 320), height: adHeight)
-                }
-            }
-            .clipped()
-            .accessibilityHidden(loadState == .failed)
+        AdMobBannerView(
+            adUnitID: AdsConfig.bannerAdUnitID,
+            adSize: AdBannerSizes.banner,
+            loadState: $loadState
+        )
+        .frame(width: AdBannerSizes.width, height: AdBannerSizes.height)
+        .frame(maxWidth: .infinity)
+        .frame(height: loadState == .failed ? 0 : AdBannerSizes.height)
+        .clipped()
+        .accessibilityHidden(loadState == .failed)
     }
 }

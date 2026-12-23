@@ -8,18 +8,11 @@ import UIKit
 import GoogleMobileAds
 
 public typealias AdBannerSize = AdSize
+/// The app shows one ad size only: Google's fixed 320x50 banner.
 public enum AdBannerSizes {
     static let banner: AdBannerSize = AdSizeBanner
-    static let mediumRectangle: AdBannerSize = AdSizeMediumRectangle
-    static let fullBanner: AdBannerSize = AdSizeFullBanner
-
-    /// Google's large anchored adaptive size: full width, 50-150 pt tall and
-    /// never more than 20% of the screen height.
-    @MainActor static func anchored(width: CGFloat) -> AdBannerSize {
-        largeAnchoredAdaptiveBanner(width: width)
-    }
-
-    static func height(of size: AdBannerSize) -> CGFloat { cgSize(for: size).height }
+    static let width: CGFloat = 320
+    static let height: CGFloat = 50
 }
 
 struct AdMobBannerView: View {
@@ -184,10 +177,8 @@ private struct BannerRepresentable: UIViewRepresentable {
 public typealias AdBannerSize = Any
 public enum AdBannerSizes {
     static let banner: AdBannerSize = 0
-    static let mediumRectangle: AdBannerSize = 0
-    static let fullBanner: AdBannerSize = 0
-    @MainActor static func anchored(width: CGFloat) -> AdBannerSize { 0 }
-    static func height(of size: AdBannerSize) -> CGFloat { 50 }
+    static let width: CGFloat = 320
+    static let height: CGFloat = 50
 }
 
 struct AdMobBannerView: View {
@@ -221,10 +212,10 @@ enum AdsConfig {
         return appID?.isEmpty == false && bannerAdUnitID.contains("ca-app-pub-")
     }
 
-    /// Banner. Debug builds use Google's sample adaptive-banner unit so developer
+    /// Banner. Debug builds use Google's sample fixed-size banner unit so developer
     /// taps and impressions never hit the live unit, which AdMob policy forbids.
     #if DEBUG
-    static let bannerAdUnitID = "ca-app-pub-3940256099942544/2435281174"
+    static let bannerAdUnitID = "ca-app-pub-3940256099942544/2934735716"
     #else
     static let bannerAdUnitID = "ca-app-pub-9917450718827221/8551932804"
     #endif
