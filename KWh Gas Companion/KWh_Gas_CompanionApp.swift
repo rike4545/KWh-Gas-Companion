@@ -196,7 +196,9 @@ private final class AdsStartupCoordinator: ObservableObject {
 
         await requestTrackingAuthorizationIfNeeded()
         GoogleMobileAdsConsentManager.shared.trackingPromptDidFinish()
-        _ = await MobileAds.shared.start()
+        await AdStartWait.run {
+            _ = await MobileAds.shared.start()
+        }
         started = true
         #endif
     }
@@ -404,5 +406,28 @@ private func deepDepthSessionsFromEntries(
             miles: max(0, miles ?? 0),
             isSupercharging: isSC
         )
+    }
+}
+
+/// Waits for the Mobile Ads SDK and its mediation adapters to start, but no
+/// longer than a few seconds, so the first banner request is not held up by
+/// one slow ad network. A start that outlasts the limit keeps running, and
+/// slow networks join later requests.
+enum AdStartWait {
+    static let limit: Duration = .seconds(4)
+
+    static func run(_ operation: @escaping @MainActor () async -> Void) async {
+        let (signal, continuation) = AsyncStream.makeStream(of: Void.self)
+        Task { @MainActor in
+            await operation()
+            continuation.finish()
+        }
+        let timeout = Task {
+            try? await Task.sleep(for: Self.limit)
+            continuation.finish()
+        }
+        // The stream carries no values; the loop ends at the first `finish()`.
+        for await _ in signal {}
+        timeout.cancel()
     }
 }

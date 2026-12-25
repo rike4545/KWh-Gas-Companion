@@ -397,12 +397,18 @@ fun AdBannerCard(
                         AdView(context).apply {
                             adUnitId = AdMobConfig.bannerAdUnitId
                             setAdSize(adSize)
-                            loadAd(AdRequest.Builder().build())
+                        }
+                    }
+                    val retryListener = remember(adView) {
+                        BannerRetryListener(adView).also { listener ->
+                            adView.adListener = listener
+                            adView.loadAd(AdRequest.Builder().build())
                         }
                     }
 
                     DisposableEffect(adView) {
                         onDispose {
+                            retryListener.cancel()
                             adView.destroy()
                         }
                     }

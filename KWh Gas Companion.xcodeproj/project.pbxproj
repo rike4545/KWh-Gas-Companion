@@ -743,16 +743,16 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/googleads/googleads-mobile-ios-mediation-unity.git";
 			requirement = {
-				branch = main;
-				kind = branch;
+				kind = exactVersion;
+				version = 4.22.0;
 			};
 		};
 		049E298107EF7246DBA1D04F /* XCRemoteSwiftPackageReference "googleads-mobile-ios-mediation-inmobi" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/googleads/googleads-mobile-ios-mediation-inmobi.git";
 			requirement = {
-				branch = main;
-				kind = branch;
+				kind = exactVersion;
+				version = 11.6.0;
 			};
 		};
 		3D14C1BD12849E98EED9FA68 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
@@ -767,8 +767,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/googleads/googleads-mobile-ios-mediation-liftoffmonetize.git";
 			requirement = {
-				branch = main;
-				kind = branch;
+				kind = exactVersion;
+				version = 7.8.100;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
