@@ -82,7 +82,8 @@ All money, kWh and percentage figures use `.monospacedDigit()` so columns do not
 - **Stat tile.** Label (caption), value (title3 semibold, monospaced digits), sub-line, optional trend
   line with an icon; card surface with a 0.5 pt, low-opacity separator border.
 - **Section label (`TeslaSectionLabel`).** Small, uppercase, widely tracked, secondary color.
-- **Ads.** Banner ads only, at the fixed 320×50 size, centered. A header row above the Home ad holds the
+- **Ads.** One native card on the dashboard, with an "Ad" badge, which shows nothing until loaded.
+  Banners at the fixed 320×50 size, centered. A header row above the Home ad holds the
   "SPONSORED" label and a "Remove Ads" button; when no ad loads, the dock shrinks to that row. Never show
   ad unit IDs in the UI.
 
@@ -96,7 +97,7 @@ All money, kWh and percentage figures use `.monospacedDigit()` so columns do not
   `min(420, max(320, 34% of width))` with the name, battery, status and the five rows. Right pane has the
   car, the action bar, then the month tiles, alerts and cards.
 - Order on iPhone: hero, alert banner (only if actionable), "This month" tiles, ordered card grid,
-  quick-action rows. The banner ad is the bottom overlay from `MainTabView`; the inline
+  native ad, quick-action rows. The banner ad is the bottom overlay from `MainTabView`; the inline
   banner cards are switched off app-wide (`adsInlineEnabled` is false).
 
 ## 6. Depth and elevation

@@ -7,7 +7,8 @@ Keep it under ~40 lines. Update it at the end of every working session. This rep
 - My EV Companion: on-device EV cost tracking for iPhone/iPad, with an Android port in `MyEVCompanion-Android/`.
 
 ## Decisions locked
-- Banner ads only, fixed 320x50, iOS and Android (PRs #61, #62).
+- Native ads are back alongside the 320x50 banner (owner decision, December 30, 2026). They load right after consent, a card shows only once its ad is ready, and an unused ad is replaced after 55 minutes (`NativeAds.swift`).
+- Banners stay fixed at 320x50 on iOS and Android (PRs #61, #62). Native ads are iOS only.
 - Never described as free (PR #60).
 - Stale offers, tax rates and dates removed (PR #54).
 

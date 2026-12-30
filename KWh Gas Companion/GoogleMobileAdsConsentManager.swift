@@ -93,6 +93,7 @@ final class GoogleMobileAdsConsentManager: ObservableObject {
             print("Privacy options form failed to present: \(error.localizedDescription)")
         }
         refreshAdRequestEligibility()
+        NativeAdStore.shared.accessChanged()
         #endif
     }
 

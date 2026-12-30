@@ -51,7 +51,7 @@ before changing any UI.
 
 - Themes: `BrandThemeEngine.swift` (`BrandTokens`), `SystemTheme.swift` and `ThemeCoordinator.swift`
   (`AppThemeSpec`), `TeslaAppStyle.swift` (Tesla-look components), `DashboardView.swift`.
-- Ads: `AdMobBannerView.swift` (`AdsConfig`), `AdBannerCard.swift`. Banner ads only.
+- Ads: `AdMobBannerView.swift` (`AdsConfig`), `AdBannerCard.swift`, `NativeAds.swift`.
 - Settings: `SettingsView.swift`. Auth: `TeslaAuthManager.swift`, `TeslaMateStore.swift`.
 
 ## Working state and handoff
@@ -59,7 +59,7 @@ before changing any UI.
 Read `CONTEXT.md` before starting: current focus, locked decisions, verify commands, open questions.
 
 Standing rules:
-- Ads: one fixed 320x50 banner only. Do not add native, interstitial, app-open, rewarded or adaptive/large banner ads.
+- Ads: fixed 320x50 banners and native ad cards (`NativeAds.swift`) only. Do not add interstitial, app-open, rewarded or adaptive/large banner ads.
 - Never describe the app as free (app copy, README, store text, PR descriptions, code comments).
 - Do not request or trigger Codex reviews (e.g. "@codex review") on pull requests.
 - Prefer complete, compiling file replacements over fragments; no placeholder or "coming soon" screens.

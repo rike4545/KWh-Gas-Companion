@@ -44,7 +44,7 @@ identifier are checked in — both are client-side identifiers rather than secre
 Resolved through Swift Package Manager, pinned in
 `KWh Gas Companion.xcworkspace/xcshareddata/swiftpm/Package.resolved`:
 
-- **GoogleMobileAds** + **GoogleUserMessagingPlatform** — banner ads and consent
+- **GoogleMobileAds** + **GoogleUserMessagingPlatform** — banner and native ads, and consent
 - **SwiftSoup** — HTML scraping for pricing and news sources
 
 CSV import uses the app's own parsers. Unused Firebase products (including
@@ -241,7 +241,7 @@ you obtained yourself and decodes it locally.
 
 ### Monetization
 
-Banner ads via AdMob with UMP consent, removable through a single non-consumable
+Banner and native ads via AdMob with UMP consent, removable through a single non-consumable
 purchase (`com.my_ev_companion.remove_ads`, handled by `AdsEntitlementStore`).
 There is no `.storekit` configuration file in the repo, so testing purchases
 requires a sandbox account.
