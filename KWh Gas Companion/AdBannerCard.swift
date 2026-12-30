@@ -40,7 +40,7 @@ private struct AdBannerCardContent: View {
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Label("Sponsored", systemImage: "megaphone.fill")
+                    Label("Advertisement", systemImage: "megaphone.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(theme.accent)
                     Spacer()
@@ -107,7 +107,7 @@ private struct AdBannerOverlayCompactContent: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
-                Text("SPONSORED")
+                Text("ADVERTISEMENT")
                     .font(.caption2.weight(.semibold))
                     .tracking(1.2)
                     .foregroundStyle(.secondary)

@@ -102,11 +102,15 @@ struct TeslaOfferView: View {
                 HStack(spacing: 12) {
                     iconBadge(systemImage: "gift.fill")
                     VStack(alignment: .leading, spacing: 2) {
+                        Text("Paid link")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
                         Text("My Tesla Referral Link")
                             .font(.headline)
-                        Text("Use this link when ordering to apply referral benefits (when available).")
+                        Text("Use this link when ordering to apply referral benefits (when available). We may earn a reward if you order with it.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer()
                 }
