@@ -49,7 +49,8 @@ extension CalculatorKind {
              .caughtaKWH, .costPerKWhTrend, .priceWatchlist,
              .chargingEtiquette, .weeklyHealthReport,
              .sessionConfidence, .duplicateResolver, .bestValueChargers, .batteryHealthTimeline,
-             .stationQualityScore, .chargeSpeedProfiler, .monthlyHeatmap, .shareableReports:
+             .stationQualityScore, .chargeSpeedProfiler, .monthlyHeatmap, .shareableReports,
+             .yearRecap, .monthlyCosts:
             return .chargingAndAnalytics
 
         // Compare & Decide
@@ -67,7 +68,7 @@ extension CalculatorKind {
 
         // VIN & Vehicle Tools
         case .rivianVINDecoder, .teslaVINDecoder, .garage,
-             .serviceReminders, .recalls, .accessoryTracker, .paymentMethod,
+             .serviceReminders, .serviceBook, .recalls, .accessoryTracker, .paymentMethod,
              .productPlateScannerArchive, .unitConversion, .serviceInvoices, .tripLogger,
              .winterDrivingTechniques, .tireMaintenanceTracker, .diyServiceVault,
              .maintenanceGuides,
@@ -105,6 +106,12 @@ extension CalculatorKind {
             extra = "gas gasoline mpg miles per gallon kwh electricity equivalence"
         case .evChargingVsGasTime:
             extra = "time compare charging vs gas fueling pump minutes hours stop duration"
+        case .monthlyCosts:
+            extra = "costs spending by month charging service insurance parking payments cost per mile total range"
+        case .serviceBook:
+            extra = "service due next reminder tires mileage months history pdf export resale sell receipt"
+        case .yearRecap:
+            extra = "recap wrapped year in review annual 2026 story stats summary share home work supercharger miles efficiency gas savings"
         case .winterDrivingTechniques:
             extra = "winter snow ice cold driving tips traction braking regen preheat precondition tires chains defog black ice safe distance"
         case .routeDiscovery:

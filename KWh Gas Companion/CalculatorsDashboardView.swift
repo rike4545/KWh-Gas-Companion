@@ -783,6 +783,9 @@ public struct CalculatorsDashboardView: View {
         case .evLoanLeaseOptimizer: return AnyView(EVLoanLeaseOptimizerView())
         case .finance: return AnyView(FinanceView())
         case .weeklyHealthReport: return AnyView(WeeklyHealthReportView())
+        case .yearRecap: return AnyView(YearRecapView())
+        case .monthlyCosts: return AnyView(MonthlyCostsView())
+        case .serviceBook: return AnyView(ServiceBookView())
         case .winterDrivingTechniques: return AnyView(WinterDrivingTechniquesView())
         case .whatIfForecast: return AnyView(WhatIfForecastView())
         default: return AnyView(EmptyView()) // Unreachable: defaultDestination handles the rest.

@@ -162,15 +162,26 @@ struct TireMaintenanceTrackerView: View {
 struct MaintenanceEditorView: View {
     @Environment(\.dismiss) private var dismiss
 
-    @State private var title: String = "Tire rotation"
+    // title, mileage and the reminders are set in init. With Xcode 27 an inline
+    // @State default wins over init (TN3211).
+    @State private var title: String
     @State private var date: Date = Date()
-    @State private var mileage: Double = 25000
+    @State private var mileage: Double
     @State private var cost: Double = 0
     @State private var notes: String = ""
-    @State private var reminderMiles: Double = 5000
-    @State private var reminderMonths: Int = 6
+    @State private var reminderMiles: Double
+    @State private var reminderMonths: Int
 
     let onSave: (MaintenanceRecord) -> Void
+
+    /// `mileage` is the car's current odometer. `repeating` fills in a job being done again.
+    init(mileage: Double? = nil, repeating record: MaintenanceRecord? = nil, onSave: @escaping (MaintenanceRecord) -> Void) {
+        self.onSave = onSave
+        _mileage = State(initialValue: mileage ?? 25000)
+        _title = State(initialValue: record?.title ?? "Tire rotation")
+        _reminderMiles = State(initialValue: record?.reminderMiles ?? 5000)
+        _reminderMonths = State(initialValue: record?.reminderMonths ?? 6)
+    }
 
     var body: some View {
         NavigationStack {

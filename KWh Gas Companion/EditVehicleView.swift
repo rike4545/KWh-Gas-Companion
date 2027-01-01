@@ -41,6 +41,9 @@ struct EditVehicleView: View {
     #if canImport(UIKit)
     @State private var previewImage: UIImage?
     @State private var storedImage: UIImage?
+    @State private var cutout: UIImage?
+    @State private var isCutting = false
+    @State private var cutoutError: String?
     #endif
 
     private var theme: any AppThemeSpec { themeBox.base }
@@ -160,8 +163,69 @@ struct EditVehicleView: View {
                     Label("Remove Custom Photo", systemImage: "trash")
                 }
             }
+
+            #if canImport(UIKit)
+            cutoutControls(for: draft.id)
+            #endif
+        }
+        #if canImport(UIKit)
+        .task(id: draft.id) { cutout = VehicleCutout.image(for: draft.id) }
+        #endif
+    }
+
+    #if canImport(UIKit)
+    /// Puts your own car on the dashboard's road.
+    @ViewBuilder
+    private func cutoutControls(for id: UUID) -> some View {
+        if let photo = previewImage ?? storedImage {
+            Button {
+                Task { await cutOut(photo, for: id) }
+            } label: {
+                HStack {
+                    Label(cutout == nil ? "Put This Car on the Road" : "Cut Out Again", systemImage: "scissors")
+                    if isCutting { Spacer(); ProgressView() }
+                }
+            }
+            .disabled(isCutting)
+        }
+        if let cutout {
+            Image(uiImage: cutout)
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity)
+                .frame(height: 110)
+                .accessibilityLabel("Your car without its background")
+            Button {
+                do {
+                    try VehicleCutout.flip(for: id)
+                    self.cutout = VehicleCutout.image(for: id)
+                } catch { cutoutError = error.localizedDescription }
+            } label: {
+                Label("Face the Other Way", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+            }
+            Button(role: .destructive) {
+                VehicleCutout.delete(for: id)
+                self.cutout = nil
+            } label: {
+                Label("Use the Standard Picture", systemImage: "car.side")
+            }
+        }
+        if let cutoutError {
+            Text(cutoutError).font(.footnote).foregroundStyle(.secondary)
         }
     }
+
+    private func cutOut(_ photo: UIImage, for id: UUID) async {
+        isCutting = true
+        cutoutError = nil
+        defer { isCutting = false }
+        do {
+            cutout = try await VehicleCutout.make(from: photo, for: id)
+        } catch {
+            cutoutError = (error as? VehicleCutout.CutoutError)?.errorDescription ?? VehicleCutout.CutoutError.nothingFound.errorDescription
+        }
+    }
+    #endif
 
     @ViewBuilder
     private func vehicleImage(draft: VehicleProfile) -> some View {
