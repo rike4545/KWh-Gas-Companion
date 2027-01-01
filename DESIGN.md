@@ -86,6 +86,11 @@ All money, kWh and percentage figures use `.monospacedDigit()` so columns do not
   "SPONSORED" label and a "Remove Ads" button; when no ad loads, the dock shrinks to that row. Never show
   ad unit IDs in the UI.
 
+- **Yearly recap (`YearRecapStoryView`).** The one place with full-bleed pictures: a landscape drawn in
+  code (`RoadScenery`), the car on the road, wide heavy figures (`Font.roadFigure`) in white and one lime
+  accent `#B8F04A`. Cards move on by themselves only with motion set to Full, Reduce Motion off and
+  VoiceOver off. The look does not follow the app theme, so shared pictures always match.
+
 ## 5. Layout
 
 - Page padding 16 pt (iPhone) / 24 pt (iPad); vertical gap between dashboard blocks 10 pt.

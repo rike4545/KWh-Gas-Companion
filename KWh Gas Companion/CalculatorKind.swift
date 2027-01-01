@@ -169,6 +169,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
     case weeklyHealthReport
 
     // W
+    case yearRecap
     case winterDrivingTechniques
     case winterRangeImpactPlanner
     case whatIfForecast
@@ -322,6 +323,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
         case .annualCostSimulator:         return "Annual Cost Simulator"
         case .weeklyHealthReport:          return "Weekly Health Report"
 
+        case .yearRecap:                   return "Yearly Recap"
         case .winterDrivingTechniques:     return "Winter Driving Techniques"
         case .winterRangeImpactPlanner:    return "Winter Range Impact"
         case .whatIfForecast:              return "What-If Forecast"
@@ -384,6 +386,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
         case .forecastDashboard:           return "chart.line.uptrend.xyaxis"
         case .forecastWeekly:              return "chart.line.uptrend.xyaxis"
         case .whatIfForecast:              return "chart.line.uptrend.xyaxis"
+        case .yearRecap:                   return "sparkles.rectangle.stack"
         case .winterDrivingTechniques:     return "thermometer.snowflake"
         case .winterRangeImpactPlanner:    return "snowflake"
 
@@ -513,6 +516,7 @@ public enum CalculatorKind: String, CaseIterable, Identifiable, Hashable, Sendab
         case .rightToRepair:               return "Why repair access matters for EVs"
         case .lemonLawGuide:              return "NY, CA, FL & WA thresholds with repair tracker"
         case .dataQualityCenter:           return "Find spikes, duplicates, and outliers"
+        case .yearRecap:                   return "Your year of charging as a story"
         case .winterDrivingTechniques:     return "Snow, ice, regen, and cold-weather tips"
         case .winterRangeImpactPlanner:    return "Temp, speed, HVAC impact"
         case .forecastDashboard:           return "Predict monthly costs"

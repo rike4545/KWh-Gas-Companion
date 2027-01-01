@@ -7,6 +7,7 @@ Keep it under ~40 lines. Update it at the end of every working session. This rep
 - My EV Companion: on-device EV cost tracking for iPhone/iPad, with an Android port in `MyEVCompanion-Android/`.
 
 ## Decisions locked
+- Yearly recap (owner request, December 31, 2026): `YearRecap.swift` does the sums (unit tested), `YearRecapStoryView.swift` plays them, `YearRecapView.swift` opens them. In Tools all year, on the dashboard in December and January. A missing cost is reported, never called free. No gas comparison without a gas price and miles.
 - Banner ads only, fixed 320x50, iOS and Android (PRs #61, #62).
 - Never described as free (PR #60).
 - Stale offers, tax rates and dates removed (PR #54).
