@@ -58,6 +58,8 @@ struct RoadDashboardHero: View {
             .simultaneousGesture(drag(width: geo.size.width))
         }
         .frame(height: 356)
+        // The picture has a fixed height. Larger text would cover the chart.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
@@ -158,7 +160,7 @@ struct RoadDashboardHero: View {
 
     private func x(_ i: Int, _ width: CGFloat) -> CGFloat {
         guard chart.points.count > 1 else { return width * 0.6 }
-        return sideInset + (width - sideInset * 2) * CGFloat(i) / CGFloat(chart.points.count - 1)
+        return sideInset + (width - sideInset * 2) * (CGFloat(i) / CGFloat(chart.points.count - 1))
     }
 
     private func carX(_ width: CGFloat) -> CGFloat {
@@ -169,7 +171,7 @@ struct RoadDashboardHero: View {
     private func line(in size: CGSize) -> some View {
         let top = size.height * 0.50, bottom = size.height * 0.68
         let spots = chart.points.indices.map { i in
-            CGPoint(x: x(i, size.width), y: bottom - (bottom - top) * chart.height(i))
+            CGPoint(x: x(i, size.width), y: bottom - (bottom - top) * CGFloat(chart.height(i)))
         }
         return ZStack {
             Path { path in path.addLines(spots) }

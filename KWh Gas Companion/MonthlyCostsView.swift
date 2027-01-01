@@ -105,6 +105,7 @@ struct MonthlyCostsView: View {
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
         .frame(height: 356)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .clipShape(RoundedRectangle(cornerRadius: theme.corner + 6, style: .continuous))
     }
 
@@ -140,7 +141,7 @@ struct MonthlyCostsView: View {
             VStack(spacing: 1.5) {
                 ForEach(CostGroup.allCases.reversed()) { group in
                     if let value = item.totals[group], value > 0 {
-                        Rectangle().fill(group.tint).frame(height: max(2, full * value / most - 1.5))
+                        Rectangle().fill(group.tint).frame(height: max(2, full * CGFloat(value / most) - 1.5))
                     }
                 }
             }
@@ -167,6 +168,12 @@ struct MonthlyCostsView: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func bandWidth(_ group: CostGroup, in width: CGFloat) -> CGFloat {
+        let gaps = CGFloat(groups.count - 1) * 3
+        let share = CGFloat((totals[group] ?? 0) / max(total, 0.01))
+        return max(3, (width - gaps) * share)
+    }
+
     private var whereItWent: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Where it went").font(.headline)
@@ -178,7 +185,7 @@ struct MonthlyCostsView: View {
                     HStack(spacing: 3) {
                         ForEach(groups) { group in
                             Rectangle().fill(group.tint)
-                                .frame(width: max(3, (geo.size.width - CGFloat(groups.count - 1) * 3) * (totals[group] ?? 0) / max(total, 0.01)))
+                                .frame(width: bandWidth(group, in: geo.size.width))
                         }
                     }
                     .frame(width: geo.size.width, alignment: .leading)

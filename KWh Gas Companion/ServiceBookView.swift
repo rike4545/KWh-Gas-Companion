@@ -125,6 +125,7 @@ struct ServiceBookView: View {
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
         .frame(height: 320)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .clipShape(RoundedRectangle(cornerRadius: theme.corner + 6, style: .continuous))
     }
 
