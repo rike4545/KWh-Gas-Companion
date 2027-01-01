@@ -1311,7 +1311,7 @@ fileprivate struct MainTabVehicleCenterScreen: View {
                             ChargeStatsOverviewScreen().inlineNav("Charge Stats")
                         }
                         quickAction("Service", "wrench.and.screwdriver") {
-                            ServiceRemindersView().inlineNav("Service Reminders")
+                            ServiceBookView().inlineNav("Service")
                         }
                         quickAction("VIN", "textformat.123") {
                             TeslaVINDecoderView().inlineNav("Tesla VIN Decoder")

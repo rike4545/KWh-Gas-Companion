@@ -217,7 +217,12 @@ struct RoadCar: View {
 
     var body: some View {
         Group {
-            if let vehicle, let asset = VehicleArtwork.assetName(for: vehicle) {
+            if let vehicle, let cutout = VehicleCutout.image(for: vehicle.id) {
+                Image(uiImage: cutout)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: width * 0.94, height: width * 0.48, alignment: .bottom)
+            } else if let vehicle, let asset = VehicleArtwork.assetName(for: vehicle) {
                 // The studio pictures are square with the car across the middle.
                 Image(asset)
                     .resizable()

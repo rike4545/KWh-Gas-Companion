@@ -58,6 +58,7 @@ struct DashboardView: View {
     // user's last-entered gas price / MPG.
     @AppStorage("gasToKwh.lastGasPrice")     private var persistedGasPrice: Double = 0
     @AppStorage("gasToKwh.lastMPG")          private var persistedMPG: Double = 30
+    @AppStorage("dashboard.showsRoad")       private var showsRoad = true
 
     // MARK: UI state
 
@@ -76,6 +77,7 @@ struct DashboardView: View {
 
     @State private var cachedSnapshot    = DashboardSnapshot.empty
     @State private var cachedActionItems: [ActionItem] = []
+    @State private var roadChart = RoadChart.empty
     /// The year to offer a recap for, in December and January only.
     @State private var recapYear: Int?
 
@@ -300,7 +302,7 @@ struct DashboardView: View {
             ScrollView {
                 VStack(spacing: 10) {
                     VStack(spacing: 16) {
-                        heroVehicleImage(vehicle: vehicle)
+                        if showsRoad { roadHero } else { heroVehicleImage(vehicle: vehicle) }
                         heroSocRow(vehicle: vehicle, latestCharge: latestCharge)
                         teslaControlBar
                     }
@@ -343,6 +345,12 @@ struct DashboardView: View {
             }
             teslaRowLink("Charge Planner", "Schedule your next charge", "clock.badge.checkmark") {
                 ChargingSchedulePlannerView()
+            }
+            teslaRowLink("Costs", "Month by month and per mile", "chart.bar.fill") {
+                MonthlyCostsView()
+            }
+            teslaRowLink("Service", "What's due next, and your history", "wrench.and.screwdriver.fill") {
+                ServiceBookView()
             }
             teslaRowLink("Forecast", "Weekly charging outlook", "chart.line.uptrend.xyaxis") {
                 WeeklyChargingForecastView()
@@ -399,6 +407,7 @@ struct DashboardView: View {
         )
         cachedActionItems = buildActionItems()
         recapYear = offeredRecapYear()
+        roadChart = RoadChart.make(entries: entriesStore.entries, vehicle: profileStore.selectedVehicle)
 
         if showAllActions && cachedActionItems.count <= 4 {
             showAllActions = false
@@ -558,11 +567,41 @@ struct DashboardView: View {
 
     @ViewBuilder
     private var vehicleHeroCard: some View {
-        if theme is RivianTheme {
+        if showsRoad {
+            roadHeroCard
+        } else if theme is RivianTheme {
             rivianHeroCard
         } else {
             teslaHeroCard
         }
+    }
+
+    /// The landscape, then range and shortcuts on the theme's own surface.
+    private var roadHeroCard: some View {
+        let vehicle      = profileStore.selectedVehicle
+        let latestCharge = cachedLatestCharge
+
+        return VStack(spacing: 18) {
+            roadHero
+            if (latestCharge?.endSOC ?? 0) > 0 {
+                heroSocRow(vehicle: vehicle, latestCharge: latestCharge)
+                    .padding(.horizontal, 4)
+            }
+            teslaControlBar
+        }
+        .padding(.bottom, 6)
+    }
+
+    private var roadHero: some View {
+        let soc = cachedLatestCharge?.endSOC ?? 0
+        return RoadDashboardHero(
+            vehicle: profileStore.selectedVehicle,
+            status: heroStatusLine(vehicle: profileStore.selectedVehicle, latestCharge: cachedLatestCharge),
+            batteryPercent: soc > 0 ? Int(soc.rounded()) : nil,
+            chart: roadChart,
+            currency: defaultCurrencyCode,
+            cornerRadius: theme.corner + 8
+        )
     }
 
     /// Rivian theme: one large rounded card with a yellow range bar and round shortcuts.
@@ -1087,6 +1126,8 @@ struct DashboardView: View {
             quickActionTile("Garage",   "car.2.fill",                tint: appearance.accentColor) { VehicleProfileListView() }
             quickActionTile("Planner",  "clock.badge.checkmark",     tint: .teal)                  { ChargingSchedulePlannerView() }
             quickActionTile("Import",   "square.and.arrow.down",     tint: .purple)                { ChargingImportHubView() }
+            quickActionTile("Costs", "chart.bar.fill", tint: .green) { MonthlyCostsView() }
+            quickActionTile("Service", "wrench.and.screwdriver.fill", tint: .gray) { ServiceBookView() }
             quickActionTile("Forecast", "chart.line.uptrend.xyaxis", tint: .orange)                { WeeklyChargingForecastView() }
             quickActionTile("Charging Hub", "bolt.fill", tint: .red) { ChargingCommandCenterView() }
             quickActionTile("Lease Return", "car.side.fill", tint: .pink) { LeaseReturnInspectorView() }

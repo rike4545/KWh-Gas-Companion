@@ -5,6 +5,7 @@ struct DashboardLayoutEditorView: View {
     @Environment(\.appThemeBox) private var themeBox
 
     @ObservedObject var layout: DashboardLayoutStore
+    @AppStorage("dashboard.showsRoad") private var showsRoad = true
 
     private var theme: any AppThemeSpec { themeBox.base }
 
@@ -40,6 +41,12 @@ struct DashboardLayoutEditorView: View {
                         .buttonStyle(.plain)
                     }
                     .padding(.vertical, 4)
+                }
+
+                Section {
+                    Toggle("Show the road", isOn: $showsRoad)
+                } footer: {
+                    Text("Your car in a landscape, with a line drawn from your last charges. Turn it off for the plain studio view.")
                 }
 
                 Section(header: Text("Visible Cards")) {

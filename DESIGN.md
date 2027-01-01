@@ -11,7 +11,8 @@ A quiet, near-black instrument panel for an EV owner's money and charging data. 
 (`ThemeStyle.appDefault` = `.tesla`) is flat black with slightly lighter cards, grey secondary text,
 and one saturated accent used sparingly. The only decoration is a faint red "floor light" under the
 car on the dashboard hero. Numbers are the content: big, tabular, calm. Nothing bounces, glows
-everywhere, or competes with the figures.
+everywhere, or competes with the figures. Landscapes drawn in code head four places: the dashboard,
+Costs, Service and the yearly recap. Everything under them stays flat and quiet.
 
 Eight themes exist, picked in Settings → Theme: Default (`classic`), Tesla, Rivian, Tessie, Modern,
 Orange, Sprout and Roadster. Tesla has had a full design pass (hero, rows, iPad layout). Roadster
@@ -67,7 +68,12 @@ All money, kWh and percentage figures use `.monospacedDigit()` so columns do not
 
 ## 4. Components
 
-- **Hero (`TeslaHeroStage`, `vehicleHeroCard`).** Vehicle name, battery pill, one status line, then the
+- **Road hero (`RoadDashboardHero`).** The default hero in every theme. A `RoadScenery` landscape that
+  follows the time of day, the car on the road, and a line through the last 12 charges: mi/kWh when three
+  or more have odometer readings, else price per kWh, else kWh. Drag sideways to move the car; VoiceOver
+  adjusts it. White type over a dark wash, one lime accent `#B8F04A`, and these colors do not follow the
+  theme. Costs and Service use the same scenery at the top, then ordinary themed cards.
+- **Studio hero, when the road is switched off (`TeslaHeroStage`, `vehicleHeroCard`).** Vehicle name, battery pill, one status line, then the
   car image over the floor glow. In dark mode the car sits directly on the canvas with no card; in light
   mode it sits on a flat white card with a hairline border and a soft shadow.
 - **Battery pill (`TeslaBatteryPill`).** 30×14 outlined cell with a 4 pt corner and a nub, fill white
@@ -117,7 +123,7 @@ no shadow offset; its edge is a 38%-red hairline plus a soft red glow (radius 10
 - Do keep one accent per screen. Do use SF Symbols at light or regular weight.
 - Don't hard-code hex, point sizes or corner radii in views; screens that do look wrong under Roadster.
 - Don't use colored icon chips in the Tesla look (they belong to the Default theme).
-- Don't add gradients, glassy blurs or new shadows to cards; don't animate numbers or add looping motion.
+- Don't add gradients, glassy blurs or new shadows to cards (`RoadScenery` heroes are the exception); don't animate numbers or add looping motion.
 - Don't show internal IDs, ad unit IDs or debug readouts to end users.
 
 ## 8. Responsive behavior and accessibility
