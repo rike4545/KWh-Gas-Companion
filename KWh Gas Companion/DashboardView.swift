@@ -76,6 +76,8 @@ struct DashboardView: View {
 
     @State private var cachedSnapshot    = DashboardSnapshot.empty
     @State private var cachedActionItems: [ActionItem] = []
+    /// The year to offer a recap for, in December and January only.
+    @State private var recapYear: Int?
 
     // Convenience accessors – zero-cost computed vars over the snapshot.
     private var snapshot: DashboardSnapshot { cachedSnapshot }
@@ -214,6 +216,12 @@ struct DashboardView: View {
         // 2 · Alert banner – shown only when actionable issues exist.
         if totalAlertCount > 0 {
             alertBannerCard
+                .modifier(CardPolish())
+                .padding(.horizontal, spec.horizontalPadding)
+        }
+
+        if let recapYear {
+            YearRecapPromoCard(year: recapYear, vehicle: profileStore.selectedVehicle)
                 .modifier(CardPolish())
                 .padding(.horizontal, spec.horizontalPadding)
         }
@@ -390,10 +398,21 @@ struct DashboardView: View {
             includeImportedSessions: teslaFiUnlock.hasTeslaFiUnlock
         )
         cachedActionItems = buildActionItems()
+        recapYear = offeredRecapYear()
 
         if showAllActions && cachedActionItems.count <= 4 {
             showAllActions = false
         }
+    }
+
+    private func offeredRecapYear() -> Int? {
+        guard YearRecap.isSeason() else { return nil }
+        let input = RecapInput.make(
+            entries: entriesStore.entries,
+            sessions: teslaFiUnlock.hasTeslaFiUnlock ? teslaFiStore.sessions : []
+        )
+        let year = YearRecap.defaultYear(in: input)
+        return YearRecap.years(in: input).contains(year) ? year : nil
     }
 
     // MARK: Derived values

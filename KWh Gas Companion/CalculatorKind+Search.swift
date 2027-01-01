@@ -49,7 +49,8 @@ extension CalculatorKind {
              .caughtaKWH, .costPerKWhTrend, .priceWatchlist,
              .chargingEtiquette, .weeklyHealthReport,
              .sessionConfidence, .duplicateResolver, .bestValueChargers, .batteryHealthTimeline,
-             .stationQualityScore, .chargeSpeedProfiler, .monthlyHeatmap, .shareableReports:
+             .stationQualityScore, .chargeSpeedProfiler, .monthlyHeatmap, .shareableReports,
+             .yearRecap:
             return .chargingAndAnalytics
 
         // Compare & Decide
@@ -105,6 +106,8 @@ extension CalculatorKind {
             extra = "gas gasoline mpg miles per gallon kwh electricity equivalence"
         case .evChargingVsGasTime:
             extra = "time compare charging vs gas fueling pump minutes hours stop duration"
+        case .yearRecap:
+            extra = "recap wrapped year in review annual 2026 story stats summary share home work supercharger miles efficiency gas savings"
         case .winterDrivingTechniques:
             extra = "winter snow ice cold driving tips traction braking regen preheat precondition tires chains defog black ice safe distance"
         case .routeDiscovery:
