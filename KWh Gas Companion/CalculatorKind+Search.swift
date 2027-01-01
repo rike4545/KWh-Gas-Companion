@@ -145,7 +145,7 @@ extension CalculatorKind {
         case .garage:
             extra = "vehicles vehicle profiles assumptions presets fleet"
         case .kWhRates:
-            extra = "rates electric electricity tou time of use utility delivery supply"
+            extra = "rates electric electricity state average home price tou time of use utility delivery supply"
         case .forecastDashboard, .whatIfForecast, .forecastChart:
             extra = "predict projection estimate model scenario planning"
         case .forecastWeekly:
