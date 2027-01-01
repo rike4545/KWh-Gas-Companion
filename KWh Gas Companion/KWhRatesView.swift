@@ -43,6 +43,16 @@ struct KWhRatesView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink {
+                        StateElectricityView()
+                    } label: {
+                        Label("Home Charging by State", systemImage: "map")
+                    }
+                } footer: {
+                    Text("Average home prices in every state, and what charging costs at them.")
+                }
+
                 Section(
                     header: Text("Daily Service Charge"),
                     footer: Text("Enter your fixed daily utility charge (per day).")

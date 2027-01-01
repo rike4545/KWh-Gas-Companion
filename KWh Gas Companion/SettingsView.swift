@@ -329,6 +329,11 @@ public struct SettingsView: View {
             rateRow("Home charging",  binding: $homeRate,       unit: "/kWh")
             rateRow("Public charging", binding: $publicRate,    unit: "/kWh")
             rateRow("Efficiency",      binding: $efficiencyWhMi, unit: " Wh/mi")
+            NavigationLink {
+                StateElectricityView()
+            } label: {
+                Text("Look up my state's price").font(.subheadline).foregroundStyle(colors.primary)
+            }
         } header: {
             SettingsSectionHeader(title: "Default Rates", color: colors.secondary).equatable()
         }

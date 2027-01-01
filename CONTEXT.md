@@ -9,6 +9,7 @@ Keep it under ~40 lines. Update it at the end of every working session. This rep
 ## Decisions locked
 - Yearly recap (owner request, December 31, 2026): `YearRecap.swift` does the sums (unit tested), `YearRecapStoryView.swift` plays them, `YearRecapView.swift` opens them. In Tools all year, on the dashboard in December and January. A missing cost is reported, never called free. No gas comparison without a gas price and miles.
 - Road look (owner request, December 31, 2026): `RoadDashboardHero.swift` is the dashboard hero in every theme, with an off switch in the dashboard layout editor. `RoadDashboardData.swift` holds the sums for it, for Costs (`MonthlyCostsView.swift`) and for Service (`ServiceBookView.swift`). `VehicleCutout.swift` needs a real device: Vision cannot cut out subjects on a simulator. All art is drawn in code and is our own.
+- State electricity prices (owner request, December 31, 2026): `StateElectricity.swift` holds the October 2026 table, public EIA figures as listed by homecostpulse.com. The site has no API and the app does not read it live. Update the table by hand when a new month is out.
 - Banner ads only, fixed 320x50, iOS and Android (PRs #61, #62).
 - Never described as free (PR #60).
 - Stale offers, tax rates and dates removed (PR #54).
