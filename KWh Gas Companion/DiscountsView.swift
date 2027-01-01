@@ -209,7 +209,7 @@ struct DiscountsView: View {
                     }
 
                     Section {
-                        Text("Some links may be affiliate or referral URLs. Always verify deals, terms, and availability. Offers can change without notice.")
+                        Text("Always verify deals, terms, and availability. Offers can change without notice.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.leading)
@@ -273,7 +273,7 @@ struct DiscountsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Discounts")
                         .font(.headline)
-                    Text("Affiliate and referral offers. Favorite the ones you use most.")
+                    Text("Every link here is a paid link: we may earn a commission or reward if you use it. As an Amazon Associate I earn from qualifying purchases.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -387,6 +387,9 @@ private struct DiscountsRow: View {
                 .frame(width: 36, height: 36)
 
                 VStack(alignment: .leading, spacing: 2) {
+                    Text("Paid link")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
                     Text(link.name)
                         .font(.headline)
                         .foregroundStyle(.primary)

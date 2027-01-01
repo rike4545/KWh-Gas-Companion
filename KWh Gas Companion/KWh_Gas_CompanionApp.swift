@@ -200,6 +200,7 @@ private final class AdsStartupCoordinator: ObservableObject {
             _ = await MobileAds.shared.start()
         }
         started = true
+        NativeAdStore.shared.preload()
         #endif
     }
 

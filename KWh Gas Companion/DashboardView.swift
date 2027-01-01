@@ -185,6 +185,7 @@ struct DashboardView: View {
         .contentMargins(.top, 6, for: .scrollContent)
         .scrollIndicators(.hidden)
         .refreshable { recomputeSnapshots() }
+        .claimsNativeAd("dashboard", when: hasAnyData && !adsStore.hasRemovedAds)
         .navigationTitle("Dashboard")
         .navigationBarTitleDisplayMode(.inline)
         .background(dashboardBackground)
@@ -250,6 +251,13 @@ struct DashboardView: View {
         } else {
             // 3′ · First-run onboarding replaces the empty grid.
             onboardingCard
+                .modifier(CardPolish())
+                .padding(.horizontal, spec.horizontalPadding)
+        }
+
+        // 4½ · Native ad, in the feed after the cards. No space is used until it has loaded.
+        if hasAnyData, !adsStore.hasRemovedAds, NativeAdStore.shared.isReady("dashboard") {
+            NativeAdCard(slot: "dashboard")
                 .modifier(CardPolish())
                 .padding(.horizontal, spec.horizontalPadding)
         }

@@ -43,7 +43,7 @@ struct IncentivesView: View {
                 .themedCard()
 
                 if !snapshot.referenceLinks.isEmpty {
-                    sectionHeader("Official Links", systemImage: "link")
+                    sectionHeader("Tesla Links", systemImage: "link")
                     VStack(spacing: 12) {
                         ForEach(snapshot.referenceLinks) { link in
                             sourceLinkCard(link)
@@ -51,7 +51,7 @@ struct IncentivesView: View {
                     }
                 }
 
-                Text("Offers can change quickly. Confirm trim eligibility, geography, and end dates before ordering.")
+                Text("Links marked Paid link open Tesla with our referral code, and we may earn a reward if you order. Offers can change quickly. Confirm trim eligibility, geography, and end dates before ordering.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -144,10 +144,8 @@ struct IncentivesView: View {
                     .foregroundStyle(.primary)
             }
 
-            if offer.url != nil {
-                Label("Open official page", systemImage: "arrow.up.right.square")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.red)
+            if let url = offer.url {
+                openPageLabel(for: url)
             }
         }
         .themedCard()
@@ -178,10 +176,8 @@ struct IncentivesView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if item.url != nil {
-                Label("Open official page", systemImage: "arrow.up.right.square")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.red)
+            if let url = item.url {
+                openPageLabel(for: url)
             }
         }
         .themedCard()
@@ -211,6 +207,10 @@ struct IncentivesView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if let url = note.url, TeslaIncentivesFeed.isPaidLink(url) {
+                paidLinkLabel
+            }
         }
 
         if let url = note.url {
@@ -229,6 +229,9 @@ struct IncentivesView: View {
                     .foregroundStyle(.red)
 
                 VStack(alignment: .leading, spacing: 4) {
+                    if TeslaIncentivesFeed.isPaidLink(link.url) {
+                        paidLinkLabel
+                    }
                     Text(link.title)
                         .font(.headline)
                         .foregroundStyle(.primary)
@@ -246,6 +249,24 @@ struct IncentivesView: View {
             .themedCard()
         }
         .buttonStyle(.plain)
+    }
+
+    /// Links from the live feed open Tesla through the developer's referral
+    /// code, so they are marked as paid. The built-in ones open Tesla directly.
+    @ViewBuilder
+    private func openPageLabel(for url: URL) -> some View {
+        if TeslaIncentivesFeed.isPaidLink(url) {
+            paidLinkLabel
+        }
+        Label("Open page", systemImage: "arrow.up.right.square")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.red)
+    }
+
+    private var paidLinkLabel: some View {
+        Text("Paid link")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
     }
 
     private func sectionHeader(_ title: String, systemImage: String) -> some View {
@@ -366,6 +387,10 @@ private enum TeslaIncentivesFeed {
     private static let feedURL = URL(string: "https://www.myteslaincentives.com/index.json")!
     private static let referralPath = "/referral/bryan627261"
 
+    static func isPaidLink(_ url: URL) -> Bool {
+        url.path == referralPath
+    }
+
     static func fetchSnapshot() async throws -> TeslaIncentiveSnapshot {
         let rows = try await fetchNorthAmericaRows()
         return buildSnapshot(from: rows)
@@ -436,7 +461,7 @@ private enum TeslaIncentivesFeed {
         let referenceLinks = buildReferenceLinks(from: rows)
 
         let deadline = vehicleOffers.map(\.deadline).first ?? "Tracked"
-        let heroSummary = "Latest tracked U.S. Tesla finance, lease, and ownership perks, refreshed from the upstream incentives feed and linked back to official offer pages."
+        let heroSummary = "Latest tracked U.S. Tesla finance, lease, and ownership perks, refreshed from the upstream incentives feed with links to Tesla's offer pages."
 
         return TeslaIncentiveSnapshot(
             heroSummary: heroSummary,
